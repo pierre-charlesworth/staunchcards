@@ -116,6 +116,8 @@ main{max-width:480px;margin:0 auto;padding:18px 16px 28px;display:flex;flex-dire
 .circ svg{width:26px;height:26px}
 .circ.speak{background:var(--bright);box-shadow:0 10px 18px -8px var(--bright)}
 .circ.speak svg{fill:currentColor}
+#revealBtn svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.cardbar .off{visibility:hidden;pointer-events:none}
 .circ.speak[aria-pressed="true"]{box-shadow:0 0 0 5px color-mix(in srgb,var(--bright) 30%,transparent)}
 .circ.miss,.circ.ok{box-shadow:0 10px 18px -10px rgba(0,0,0,.5)}
 .circ.miss{background:var(--miss-fill)}
@@ -127,7 +129,6 @@ main{max-width:480px;margin:0 auto;padding:18px 16px 28px;display:flex;flex-dire
 .track{height:4px;border-radius:999px;background:var(--line);overflow:hidden}
 .fill{height:100%;width:0;background:var(--bright);transition:width .2s}
 .stat{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums;min-height:20px}
-#actions{display:flex;gap:10px}
 .btn{flex:1;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:16px;font-size:19px;font-weight:700;cursor:pointer}
 .btn:disabled{opacity:.4;cursor:default}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -197,9 +198,12 @@ main{max-width:480px;margin:0 auto;padding:18px 16px 28px;display:flex;flex-dire
     <button class="step next" id="fwdBtn" type="button" aria-label="Next card">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
     </button>
-    <div class="cardbar" id="cardbar" hidden>
+    <div class="cardbar" id="cardbar">
       <button class="circ miss" id="missBtn" type="button" aria-label="Missed" title="Missed">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <button class="circ speak" id="revealBtn" type="button" aria-label="Show answer" title="Show answer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
       </button>
       <button class="circ speak" id="speakBtn" type="button" aria-label="Play pronunciation" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg>
@@ -225,9 +229,6 @@ main{max-width:480px;margin:0 auto;padding:18px 16px 28px;display:flex;flex-dire
     <div class="stat"><span id="pos"></span><span id="score"></span></div>
   </div>
 
-  <div id="actions">
-    <button class="btn primary" id="revealBtn" type="button">Show answer</button>
-  </div>
 </main>
 
 <script>
@@ -417,24 +418,24 @@ function render(){
   $('fwdBtn').disabled = !n || S.done || prevMark === undefined;
   renderStrip();
 
-  const card = $('card'), sum = $('summary'), acts = $('actions');
+  const card = $('card'), sum = $('summary');
   if (!n){
     stopAudio(); spokenKey = '';
     $('cardbar').hidden = true;
-    sum.hidden = true; card.hidden = false; acts.hidden = true;
+    sum.hidden = true; card.hidden = false;
     $('prompt').className = 'prompt en'; $('prompt').textContent = 'Nothing here yet';
     $('answer').hidden = true; $('hint').hidden = false; $('hint').textContent = 'Open the menu and pick a set to start.';
     return snap();
   }
   if (S.done){
     stopAudio(); spokenKey = '';
-    card.hidden = true; acts.hidden = true; sum.hidden = false;
+    card.hidden = true; sum.hidden = false;
     $('sumText').textContent = okN + ' of ' + n + ' got it, ' + missN + ' missed.';
     $('reviewBtn').hidden = missN === 0;
     $('reviewBtn').textContent = 'Review missed (' + missN + ')';
     return snap();
   }
-  sum.hidden = true; card.hidden = false; acts.hidden = false;
+  sum.hidden = true; card.hidden = false; $('cardbar').hidden = false;
   const w = WORDS[S.order[S.pos]];
   const show = S.revealed || S.quiz;
   const script = L.rtl ? 'script-ar' : 'script-lat';
@@ -455,12 +456,11 @@ function render(){
   renderExamples(w);
   const wordKey = L.id + '|' + S.pos + '|' + keyOf(w);
   if (wordKey !== spokenKey){ stopAudio(); spokenKey = wordKey; }
-  $('cardbar').hidden = !show;
+  $('missBtn').classList.toggle('off', !show); $('okBtn').classList.toggle('off', !show);
+  $('speakBtn').hidden = !show; $('revealBtn').hidden = show;
   $('answer').hidden = !show;
   $('hint').hidden = show;
   $('hint').textContent = 'Tap to show the answer';
-  $('revealBtn').hidden = show;
-  acts.hidden = show;
   snap();
 }
 function snap(){ try { window.claude?.hot?.snapshot(() => JSON.parse(JSON.stringify(S))); } catch(e){} }
@@ -468,7 +468,7 @@ function snap(){ try { window.claude?.hot?.snapshot(() => JSON.parse(JSON.string
 $('menuBtn').addEventListener('click', () => setMenu($('menu').hidden));
 $('card').addEventListener('click', () => { if (!S.done && S.order.length && !S.revealed){ S.revealed = true; render(); } });
 $('speakBtn').addEventListener('click', e => { e.stopPropagation(); speak(); });
-$('revealBtn').addEventListener('click', () => { S.revealed = true; render(); });
+$('revealBtn').addEventListener('click', e => { e.stopPropagation(); S.revealed = true; render(); });
 $('missBtn').addEventListener('click', e => { e.stopPropagation(); mark(false); });
 $('okBtn').addEventListener('click', e => { e.stopPropagation(); mark(true); });
 $('backBtn').addEventListener('click', e => { e.stopPropagation(); go(S.pos - 1); });
