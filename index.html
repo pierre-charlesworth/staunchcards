@@ -4,133 +4,180 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Staunchcards</title>
-<meta name="claude:search" content="Staunchcards is a vocabulary flashcard app with a language switcher, currently Arabic and Italian. Each card shows a word and its English meaning, with romanisation for Arabic. Tap to reveal, mark words got it or missed, step back and forward, flip direction, or use quizzer view so one person can test another. Also called a flashcard app or word trainer.">
+<meta name="claude:search" content="Staunchcards is a vocabulary flashcard app with a language switcher, currently Arabic and Italian. Each card shows a word, its English meaning, a spoken pronunciation and example sentences. Tap to reveal, mark words got it or missed, step back and forward, flip direction, or use quizzer view so one person can test another. Also called a flashcard app or word trainer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
 <style>
-/* Layout idea: one centred column, a language switcher and set chips above a single word card, built for a phone held by a quizzer. */
+/* Layout idea: a phone-width column. Counter and menu on top, a strip of neighbouring words, one big card with the word,
+   its meaning and two example sentences, and an orange speaker button in the card's corner. */
 :root{
-  --bg:#f2f5f4; --surface:#ffffff; --ink:#14231f; --muted:#56675f; --line:#d3ddd9;
-  --accent:#0e6b5c; --accent-ink:#ffffff; --miss:#b4531a; --ok:#1f7a3d;
+  --bg:#f1f1f1; --card:#ffffff; --ink:#383838; --muted:#6c6c6c; --line:#dcdcdc; --soft:#ececec;
+  --accent:#d63a17; --accent-ink:#ffffff; --bright:#ff5c35; --miss:#b3261e; --ok:#1f7a3d;
+  --shadow:0 18px 40px -22px rgba(0,0,0,.35);
   --font-body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
   --font-ar:"Noto Naskh Arabic","Geeza Pro","Segoe UI",serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --bg:#0e1614; --surface:#16221f; --ink:#e7f0ed; --muted:#9db0aa; --line:#2a3b37;
-    --accent:#4fc3ab; --accent-ink:#06201a; --miss:#e8915a; --ok:#6fcf8c;
+    --bg:#222222; --card:#2f2f2f; --ink:#ececec; --muted:#a3a3a3; --line:#444444; --soft:#3a3a3a;
+    --accent:#ff6a45; --accent-ink:#1d0b05; --miss:#ff8a80; --ok:#6fcf8c;
+    --shadow:0 18px 40px -22px rgba(0,0,0,.8);
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0e1614; --surface:#16221f; --ink:#e7f0ed; --muted:#9db0aa; --line:#2a3b37;
-  --accent:#4fc3ab; --accent-ink:#06201a; --miss:#e8915a; --ok:#6fcf8c;
+  --bg:#222222; --card:#2f2f2f; --ink:#ececec; --muted:#a3a3a3; --line:#444444; --soft:#3a3a3a;
+  --accent:#ff6a45; --accent-ink:#1d0b05; --miss:#ff8a80; --ok:#6fcf8c;
+  --shadow:0 18px 40px -22px rgba(0,0,0,.8);
   color-scheme:dark;
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font-body)}
 button{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-</style>
-</head>
-<body>
-<style>
-main{max-width:640px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px;min-height:100%}
-header h1{margin:0;font-size:22px;font-weight:700;text-wrap:balance}
-header p{margin:2px 0 0;color:var(--muted);font-size:14px}
+
+main{max-width:480px;margin:0 auto;padding:18px 16px 28px;display:flex;flex-direction:column;gap:16px;min-height:100%}
+
+/* Top: menu button and where you are, counter on the right */
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.topl{display:flex;flex-direction:column;gap:10px;min-width:0}
+.icon{width:44px;height:44px;margin:-8px 0 0 -8px;border:0;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:12px}
+.icon svg{width:26px;height:26px;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;fill:none}
+.where{color:var(--muted);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.count{text-align:right;font-variant-numeric:tabular-nums;line-height:1}
+.big{font-size:48px;font-weight:700;letter-spacing:-.02em;display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--bright);flex:0 0 auto;transform:translateY(-10px)}
+.of{margin-top:4px;font-size:22px;font-weight:600;color:var(--muted);opacity:.7}
+
+/* Menu: language, sets, options */
+.menu{background:var(--card);border-radius:22px;padding:18px 16px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow)}
+.menu h1{margin:0;font-size:20px;font-weight:700}
+.menu p.sub{margin:2px 0 0;color:var(--muted);font-size:14px}
 .langs{display:flex;gap:8px;flex-wrap:wrap}
-.lang{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 14px;cursor:pointer;display:flex;align-items:baseline;gap:8px}
+.lang{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 14px;cursor:pointer;display:flex;align-items:baseline;gap:8px}
 .lang .nm{font-weight:600}
 .lang .nat{color:var(--muted);font-size:14px}
 .lang[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .lang[aria-pressed="true"] .nm{color:var(--accent)}
-.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
-.chip{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;cursor:pointer;font-size:14px;white-space:nowrap}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;cursor:pointer;font-size:14px}
 .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
-.note{margin:0;min-height:20px;color:var(--muted);font-size:14px}
+.note{margin:0;min-height:0;color:var(--muted);font-size:14px}
+.note:empty{display:none}
 .controls{display:flex;flex-wrap:wrap;gap:8px}
-.tog{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 12px;cursor:pointer;font-size:14px}
+.tog{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;cursor:pointer;font-size:14px}
 .tog[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
 .confirm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:1px solid var(--miss);border-radius:10px;padding:10px 12px;font-size:14px}
-.confirm[hidden]{display:none}
 .confirm span{flex:1 1 200px}
 #confirmReset{border-color:var(--miss);color:var(--miss);font-weight:600}
-</style>
-<main>
-  <header>
-    <h1>Staunchcards</h1>
-    <p id="sub"></p>
-  </header>
 
-  <div class="langs" id="langs" role="group" aria-label="Language"></div>
-  <div class="chips" id="chips" role="group" aria-label="Word sets"></div>
-  <p class="note" id="note"></p>
+/* Strip of neighbouring words: five slots, the middle one is the current card */
+.strip{display:grid;grid-template-columns:repeat(5,1fr);align-items:center;min-height:44px;padding-bottom:14px;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+.strip span{text-align:center;color:var(--muted);opacity:.55;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px;position:relative}
+.strip span.cur{color:var(--ink);opacity:1;font-weight:600;overflow:visible}
+.strip span.cur::after{content:"";position:absolute;left:50%;bottom:-12px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--ink)}
+.strip .script-ar{font-family:var(--font-ar);font-size:22px}
 
-  <div class="controls">
-    <button class="tog" id="dirBtn" type="button"></button>
-    <button class="tog" id="quizBtn" type="button" aria-pressed="false">Quizzer view</button>
-    <button class="tog" id="shuffleBtn" type="button" aria-pressed="false">Shuffle</button>
-    <button class="tog" id="resetBtn" type="button">Reset</button>
-  </div>
-  <div class="confirm" id="confirm" hidden>
-    <span id="confirmText">Clear all missed words and restart this set?</span>
-    <button class="tog" id="confirmReset" type="button">Reset</button>
-    <button class="tog" id="cancelReset" type="button">Cancel</button>
-  </div>
-
-<style>
-.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;min-height:300px;padding:24px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;cursor:pointer}
-.card[hidden],#summary[hidden],#actions [hidden]{display:none}
+/* Card */
+.card{position:relative;background:var(--card);border-radius:28px;padding:26px 24px 88px;min-height:460px;display:flex;flex-direction:column;gap:16px;cursor:pointer;box-shadow:var(--shadow)}
 .script-ar{font-family:var(--font-ar)}
-.prompt.script-ar{font-size:clamp(56px,17vw,88px);line-height:1.5;font-weight:500}
-.prompt.script-lat{font-size:clamp(36px,11vw,56px);line-height:1.2;font-weight:700;text-wrap:balance}
-.prompt.en{font-size:clamp(32px,9vw,46px);font-weight:700;line-height:1.2;text-wrap:balance}
-.rule{width:56px;height:2px;background:var(--line);border:0;margin:4px 0}
-.a1,.a2{margin:0}
-.a1.script-ar{font-size:clamp(44px,13vw,64px);line-height:1.5}
-.a1.script-lat{font-size:clamp(32px,9vw,44px);font-weight:700;line-height:1.2}
-.a1.rom{font-size:clamp(26px,7vw,34px);font-weight:600;color:var(--accent)}
-.a1.en{font-size:clamp(28px,8vw,38px);font-weight:600;color:var(--accent);line-height:1.2;text-wrap:balance}
-.a2.rom{font-size:clamp(22px,6vw,28px);font-weight:600;color:var(--accent)}
-.a2.en{font-size:clamp(22px,6vw,28px)}
-.hint{margin:0;color:var(--muted);font-size:14px}
-.speak{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
-.speak[hidden]{display:none}
+.prompt{min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center}
+.prompt.script-ar{font-size:clamp(64px,19vw,92px);line-height:1.4;font-weight:500}
+.prompt.script-lat{font-size:clamp(46px,14vw,68px);line-height:1.1;font-weight:500;letter-spacing:-.01em;text-wrap:balance}
+.prompt.en{font-size:clamp(34px,10vw,48px);font-weight:700;line-height:1.15;text-wrap:balance}
+.answer{display:flex;flex-direction:column;gap:2px;text-align:start}
+.a1,.a2,.tag{margin:0}
+.a1.en{font-size:clamp(34px,10vw,44px);font-weight:700;line-height:1.1;letter-spacing:-.01em;text-wrap:balance}
+.a1.script-ar{font-size:clamp(48px,14vw,64px);line-height:1.4}
+.a1.script-lat{font-size:clamp(38px,11vw,50px);font-weight:600;line-height:1.1}
+.a2{font-size:18px;color:var(--muted)}
+.tag{margin-top:2px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);opacity:.8}
+.examples{display:flex;flex-direction:column;gap:18px;margin-top:18px}
+.ex{display:flex;flex-direction:column;gap:2px}
+.ex-t{margin:0;font-size:18px;line-height:1.5}
+.ex-t.script-ar{font-size:22px;line-height:1.6}
+.ex-r,.ex-e{margin:0;font-size:14px;color:var(--muted);line-height:1.35}
+.examples.rtl .ex{text-align:right}
+.hint{margin:0;text-align:center;color:var(--muted);font-size:14px}
+.speak{position:absolute;right:20px;bottom:20px;width:56px;height:56px;border-radius:50%;border:0;background:var(--bright);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 10px 18px -8px var(--bright)}
 .speak svg{width:26px;height:26px;fill:currentColor}
-.speak[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.speak[aria-pressed="true"]{box-shadow:0 0 0 5px color-mix(in srgb,var(--bright) 30%,transparent)}
+
+/* Progress and buttons */
 .progress{display:flex;flex-direction:column;gap:6px}
-.track{height:6px;border-radius:999px;background:var(--line);overflow:hidden}
-.fill{height:100%;width:0;background:var(--accent);transition:width .2s}
-.stat{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.track{height:4px;border-radius:999px;background:var(--line);overflow:hidden}
+.fill{height:100%;width:0;background:var(--bright);transition:width .2s}
+.stat{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums;min-height:20px}
 #actions{display:flex;gap:10px}
-.btn{flex:1;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:16px;font-size:18px;font-weight:600;cursor:pointer}
-.nav{display:flex;gap:10px}
-.nav[hidden]{display:none}
-.nav .btn{padding:10px;font-size:16px}
+.btn{flex:1;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:16px;font-size:19px;font-weight:700;cursor:pointer}
 .btn:disabled{opacity:.4;cursor:default}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn.miss{border-color:var(--miss);color:var(--miss)}
 .btn.ok{border-color:var(--ok);color:var(--ok)}
-#summary{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px 16px;display:flex;flex-direction:column;gap:12px}
-#summary h2{margin:0;font-size:22px}
+.nav{display:flex;gap:10px}
+.nav .btn{padding:10px;font-size:16px;font-weight:600}
+#summary{background:var(--card);border-radius:28px;padding:26px 22px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow)}
+#summary h2{margin:0;font-size:24px}
 #summary p{margin:0;font-size:18px;font-variant-numeric:tabular-nums}
 .row{display:flex;flex-wrap:wrap;gap:10px}
 </style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div class="topl">
+      <button class="icon" id="menuBtn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Language, sets and options">
+        <svg viewBox="0 0 26 26" aria-hidden="true"><path d="M4 8h18M4 13h12M4 18h7"/></svg>
+      </button>
+      <div class="where" id="where"></div>
+    </div>
+    <div class="count" aria-live="polite">
+      <div class="big"><i class="dot"></i><span id="posBig"></span></div>
+      <div class="of" id="posOf"></div>
+    </div>
+  </div>
+
+  <section class="menu" id="menu" hidden>
+    <div>
+      <h1>Staunchcards</h1>
+      <p class="sub" id="sub"></p>
+    </div>
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <div class="chips" id="chips" role="group" aria-label="Word sets"></div>
+    <p class="note" id="note"></p>
+    <div class="controls">
+      <button class="tog" id="dirBtn" type="button"></button>
+      <button class="tog" id="quizBtn" type="button" aria-pressed="false">Quizzer view</button>
+      <button class="tog" id="shuffleBtn" type="button" aria-pressed="false">Shuffle</button>
+      <button class="tog" id="resetBtn" type="button">Reset</button>
+    </div>
+    <div class="confirm" id="confirm" hidden>
+      <span id="confirmText">Clear all missed words and restart this set?</span>
+      <button class="tog" id="confirmReset" type="button">Reset</button>
+      <button class="tog" id="cancelReset" type="button">Cancel</button>
+    </div>
+  </section>
+
+  <div class="strip" id="strip" aria-hidden="true"></div>
+
   <div class="card" id="card" aria-live="polite">
     <div class="prompt" id="prompt"></div>
-    <div id="answer" hidden>
-      <hr class="rule">
+    <div class="answer" id="answer" hidden>
       <p class="a1" id="a1"></p>
       <p class="a2" id="a2"></p>
+      <p class="tag" id="tag"></p>
+      <div class="examples" id="examples"></div>
     </div>
+    <p class="hint" id="hint">Tap to show the answer</p>
     <button class="speak" id="speakBtn" type="button" aria-label="Play pronunciation" aria-pressed="false" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg>
     </button>
-    <p class="hint" id="hint">Tap to show the answer</p>
   </div>
 
   <section id="summary" hidden aria-live="polite">
@@ -160,7 +207,8 @@ header p{margin:2px 0 0;color:var(--muted);font-size:14px}
 
 <script>
 /* Staunchcards. Languages are listed in data/languages.json; each has its own word file.
-   A word is {set, term, rom?, en}. To add a language, see README.md. */
+   A word is {set, term, rom?, en, audio?, ex?}. ex is a list of example sentences: {t, rom?, en}.
+   To add a language, see README.md. */
 const $ = id => document.getElementById(id);
 const MISSED_PREFIX = 'vocab-missed-v1-';
 const LANG_KEY = 'vocab-language-v1';
@@ -207,6 +255,12 @@ function mark(ok){
   go(S.pos + 1);
 }
 
+/* Menu */
+function setMenu(open){
+  $('menu').hidden = !open;
+  $('menuBtn').setAttribute('aria-expanded', String(open));
+}
+
 /* Languages */
 function loadLang(id){
   L = LANGS.find(l => l.id === id) || LANGS[0];
@@ -245,7 +299,7 @@ function renderChips(){
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'chip'; b.textContent = label;
     b.setAttribute('aria-pressed', String(S.set === id));
-    b.addEventListener('click', () => pick(id));
+    b.addEventListener('click', () => { pick(id); setMenu(false); });
     box.appendChild(b);
   }
 }
@@ -283,11 +337,43 @@ function speak(){
   a.play().catch(() => { if (player === a){ player = null; setSpeaking(false); speakFallback(w); } });
 }
 
+/* The strip shows the two words before and after the current one, in the language you are being asked in. */
+function renderStrip(){
+  const box = $('strip');
+  box.textContent = '';
+  if (S.done || !S.order.length) return;
+  for (let d = -2; d <= 2; d++){
+    const s = document.createElement('span');
+    const w = WORDS[S.order[S.pos + d]];
+    if (w){
+      if (S.dir === 'fwd'){ s.textContent = w.term; s.lang = L.id; s.dir = L.rtl ? 'rtl' : 'ltr'; if (L.rtl) s.className = 'script-ar'; }
+      else { s.textContent = w.en; s.lang = 'en'; }
+    }
+    if (d === 0) s.classList.add('cur');
+    box.appendChild(s);
+  }
+}
+function renderExamples(w){
+  const box = $('examples');
+  box.textContent = '';
+  box.className = 'examples' + (L.rtl ? ' rtl' : '');
+  for (const e of (w.ex || [])){
+    const row = document.createElement('div'); row.className = 'ex';
+    const t = document.createElement('p'); t.className = 'ex-t' + (L.rtl ? ' script-ar' : ''); t.lang = L.id; t.dir = L.rtl ? 'rtl' : 'ltr'; t.textContent = e.t;
+    row.appendChild(t);
+    if (e.rom){ const r = document.createElement('p'); r.className = 'ex-r'; r.lang = 'en'; r.dir = 'ltr'; r.textContent = e.rom; row.appendChild(r); }
+    const n = document.createElement('p'); n.className = 'ex-e'; n.lang = 'en'; n.dir = 'ltr'; n.textContent = e.en;
+    row.appendChild(n);
+    box.appendChild(row);
+  }
+}
+
 function render(){
   renderLangs();
   renderChips();
   $('sub').textContent = L.name + ' · ' + WORDS.length + ' words. Order within each set is approximate, not a strict frequency rank.';
   $('note').textContent = S.set === '__missed' ? MISSED_NOTE : ((L.notes && L.notes[S.set]) || '');
+  $('where').textContent = L.name + ' · ' + (S.set === '__missed' ? 'Missed words' : S.set);
   $('dirBtn').textContent = S.dir === 'fwd' ? L.name + ' → English' : 'English → ' + L.name;
   $('quizBtn').setAttribute('aria-pressed', String(S.quiz));
   $('shuffleBtn').setAttribute('aria-pressed', String(S.shuffle));
@@ -297,11 +383,14 @@ function render(){
   const okN = results.filter(r => r === 'ok').length, missN = results.length - okN;
   const prevMark = !S.done && n ? S.results[S.order[S.pos]] : undefined;
   $('fill').style.width = n ? (100 * S.pos / n) + '%' : '0';
-  $('pos').textContent = n ? Math.min(S.pos + 1, n) + ' of ' + n + (prevMark ? ' · marked ' + (prevMark === 'ok' ? 'got it' : 'missed') : '') : '';
+  $('posBig').textContent = n ? Math.min(S.pos + 1, n) : '';
+  $('posOf').textContent = n ? '/' + n : '';
+  $('pos').textContent = prevMark ? 'Marked ' + (prevMark === 'ok' ? 'got it' : 'missed') : '';
   $('score').textContent = results.length ? okN + ' got it · ' + missN + ' missed' : '';
   $('nav').hidden = !n;
   $('backBtn').disabled = !n || (!S.done && S.pos === 0);
   $('fwdBtn').disabled = !n || S.done || prevMark === undefined;
+  renderStrip();
 
   const card = $('card'), sum = $('summary'), acts = $('actions');
   if (!n){
@@ -309,7 +398,7 @@ function render(){
     $('speakBtn').hidden = true;
     sum.hidden = true; card.hidden = false; acts.hidden = true;
     $('prompt').className = 'prompt en'; $('prompt').textContent = 'Nothing here yet';
-    $('answer').hidden = true; $('hint').hidden = false; $('hint').textContent = 'Pick a set above to start.';
+    $('answer').hidden = true; $('hint').hidden = false; $('hint').textContent = 'Open the menu and pick a set to start.';
     return snap();
   }
   if (S.done){
@@ -329,14 +418,16 @@ function render(){
   const setPlain = (el, cls, text, lang) => { el.className = cls; el.lang = lang || 'en'; el.dir = 'ltr'; el.textContent = text || ''; };
   if (S.dir === 'fwd'){
     setTerm(p, 'prompt');
-    if (L.rom){ setPlain(a1, 'a1 rom', w.rom); setPlain(a2, 'a2 en', w.en); }
-    else { setPlain(a1, 'a1 en', w.en); setPlain(a2, 'a2', ''); }
+    setPlain(a1, 'a1 en', w.en);
+    if (L.rom) setPlain(a2, 'a2 rom', w.rom); else setPlain(a2, 'a2', '');
   } else {
     setPlain(p, 'prompt en', w.en);
     setTerm(a1, 'a1');
     if (L.rom) setPlain(a2, 'a2 rom', w.rom); else setPlain(a2, 'a2', '');
   }
   a2.hidden = !a2.textContent;
+  $('tag').textContent = w.set;
+  renderExamples(w);
   const wordKey = L.id + '|' + S.pos + '|' + keyOf(w);
   if (wordKey !== spokenKey){ stopAudio(); spokenKey = wordKey; }
   $('speakBtn').hidden = !(S.dir === 'fwd' || show);
@@ -350,6 +441,7 @@ function render(){
 }
 function snap(){ try { window.claude?.hot?.snapshot(() => JSON.parse(JSON.stringify(S))); } catch(e){} }
 
+$('menuBtn').addEventListener('click', () => setMenu($('menu').hidden));
 $('card').addEventListener('click', () => { if (!S.done && S.order.length && !S.revealed){ S.revealed = true; render(); } });
 $('speakBtn').addEventListener('click', e => { e.stopPropagation(); speak(); });
 $('revealBtn').addEventListener('click', () => { S.revealed = true; render(); });

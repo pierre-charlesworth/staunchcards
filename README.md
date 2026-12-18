@@ -32,6 +32,10 @@ Then open http://localhost:8000.
    Set `"rtl": true` for a right-to-left script. `notes` is an optional text shown under a set's chips, keyed by set name.
 3. Keep set names consistent across languages if you want them to line up. They do not have to match.
 
+## Example sentences
+
+A word can carry `"ex": [{"t": "sentence", "rom": "romanisation (Arabic only)", "en": "English"}, ...]`. The card shows them after you reveal the answer. Only the Little words set has them so far.
+
 ## Make the audio
 
 `tools/make_audio.py` makes one MP3 per word with Microsoft's Edge voices (edge-tts) and adds an `audio` field to each word in `data/<lang>.json`. Run it on a computer with internet access:
