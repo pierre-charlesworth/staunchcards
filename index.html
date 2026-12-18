@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staunchcards</title>
+<meta name="claude:search" content="Staunchcards is a vocabulary flashcard app with a language switcher, currently Arabic and Italian. Each card shows a word and its English meaning, with romanisation for Arabic. Tap to reveal, mark words got it or missed, step back and forward, flip direction, or use quizzer view so one person can test another. Also called a flashcard app or word trainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one centred column, a language switcher and set chips above a single word card, built for a phone held by a quizzer. */
+:root{
+  --bg:#f2f5f4; --surface:#ffffff; --ink:#14231f; --muted:#56675f; --line:#d3ddd9;
+  --accent:#0e6b5c; --accent-ink:#ffffff; --miss:#b4531a; --ok:#1f7a3d;
+  --font-body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-ar:"Noto Naskh Arabic","Geeza Pro","Segoe UI",serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1614; --surface:#16221f; --ink:#e7f0ed; --muted:#9db0aa; --line:#2a3b37;
+    --accent:#4fc3ab; --accent-ink:#06201a; --miss:#e8915a; --ok:#6fcf8c;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1614; --surface:#16221f; --ink:#e7f0ed; --muted:#9db0aa; --line:#2a3b37;
+  --accent:#4fc3ab; --accent-ink:#06201a; --miss:#e8915a; --ok:#6fcf8c;
+  color-scheme:dark;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font-body)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<style>
+main{max-width:640px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px;min-height:100%}
+header h1{margin:0;font-size:22px;font-weight:700;text-wrap:balance}
+header p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.langs{display:flex;gap:8px;flex-wrap:wrap}
+.lang{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 14px;cursor:pointer;display:flex;align-items:baseline;gap:8px}
+.lang .nm{font-weight:600}
+.lang .nat{color:var(--muted);font-size:14px}
+.lang[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.lang[aria-pressed="true"] .nm{color:var(--accent)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;cursor:pointer;font-size:14px;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.note{margin:0;min-height:20px;color:var(--muted);font-size:14px}
+.controls{display:flex;flex-wrap:wrap;gap:8px}
+.tog{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 12px;cursor:pointer;font-size:14px}
+.tog[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
+.confirm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:1px solid var(--miss);border-radius:10px;padding:10px 12px;font-size:14px}
+.confirm[hidden]{display:none}
+.confirm span{flex:1 1 200px}
+#confirmReset{border-color:var(--miss);color:var(--miss);font-weight:600}
+</style>
+<main>
+  <header>
+    <h1>Staunchcards</h1>
+    <p id="sub"></p>
+  </header>
+
+  <div class="langs" id="langs" role="group" aria-label="Language"></div>
+  <div class="chips" id="chips" role="group" aria-label="Word sets"></div>
+  <p class="note" id="note"></p>
+
+  <div class="controls">
+    <button class="tog" id="dirBtn" type="button"></button>
+    <button class="tog" id="quizBtn" type="button" aria-pressed="false">Quizzer view</button>
+    <button class="tog" id="shuffleBtn" type="button" aria-pressed="false">Shuffle</button>
+    <button class="tog" id="resetBtn" type="button">Reset</button>
+  </div>
+  <div class="confirm" id="confirm" hidden>
+    <span id="confirmText">Clear all missed words and restart this set?</span>
+    <button class="tog" id="confirmReset" type="button">Reset</button>
+    <button class="tog" id="cancelReset" type="button">Cancel</button>
+  </div>
+
+<style>
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;min-height:300px;padding:24px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;cursor:pointer}
+.card[hidden],#summary[hidden],#actions [hidden]{display:none}
+.script-ar{font-family:var(--font-ar)}
+.prompt.script-ar{font-size:clamp(56px,17vw,88px);line-height:1.5;font-weight:500}
+.prompt.script-lat{font-size:clamp(36px,11vw,56px);line-height:1.2;font-weight:700;text-wrap:balance}
+.prompt.en{font-size:clamp(32px,9vw,46px);font-weight:700;line-height:1.2;text-wrap:balance}
+.rule{width:56px;height:2px;background:var(--line);border:0;margin:4px 0}
+.a1,.a2{margin:0}
+.a1.script-ar{font-size:clamp(44px,13vw,64px);line-height:1.5}
+.a1.script-lat{font-size:clamp(32px,9vw,44px);font-weight:700;line-height:1.2}
+.a1.rom{font-size:clamp(26px,7vw,34px);font-weight:600;color:var(--accent)}
+.a1.en{font-size:clamp(28px,8vw,38px);font-weight:600;color:var(--accent);line-height:1.2;text-wrap:balance}
+.a2.rom{font-size:clamp(22px,6vw,28px);font-weight:600;color:var(--accent)}
+.a2.en{font-size:clamp(22px,6vw,28px)}
+.hint{margin:0;color:var(--muted);font-size:14px}
+.progress{display:flex;flex-direction:column;gap:6px}
+.track{height:6px;border-radius:999px;background:var(--line);overflow:hidden}
+.fill{height:100%;width:0;background:var(--accent);transition:width .2s}
+.stat{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+#actions{display:flex;gap:10px}
+.btn{flex:1;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:16px;font-size:18px;font-weight:600;cursor:pointer}
+.nav{display:flex;gap:10px}
+.nav[hidden]{display:none}
+.nav .btn{padding:10px;font-size:16px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.miss{border-color:var(--miss);color:var(--miss)}
+.btn.ok{border-color:var(--ok);color:var(--ok)}
+#summary{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px 16px;display:flex;flex-direction:column;gap:12px}
+#summary h2{margin:0;font-size:22px}
+#summary p{margin:0;font-size:18px;font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+</style>
+  <div class="card" id="card" aria-live="polite">
+    <div class="prompt" id="prompt"></div>
+    <div id="answer" hidden>
+      <hr class="rule">
+      <p class="a1" id="a1"></p>
+      <p class="a2" id="a2"></p>
+    </div>
+    <p class="hint" id="hint">Tap to show the answer</p>
+  </div>
+
+  <section id="summary" hidden aria-live="polite">
+    <h2>Round finished</h2>
+    <p id="sumText"></p>
+    <div class="row">
+      <button class="btn primary" id="reviewBtn" type="button">Review missed</button>
+      <button class="btn" id="againBtn" type="button">Restart set</button>
+    </div>
+  </section>
+
+  <div class="progress">
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <div class="stat"><span id="pos"></span><span id="score"></span></div>
+  </div>
+
+  <div id="actions">
+    <button class="btn primary" id="revealBtn" type="button">Show answer</button>
+    <button class="btn miss" id="missBtn" type="button" hidden>Missed</button>
+    <button class="btn ok" id="okBtn" type="button" hidden>Got it</button>
+  </div>
+  <div class="nav" id="nav" hidden>
+    <button class="btn" id="backBtn" type="button">‹ Back</button>
+    <button class="btn" id="fwdBtn" type="button">Next ›</button>
+  </div>
+</main>
+
+<script>
+/* Staunchcards. Languages are listed in data/languages.json; each has its own word file.
+   A word is {set, term, rom?, en}. To add a language, see README.md. */
+const $ = id => document.getElementById(id);
+const MISSED_PREFIX = 'vocab-missed-v1-';
+const LANG_KEY = 'vocab-language-v1';
+const MISSED_NOTE = 'Words you marked Missed. Mark one Got it here and it leaves this list.';
+
+let LANGS = [], L = null, WORDS = [], SETS = [], missed = new Set();
+const cache = {};
+const S = {lang:'', set:'', dir:'fwd', quiz:false, shuffle:false, order:[], pos:0, revealed:false, results:{}, done:false};
+
+const keyOf = w => w.term + '|' + w.en;
+function loadMissed(){
+  try {
+    let raw = localStorage.getItem(MISSED_PREFIX + L.id);
+    if (raw === null && L.id === 'ar') raw = localStorage.getItem('arabic-core-missed-v1'); // older Arabic-only version
+    missed = new Set(JSON.parse(raw || '[]'));
+  } catch(e){ missed = new Set(); }
+}
+function saveMissed(){ try { localStorage.setItem(MISSED_PREFIX + L.id, JSON.stringify([...missed])); } catch(e){} }
+
+function idxsFor(set){
+  const all = WORDS.map((w,i) => i);
+  return set === '__missed' ? all.filter(i => missed.has(keyOf(WORDS[i]))) : all.filter(i => WORDS[i].set === set);
+}
+function shuffled(a){
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function newDeck(idxs){
+  S.order = S.shuffle ? shuffled(idxs) : idxs;
+  S.pos = 0; S.revealed = false; S.results = {}; S.done = false;
+}
+function pick(set){ S.set = set; newDeck(idxsFor(set)); render(); }
+function go(p){
+  if (p >= S.order.length){ S.pos = S.order.length; S.done = true; S.revealed = false; }
+  else { S.pos = Math.max(0, p); S.done = false; S.revealed = S.results[S.order[S.pos]] !== undefined; }
+  render();
+}
+function mark(ok){
+  const i = S.order[S.pos], k = keyOf(WORDS[i]), prev = S.results[i];
+  S.results[i] = ok ? 'ok' : 'miss';
+  if (ok){ if (S.set === '__missed' || prev === 'miss') missed.delete(k); } else missed.add(k);
+  saveMissed();
+  go(S.pos + 1);
+}
+
+/* Languages */
+function loadLang(id){
+  L = LANGS.find(l => l.id === id) || LANGS[0];
+  const ready = cache[L.id] ? Promise.resolve(cache[L.id]) : fetch(L.file).then(r => r.json()).then(d => (cache[L.id] = d));
+  return ready.then(d => { WORDS = d; SETS = [...new Set(d.map(w => w.set))]; loadMissed(); });
+}
+function switchLang(id){
+  if (L && L.id === id) return;
+  loadLang(id).then(() => {
+    S.lang = L.id;
+    try { localStorage.setItem(LANG_KEY, L.id); } catch(e){}
+    $('confirm').hidden = true;
+    pick(SETS[0]);
+  }).catch(() => { $('note').textContent = 'Could not load that language. Check your connection and try again.'; });
+}
+function renderLangs(){
+  const box = $('langs');
+  box.textContent = '';
+  for (const l of LANGS){
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'lang';
+    b.setAttribute('aria-pressed', String(L.id === l.id));
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = l.name;
+    const nat = document.createElement('span'); nat.className = 'nat'; nat.textContent = l.native; nat.lang = l.id; nat.dir = l.rtl ? 'rtl' : 'ltr';
+    b.append(nm, nat);
+    b.addEventListener('click', () => switchLang(l.id));
+    box.appendChild(b);
+  }
+}
+function renderChips(){
+  const box = $('chips');
+  box.textContent = '';
+  const names = SETS.map(s => [s, s + ' · ' + idxsFor(s).length]);
+  if (missed.size) names.push(['__missed', 'Missed · ' + missed.size]);
+  for (const [id, label] of names){
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = label;
+    b.setAttribute('aria-pressed', String(S.set === id));
+    b.addEventListener('click', () => pick(id));
+    box.appendChild(b);
+  }
+}
+
+function render(){
+  renderLangs();
+  renderChips();
+  $('sub').textContent = L.name + ' · ' + WORDS.length + ' words. Order within each set is approximate, not a strict frequency rank.';
+  $('note').textContent = S.set === '__missed' ? MISSED_NOTE : ((L.notes && L.notes[S.set]) || '');
+  $('dirBtn').textContent = S.dir === 'fwd' ? L.name + ' → English' : 'English → ' + L.name;
+  $('quizBtn').setAttribute('aria-pressed', String(S.quiz));
+  $('shuffleBtn').setAttribute('aria-pressed', String(S.shuffle));
+
+  const n = S.order.length;
+  const results = Object.values(S.results);
+  const okN = results.filter(r => r === 'ok').length, missN = results.length - okN;
+  const prevMark = !S.done && n ? S.results[S.order[S.pos]] : undefined;
+  $('fill').style.width = n ? (100 * S.pos / n) + '%' : '0';
+  $('pos').textContent = n ? Math.min(S.pos + 1, n) + ' of ' + n + (prevMark ? ' · marked ' + (prevMark === 'ok' ? 'got it' : 'missed') : '') : '';
+  $('score').textContent = results.length ? okN + ' got it · ' + missN + ' missed' : '';
+  $('nav').hidden = !n;
+  $('backBtn').disabled = !n || (!S.done && S.pos === 0);
+  $('fwdBtn').disabled = !n || S.done || prevMark === undefined;
+
+  const card = $('card'), sum = $('summary'), acts = $('actions');
+  if (!n){
+    sum.hidden = true; card.hidden = false; acts.hidden = true;
+    $('prompt').className = 'prompt en'; $('prompt').textContent = 'Nothing here yet';
+    $('answer').hidden = true; $('hint').hidden = false; $('hint').textContent = 'Pick a set above to start.';
+    return snap();
+  }
+  if (S.done){
+    card.hidden = true; acts.hidden = true; sum.hidden = false;
+    $('sumText').textContent = okN + ' of ' + n + ' got it, ' + missN + ' missed.';
+    $('reviewBtn').hidden = missN === 0;
+    $('reviewBtn').textContent = 'Review missed (' + missN + ')';
+    return snap();
+  }
+  sum.hidden = true; card.hidden = false; acts.hidden = false;
+  const w = WORDS[S.order[S.pos]];
+  const show = S.revealed || S.quiz;
+  const script = L.rtl ? 'script-ar' : 'script-lat';
+  const p = $('prompt'), a1 = $('a1'), a2 = $('a2');
+  const setTerm = (el, cls) => { el.className = cls + ' ' + script; el.lang = L.id; el.dir = L.rtl ? 'rtl' : 'ltr'; el.textContent = w.term; };
+  const setPlain = (el, cls, text, lang) => { el.className = cls; el.lang = lang || 'en'; el.dir = 'ltr'; el.textContent = text || ''; };
+  if (S.dir === 'fwd'){
+    setTerm(p, 'prompt');
+    if (L.rom){ setPlain(a1, 'a1 rom', w.rom); setPlain(a2, 'a2 en', w.en); }
+    else { setPlain(a1, 'a1 en', w.en); setPlain(a2, 'a2', ''); }
+  } else {
+    setPlain(p, 'prompt en', w.en);
+    setTerm(a1, 'a1');
+    if (L.rom) setPlain(a2, 'a2 rom', w.rom); else setPlain(a2, 'a2', '');
+  }
+  a2.hidden = !a2.textContent;
+  $('answer').hidden = !show;
+  $('hint').hidden = show;
+  $('hint').textContent = 'Tap to show the answer';
+  $('revealBtn').hidden = show;
+  $('missBtn').hidden = !show;
+  $('okBtn').hidden = !show;
+  snap();
+}
+function snap(){ try { window.claude?.hot?.snapshot(() => JSON.parse(JSON.stringify(S))); } catch(e){} }
+
+$('card').addEventListener('click', () => { if (!S.done && S.order.length && !S.revealed){ S.revealed = true; render(); } });
+$('revealBtn').addEventListener('click', () => { S.revealed = true; render(); });
+$('missBtn').addEventListener('click', () => mark(false));
+$('okBtn').addEventListener('click', () => mark(true));
+$('backBtn').addEventListener('click', () => go(S.done ? S.order.length - 1 : S.pos - 1));
+$('fwdBtn').addEventListener('click', () => go(S.pos + 1));
+$('dirBtn').addEventListener('click', () => { S.dir = S.dir === 'fwd' ? 'rev' : 'fwd'; S.revealed = false; render(); });
+$('quizBtn').addEventListener('click', () => { S.quiz = !S.quiz; render(); });
+$('shuffleBtn').addEventListener('click', () => { S.shuffle = !S.shuffle; pick(S.set); });
+$('againBtn').addEventListener('click', () => pick(S.set));
+$('resetBtn').addEventListener('click', () => {
+  $('confirmText').textContent = 'Clear all missed ' + L.name + ' words and restart this set?';
+  $('confirm').hidden = false; $('confirmReset').focus();
+});
+$('cancelReset').addEventListener('click', () => { $('confirm').hidden = true; });
+$('confirmReset').addEventListener('click', () => {
+  missed = new Set(); saveMissed();
+  $('confirm').hidden = true;
+  pick(S.set === '__missed' ? SETS[0] : S.set);
+});
+$('reviewBtn').addEventListener('click', () => {
+  const idxs = Object.keys(S.results).filter(i => S.results[i] === 'miss').map(Number);
+  newDeck(idxs); render();
+});
+
+function start(data){
+  fetch('data/languages.json').then(r => r.json()).then(langs => {
+    LANGS = langs;
+    let id = data && data.lang;
+    if (!id){ try { id = localStorage.getItem(LANG_KEY); } catch(e){} }
+    if (!LANGS.some(l => l.id === id)) id = LANGS[0].id;
+    return loadLang(id).then(() => {
+      S.lang = L.id;
+      const ok = data && data.lang === L.id && Array.isArray(data.order)
+        && data.order.every(i => Number.isInteger(i) && i >= 0 && i < WORDS.length)
+        && (SETS.includes(data.set) || data.set === '__missed');
+      if (ok) Object.assign(S, data); else { S.set = SETS[0]; newDeck(idxsFor(S.set)); }
+      if (S.dir !== 'fwd' && S.dir !== 'rev') S.dir = 'fwd';
+      render();
+    });
+  }).catch(() => {
+    $('prompt').className = 'prompt en';
+    $('prompt').textContent = 'Could not load the word lists';
+    $('hint').textContent = 'Reload the page to try again.';
+  });
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>

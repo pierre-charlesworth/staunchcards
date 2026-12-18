@@ -1,0 +1,26 @@
+[
+  {
+    "id": "ar",
+    "name": "Arabic",
+    "native": "العربية",
+    "rtl": true,
+    "rom": true,
+    "file": "data/ar.json",
+    "notes": {
+      "Verbs": "Shown as the he-form of the past tense, which is the dictionary form. Say \"to\" before the English."
+    }
+  },
+  {
+    "id": "it",
+    "name": "Italian",
+    "native": "Italiano",
+    "rtl": false,
+    "rom": false,
+    "file": "data/it.json",
+    "notes": {
+      "Verbs": "Infinitive forms. Say \"to\" before the English.",
+      "People, time & food": "Nouns come with their article (il, la, l', lo), so you learn the gender with the word.",
+      "Places, body & nature": "Nouns come with their article (il, la, l', lo), so you learn the gender with the word."
+    }
+  }
+]
