@@ -14,7 +14,7 @@
    its meaning and two example sentences, and an orange speaker button in the card's corner. */
 :root{
   --bg:#f1f1f1; --card:#ffffff; --ink:#383838; --muted:#6c6c6c; --line:#dcdcdc; --soft:#ececec;
-  --accent:#d63a17; --accent-ink:#ffffff; --bright:#ff5c35; --miss:#b3261e; --ok:#1f7a3d;
+  --accent:#d63a17; --accent-ink:#ffffff; --bright:#ff5c35; --miss:#b3261e; --ok:#1f7a3d; --miss-fill:#d64541; --ok-fill:#2e9e57;
   --shadow:0 18px 40px -22px rgba(0,0,0,.35);
   --font-body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
   --font-ar:"Noto Naskh Arabic","Geeza Pro","Segoe UI",serif;
@@ -23,14 +23,14 @@
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#222222; --card:#2f2f2f; --ink:#ececec; --muted:#a3a3a3; --line:#444444; --soft:#3a3a3a;
-    --accent:#ff6a45; --accent-ink:#1d0b05; --miss:#ff8a80; --ok:#6fcf8c;
+    --accent:#ff6a45; --accent-ink:#1d0b05; --miss:#ff8a80; --ok:#6fcf8c; --miss-fill:#d64541; --ok-fill:#2e9e57;
     --shadow:0 18px 40px -22px rgba(0,0,0,.8);
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#222222; --card:#2f2f2f; --ink:#ececec; --muted:#a3a3a3; --line:#444444; --soft:#3a3a3a;
-  --accent:#ff6a45; --accent-ink:#1d0b05; --miss:#ff8a80; --ok:#6fcf8c;
+  --accent:#ff6a45; --accent-ink:#1d0b05; --miss:#ff8a80; --ok:#6fcf8c; --miss-fill:#d64541; --ok-fill:#2e9e57;
   --shadow:0 18px 40px -22px rgba(0,0,0,.8);
   color-scheme:dark;
 }
@@ -88,7 +88,7 @@ main{max-width:480px;margin:0 auto;padding:18px 16px 28px;display:flex;flex-dire
 .strip .script-ar{font-family:var(--font-ar);font-size:22px}
 
 /* Card */
-.card{position:relative;background:var(--card);border-radius:28px;padding:22px 20px 84px;min-height:440px;display:flex;flex-direction:column;gap:12px;cursor:pointer;box-shadow:var(--shadow)}
+.card{position:relative;background:var(--card);border-radius:28px;padding:22px 20px 100px;min-height:440px;display:flex;flex-direction:column;gap:12px;cursor:pointer;box-shadow:var(--shadow)}
 .script-ar{font-family:var(--font-ar)}
 .prompt{min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center}
 .prompt.script-ar{font-size:clamp(64px,19vw,92px);line-height:1.4;font-weight:500}
@@ -111,9 +111,16 @@ main{max-width:480px;margin:0 auto;padding:18px 16px 28px;display:flex;flex-dire
 /* Arabic: same stack, aligned to the right edge */
 .examples.rtl .ex{text-align:right}
 .hint{margin:0;text-align:center;color:var(--muted);font-size:14px}
-.speak{position:absolute;right:20px;bottom:20px;width:56px;height:56px;border-radius:50%;border:0;background:var(--bright);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 10px 18px -8px var(--bright)}
-.speak svg{width:26px;height:26px;fill:currentColor}
-.speak[aria-pressed="true"]{box-shadow:0 0 0 5px color-mix(in srgb,var(--bright) 30%,transparent)}
+.cardbar{position:absolute;left:20px;right:20px;bottom:20px;display:flex;justify-content:space-between;align-items:center}
+.circ{width:56px;height:56px;border-radius:50%;border:0;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.circ svg{width:26px;height:26px}
+.circ.speak{background:var(--bright);box-shadow:0 10px 18px -8px var(--bright)}
+.circ.speak svg{fill:currentColor}
+.circ.speak[aria-pressed="true"]{box-shadow:0 0 0 5px color-mix(in srgb,var(--bright) 30%,transparent)}
+.circ.miss,.circ.ok{box-shadow:0 10px 18px -10px rgba(0,0,0,.5)}
+.circ.miss{background:var(--miss-fill)}
+.circ.ok{background:var(--ok-fill)}
+.circ.miss svg,.circ.ok svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 
 /* Progress and buttons */
 .progress{display:flex;flex-direction:column;gap:6px}
@@ -124,8 +131,6 @@ main{max-width:480px;margin:0 auto;padding:18px 16px 28px;display:flex;flex-dire
 .btn{flex:1;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:16px;font-size:19px;font-weight:700;cursor:pointer}
 .btn:disabled{opacity:.4;cursor:default}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.btn.miss{border-color:var(--miss);color:var(--miss)}
-.btn.ok{border-color:var(--ok);color:var(--ok)}
 .nav{display:flex;gap:10px}
 .nav .btn{padding:10px;font-size:16px;font-weight:600}
 #summary{background:var(--card);border-radius:28px;padding:26px 22px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow)}
@@ -183,9 +188,17 @@ main{max-width:480px;margin:0 auto;padding:18px 16px 28px;display:flex;flex-dire
       <div class="examples" id="examples"></div>
     </div>
     <p class="hint" id="hint">Tap to show the answer</p>
-    <button class="speak" id="speakBtn" type="button" aria-label="Play pronunciation" aria-pressed="false" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg>
-    </button>
+    <div class="cardbar" id="cardbar" hidden>
+      <button class="circ miss" id="missBtn" type="button" aria-label="Missed" title="Missed">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <button class="circ speak" id="speakBtn" type="button" aria-label="Play pronunciation" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg>
+      </button>
+      <button class="circ ok" id="okBtn" type="button" aria-label="Got it" title="Got it">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </button>
+    </div>
   </div>
 
   <section id="summary" hidden aria-live="polite">
@@ -204,8 +217,6 @@ main{max-width:480px;margin:0 auto;padding:18px 16px 28px;display:flex;flex-dire
 
   <div id="actions">
     <button class="btn primary" id="revealBtn" type="button">Show answer</button>
-    <button class="btn miss" id="missBtn" type="button" hidden>Missed</button>
-    <button class="btn ok" id="okBtn" type="button" hidden>Got it</button>
   </div>
   <div class="nav" id="nav" hidden>
     <button class="btn" id="backBtn" type="button">‹ Back</button>
@@ -404,7 +415,7 @@ function render(){
   const card = $('card'), sum = $('summary'), acts = $('actions');
   if (!n){
     stopAudio(); spokenKey = '';
-    $('speakBtn').hidden = true;
+    $('cardbar').hidden = true;
     sum.hidden = true; card.hidden = false; acts.hidden = true;
     $('prompt').className = 'prompt en'; $('prompt').textContent = 'Nothing here yet';
     $('answer').hidden = true; $('hint').hidden = false; $('hint').textContent = 'Open the menu and pick a set to start.';
@@ -439,13 +450,12 @@ function render(){
   renderExamples(w);
   const wordKey = L.id + '|' + S.pos + '|' + keyOf(w);
   if (wordKey !== spokenKey){ stopAudio(); spokenKey = wordKey; }
-  $('speakBtn').hidden = !show;
+  $('cardbar').hidden = !show;
   $('answer').hidden = !show;
   $('hint').hidden = show;
   $('hint').textContent = 'Tap to show the answer';
   $('revealBtn').hidden = show;
-  $('missBtn').hidden = !show;
-  $('okBtn').hidden = !show;
+  acts.hidden = show;
   snap();
 }
 function snap(){ try { window.claude?.hot?.snapshot(() => JSON.parse(JSON.stringify(S))); } catch(e){} }
@@ -454,8 +464,8 @@ $('menuBtn').addEventListener('click', () => setMenu($('menu').hidden));
 $('card').addEventListener('click', () => { if (!S.done && S.order.length && !S.revealed){ S.revealed = true; render(); } });
 $('speakBtn').addEventListener('click', e => { e.stopPropagation(); speak(); });
 $('revealBtn').addEventListener('click', () => { S.revealed = true; render(); });
-$('missBtn').addEventListener('click', () => mark(false));
-$('okBtn').addEventListener('click', () => mark(true));
+$('missBtn').addEventListener('click', e => { e.stopPropagation(); mark(false); });
+$('okBtn').addEventListener('click', e => { e.stopPropagation(); mark(true); });
 $('backBtn').addEventListener('click', () => go(S.done ? S.order.length - 1 : S.pos - 1));
 $('fwdBtn').addEventListener('click', () => go(S.pos + 1));
 $('dirBtn').addEventListener('click', () => { S.dir = S.dir === 'fwd' ? 'rev' : 'fwd'; S.revealed = false; render(); });
