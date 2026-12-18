@@ -32,6 +32,17 @@ Then open http://localhost:8000.
    Set `"rtl": true` for a right-to-left script. `notes` is an optional text shown under a set's chips, keyed by set name.
 3. Keep set names consistent across languages if you want them to line up. They do not have to match.
 
+## Make the audio
+
+`tools/make_audio.py` makes one MP3 per word with Microsoft's Edge voices (edge-tts) and adds an `audio` field to each word in `data/<lang>.json`. Run it on a computer with internet access:
+
+    pip install edge-tts
+    python3 tools/make_audio.py            # all languages
+    python3 tools/make_audio.py --only it  # one language
+    python3 tools/make_audio.py --voice it=it-IT-DiegoNeural   # pick a different voice
+
+It skips files that already exist, so you can re-run it to resume. Then commit the new `audio/` folder and the updated `data/` files. `edge-tts --list-voices` shows every voice name.
+
 ## Notes
 
 - Missed words and the last language chosen are saved in the browser (`localStorage`), per language. They do not sync between devices.
