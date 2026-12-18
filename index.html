@@ -98,6 +98,10 @@ header p{margin:2px 0 0;color:var(--muted);font-size:14px}
 .a2.rom{font-size:clamp(22px,6vw,28px);font-weight:600;color:var(--accent)}
 .a2.en{font-size:clamp(22px,6vw,28px)}
 .hint{margin:0;color:var(--muted);font-size:14px}
+.speak{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.speak[hidden]{display:none}
+.speak svg{width:26px;height:26px;fill:currentColor}
+.speak[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .progress{display:flex;flex-direction:column;gap:6px}
 .track{height:6px;border-radius:999px;background:var(--line);overflow:hidden}
 .fill{height:100%;width:0;background:var(--accent);transition:width .2s}
@@ -123,6 +127,9 @@ header p{margin:2px 0 0;color:var(--muted);font-size:14px}
       <p class="a1" id="a1"></p>
       <p class="a2" id="a2"></p>
     </div>
+    <button class="speak" id="speakBtn" type="button" aria-label="Play pronunciation" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg>
+    </button>
     <p class="hint" id="hint">Tap to show the answer</p>
   </div>
 
@@ -243,6 +250,39 @@ function renderChips(){
   }
 }
 
+/* Audio. Plays the word's MP3 (w.audio, made by tools/make_audio.py). If a word has none, or the file fails,
+   it falls back to the browser's own voice for the language (L.speech, for example "it-IT"). */
+let player = null, spokenKey = '';
+function setSpeaking(on){ $('speakBtn').setAttribute('aria-pressed', String(on)); }
+function stopAudio(){
+  if (player){ player.onended = player.onerror = null; player.pause(); player = null; }
+  try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch(e){}
+  setSpeaking(false);
+}
+function speakFallback(w){
+  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined'){
+    $('note').textContent = 'No audio for this word, and this browser has no built-in voice.';
+    return;
+  }
+  const u = new SpeechSynthesisUtterance(w.term.replace(' / ', ', '));
+  u.lang = L.speech || L.id; u.rate = 0.85;
+  u.onstart = () => setSpeaking(true);
+  u.onend = u.onerror = () => setSpeaking(false);
+  window.speechSynthesis.speak(u);
+}
+function speak(){
+  if (S.done || !S.order.length) return;
+  const w = WORDS[S.order[S.pos]];
+  stopAudio();
+  if (!w.audio) return speakFallback(w);
+  const a = new Audio(w.audio);
+  player = a;
+  a.onended = () => { if (player === a){ player = null; setSpeaking(false); } };
+  a.onerror = () => { if (player === a){ player = null; setSpeaking(false); speakFallback(w); } };
+  setSpeaking(true);
+  a.play().catch(() => { if (player === a){ player = null; setSpeaking(false); speakFallback(w); } });
+}
+
 function render(){
   renderLangs();
   renderChips();
@@ -265,12 +305,15 @@ function render(){
 
   const card = $('card'), sum = $('summary'), acts = $('actions');
   if (!n){
+    stopAudio(); spokenKey = '';
+    $('speakBtn').hidden = true;
     sum.hidden = true; card.hidden = false; acts.hidden = true;
     $('prompt').className = 'prompt en'; $('prompt').textContent = 'Nothing here yet';
     $('answer').hidden = true; $('hint').hidden = false; $('hint').textContent = 'Pick a set above to start.';
     return snap();
   }
   if (S.done){
+    stopAudio(); spokenKey = '';
     card.hidden = true; acts.hidden = true; sum.hidden = false;
     $('sumText').textContent = okN + ' of ' + n + ' got it, ' + missN + ' missed.';
     $('reviewBtn').hidden = missN === 0;
@@ -294,6 +337,9 @@ function render(){
     if (L.rom) setPlain(a2, 'a2 rom', w.rom); else setPlain(a2, 'a2', '');
   }
   a2.hidden = !a2.textContent;
+  const wordKey = L.id + '|' + S.pos + '|' + keyOf(w);
+  if (wordKey !== spokenKey){ stopAudio(); spokenKey = wordKey; }
+  $('speakBtn').hidden = !(S.dir === 'fwd' || show);
   $('answer').hidden = !show;
   $('hint').hidden = show;
   $('hint').textContent = 'Tap to show the answer';
@@ -305,6 +351,7 @@ function render(){
 function snap(){ try { window.claude?.hot?.snapshot(() => JSON.parse(JSON.stringify(S))); } catch(e){} }
 
 $('card').addEventListener('click', () => { if (!S.done && S.order.length && !S.revealed){ S.revealed = true; render(); } });
+$('speakBtn').addEventListener('click', e => { e.stopPropagation(); speak(); });
 $('revealBtn').addEventListener('click', () => { S.revealed = true; render(); });
 $('missBtn').addEventListener('click', () => mark(false));
 $('okBtn').addEventListener('click', () => mark(true));

@@ -8,7 +8,8 @@
     "file": "data/ar.json",
     "notes": {
       "Verbs": "Shown as the he-form of the past tense, which is the dictionary form. Say \"to\" before the English."
-    }
+    },
+    "speech": "ar-SA"
   },
   {
     "id": "it",
@@ -21,6 +22,7 @@
       "Verbs": "Infinitive forms. Say \"to\" before the English.",
       "People, time & food": "Nouns come with their article (il, la, l', lo), so you learn the gender with the word.",
       "Places, body & nature": "Nouns come with their article (il, la, l', lo), so you learn the gender with the word."
-    }
+    },
+    "speech": "it-IT"
   }
 ]

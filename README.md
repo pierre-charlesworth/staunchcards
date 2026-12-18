@@ -41,6 +41,8 @@ Then open http://localhost:8000.
     python3 tools/make_audio.py --only it  # one language
     python3 tools/make_audio.py --voice it=it-IT-DiegoNeural   # pick a different voice
 
+The speaker button on each card plays that MP3. A word with no MP3 falls back to the browser's own voice (`speech` in `data/languages.json`).
+
 It skips files that already exist, so you can re-run it to resume. Then commit the new `audio/` folder and the updated `data/` files. `edge-tts --list-voices` shows every voice name.
 
 ## Notes
