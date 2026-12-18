@@ -34,7 +34,7 @@ Then open http://localhost:8000.
 
 ## Example sentences
 
-A word can carry `"ex": [{"t": "sentence", "rom": "romanisation (Arabic only)", "en": "English"}, ...]`. The card shows them after you reveal the answer. Only the Little words set has them so far.
+A word can carry `"ex": [{"t": "sentence", "rom": "romanisation (Arabic only)", "en": "English"}, ...]`. The card shows them after you reveal the answer. Every word has two.
 
 ## Make the audio
 

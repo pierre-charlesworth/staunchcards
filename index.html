@@ -88,7 +88,7 @@ main{max-width:480px;margin:0 auto;padding:18px 16px 28px;display:flex;flex-dire
 .strip .script-ar{font-family:var(--font-ar);font-size:22px}
 
 /* Card */
-.card{position:relative;background:var(--card);border-radius:28px;padding:22px 20px 100px;min-height:440px;display:flex;flex-direction:column;gap:12px;cursor:pointer;box-shadow:var(--shadow)}
+.card{position:relative;background:var(--card);border-radius:28px;padding:30px 20px 100px;min-height:440px;display:flex;flex-direction:column;gap:12px;cursor:pointer;box-shadow:var(--shadow)}
 .script-ar{font-family:var(--font-ar)}
 .prompt{min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center}
 .prompt.script-ar{font-size:clamp(64px,19vw,92px);line-height:1.4;font-weight:500}
@@ -131,8 +131,11 @@ main{max-width:480px;margin:0 auto;padding:18px 16px 28px;display:flex;flex-dire
 .btn{flex:1;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:16px;font-size:19px;font-weight:700;cursor:pointer}
 .btn:disabled{opacity:.4;cursor:default}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.nav{display:flex;gap:10px}
-.nav .btn{padding:10px;font-size:16px;font-weight:600}
+.step{position:absolute;top:14px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.step svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.step.prev{left:14px}
+.step.next{right:14px}
+.step:disabled{opacity:.3;cursor:default}
 #summary{background:var(--card);border-radius:28px;padding:26px 22px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow)}
 #summary h2{margin:0;font-size:24px}
 #summary p{margin:0;font-size:18px;font-variant-numeric:tabular-nums}
@@ -188,6 +191,12 @@ main{max-width:480px;margin:0 auto;padding:18px 16px 28px;display:flex;flex-dire
       <div class="examples" id="examples"></div>
     </div>
     <p class="hint" id="hint">Tap to show the answer</p>
+    <button class="step prev" id="backBtn" type="button" aria-label="Previous card">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <button class="step next" id="fwdBtn" type="button" aria-label="Next card">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
     <div class="cardbar" id="cardbar" hidden>
       <button class="circ miss" id="missBtn" type="button" aria-label="Missed" title="Missed">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -207,6 +216,7 @@ main{max-width:480px;margin:0 auto;padding:18px 16px 28px;display:flex;flex-dire
     <div class="row">
       <button class="btn primary" id="reviewBtn" type="button">Review missed</button>
       <button class="btn" id="againBtn" type="button">Restart set</button>
+      <button class="btn" id="sumBack" type="button">‹ Back</button>
     </div>
   </section>
 
@@ -217,10 +227,6 @@ main{max-width:480px;margin:0 auto;padding:18px 16px 28px;display:flex;flex-dire
 
   <div id="actions">
     <button class="btn primary" id="revealBtn" type="button">Show answer</button>
-  </div>
-  <div class="nav" id="nav" hidden>
-    <button class="btn" id="backBtn" type="button">‹ Back</button>
-    <button class="btn" id="fwdBtn" type="button">Next ›</button>
   </div>
 </main>
 
@@ -407,7 +413,6 @@ function render(){
   $('posOf').textContent = n ? '/' + n : '';
   $('pos').textContent = prevMark ? 'Marked ' + (prevMark === 'ok' ? 'got it' : 'missed') : '';
   $('score').textContent = results.length ? okN + ' got it · ' + missN + ' missed' : '';
-  $('nav').hidden = !n;
   $('backBtn').disabled = !n || (!S.done && S.pos === 0);
   $('fwdBtn').disabled = !n || S.done || prevMark === undefined;
   renderStrip();
@@ -466,8 +471,9 @@ $('speakBtn').addEventListener('click', e => { e.stopPropagation(); speak(); });
 $('revealBtn').addEventListener('click', () => { S.revealed = true; render(); });
 $('missBtn').addEventListener('click', e => { e.stopPropagation(); mark(false); });
 $('okBtn').addEventListener('click', e => { e.stopPropagation(); mark(true); });
-$('backBtn').addEventListener('click', () => go(S.done ? S.order.length - 1 : S.pos - 1));
-$('fwdBtn').addEventListener('click', () => go(S.pos + 1));
+$('backBtn').addEventListener('click', e => { e.stopPropagation(); go(S.pos - 1); });
+$('fwdBtn').addEventListener('click', e => { e.stopPropagation(); go(S.pos + 1); });
+$('sumBack').addEventListener('click', () => go(S.order.length - 1));
 $('dirBtn').addEventListener('click', () => { S.dir = S.dir === 'fwd' ? 'rev' : 'fwd'; S.revealed = false; render(); });
 $('quizBtn').addEventListener('click', () => { S.quiz = !S.quiz; render(); });
 $('shuffleBtn').addEventListener('click', () => { S.shuffle = !S.shuffle; pick(S.set); });
