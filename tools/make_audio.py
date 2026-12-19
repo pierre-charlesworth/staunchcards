@@ -105,6 +105,8 @@ async def do_language(edge_tts, lang: str, voice: str, dry: bool) -> int:
         else:
             w.pop("audio", None)
             missing += 1
+    # Stable id = the audio file's hash. The app keys the Missed list by it, so it must never change for a term.
+    words = [{"id": audio_name(w["term"])[:-4], **{k: v for k, v in w.items() if k != "id"}} for w in words]
     write_words(src, words)
     if failures:
         print(f"[{lang}] {len(failures)} failed (run again to retry):")

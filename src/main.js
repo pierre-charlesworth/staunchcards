@@ -9,56 +9,57 @@ import './styles/controls.css';
 import './styles/toast.css';
 
 import { $ } from './dom.js';
-import { S, L, SETS, LANGS, setLangs, setMissed, hooks, newDeck, idxsFor } from './state.js';
-import { saveMissed, LANG_KEY } from './store.js';
-import { pick, go, mark } from './actions.js';
+import { S, L, LANGS, setLangs, hooks } from './state.js';
+import { LANG_KEY } from './store.js';
+import { dispatch, go, mark } from './actions.js';
+import { readSession, toState, flushOnLeave } from './session.js';
 import { loadLang, warmLanguages } from './data.js';
 import langs from '../public/data/languages.json';
 import { speak } from './audio.js';
 import { setMenu } from './ui/menu.js';
 import { registerSW } from 'virtual:pwa-register';
-import { render } from './ui/render.js';
+import { update } from './ui/render.js';
 
-hooks.render = render;
+hooks.update = update;
 
 $('menuBtn').addEventListener('click', () => setMenu($('menu').hidden));
-$('card').addEventListener('click', () => { if (!S.done && S.order.length && !S.revealed){ S.revealed = true; render(); } });
+$('card').addEventListener('click', () => dispatch({ type: 'reveal' }));
 $('speakBtn').addEventListener('click', e => { e.stopPropagation(); speak(); });
-$('revealBtn').addEventListener('click', e => { e.stopPropagation(); S.revealed = true; render(); });
+$('revealBtn').addEventListener('click', e => { e.stopPropagation(); dispatch({ type: 'reveal' }); });
 $('missBtn').addEventListener('click', e => { e.stopPropagation(); mark(false); });
 $('okBtn').addEventListener('click', e => { e.stopPropagation(); mark(true); });
 $('backBtn').addEventListener('click', e => { e.stopPropagation(); go(S.pos - 1); });
 $('fwdBtn').addEventListener('click', e => { e.stopPropagation(); go(S.pos + 1); });
 $('sumBack').addEventListener('click', () => go(S.order.length - 1));
-$('dirBtn').addEventListener('click', () => { S.dir = S.dir === 'fwd' ? 'rev' : 'fwd'; S.revealed = false; render(); });
-$('quizBtn').addEventListener('click', () => { S.quiz = !S.quiz; render(); });
-$('shuffleBtn').addEventListener('click', () => { S.shuffle = !S.shuffle; pick(S.set); });
-$('againBtn').addEventListener('click', () => pick(S.set));
+$('dirBtn').addEventListener('click', () => dispatch({ type: 'dir' }));
+$('quizBtn').addEventListener('click', () => dispatch({ type: 'quiz' }));
+$('shuffleBtn').addEventListener('click', () => dispatch({ type: 'shuffle' }));
+$('againBtn').addEventListener('click', () => dispatch({ type: 'pick', set: S.set }));
 $('resetBtn').addEventListener('click', () => {
   $('confirmText').textContent = 'Clear all missed ' + L.name + ' words and restart this set?';
   $('confirm').hidden = false; $('confirmReset').focus();
 });
 $('cancelReset').addEventListener('click', () => { $('confirm').hidden = true; });
 $('confirmReset').addEventListener('click', () => {
-  setMissed(new Set()); saveMissed();
   $('confirm').hidden = true;
-  pick(S.set === '__missed' ? SETS[0] : S.set);
+  dispatch({ type: 'reset-missed' });
 });
 $('reviewBtn').addEventListener('click', () => {
-  const idxs = Object.keys(S.results).filter(i => S.results[i] === 'miss').map(Number);
-  newDeck(idxs); render();
+  dispatch({ type: 'review' });
 });
 
 
 function start(){
   setLangs(langs);
+  const saved = readSession();
   let id = null;
   try { id = localStorage.getItem(LANG_KEY); } catch(e){}
+  if (saved && LANGS.some(l => l.id === saved.lang)) id = saved.lang;
   if (!LANGS.some(l => l.id === id)) id = LANGS[0].id;
   loadLang(id).then(() => {
-    S.lang = L.id;
-    S.set = SETS[0]; newDeck(idxsFor(S.set));
-    render();
+    const t = toState(saved);
+    dispatch(t ? { type: 'restore', state: t } : { type: 'boot' });
+    flushOnLeave();
     warmLanguages();
   }).catch(() => {
     $('prompt').className = 'prompt en';

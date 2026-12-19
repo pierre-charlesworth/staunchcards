@@ -5,29 +5,42 @@ import { renderLangs, renderChips } from './menu.js';
 import { renderStrip } from './strip.js';
 import { renderExamples } from './card.js';
 
-export function render(){
+function tally(){
+  const results = Object.values(S.results);
+  const okN = results.filter(r => r === 'ok').length;
+  return { okN, missN: results.length - okN, marked: results.length };
+}
+
+/* Menu: language buttons, set chips, switches. Redrawn only when it opens or language, set, missed count or switches change. */
+export function renderMenu(){
   renderLangs();
   renderChips();
   $('sub').textContent = L.name + ' · ' + WORDS.length + ' words. Order within each set is approximate, not a strict frequency rank.';
-  $('note').textContent = S.set === '__missed' ? MISSED_NOTE : ((L.notes && L.notes[S.set]) || '');
-  $('where').textContent = L.name + ' · ' + (S.set === '__missed' ? 'Missed words' : S.set);
   $('dirBtn').textContent = S.dir === 'fwd' ? L.name + ' → English' : 'English → ' + L.name;
   $('quizBtn').setAttribute('aria-pressed', String(S.quiz));
   $('shuffleBtn').setAttribute('aria-pressed', String(S.shuffle));
+}
 
+/* Header counter, progress bar, score line and the back/forward buttons. */
+export function renderProgress(){
   const n = S.order.length;
-  const results = Object.values(S.results);
-  const okN = results.filter(r => r === 'ok').length, missN = results.length - okN;
+  const { okN, missN, marked } = tally();
   const prevMark = !S.done && n ? S.results[S.order[S.pos]] : undefined;
+  $('where').textContent = L.name + ' · ' + (S.set === '__missed' ? 'Missed words' : S.set);
   $('fill').style.width = n ? (100 * S.pos / n) + '%' : '0';
   $('posBig').textContent = n ? Math.min(S.pos + 1, n) : '';
   $('posOf').textContent = n ? '/' + n : '';
   $('pos').textContent = prevMark ? 'Marked ' + (prevMark === 'ok' ? 'got it' : 'missed') : '';
-  $('score').textContent = results.length ? okN + ' got it · ' + missN + ' missed' : '';
+  $('score').textContent = marked ? okN + ' got it · ' + missN + ' missed' : '';
   $('backBtn').disabled = !n || (!S.done && S.pos === 0);
   $('fwdBtn').disabled = !n || S.done || prevMark === undefined;
-  renderStrip();
+}
 
+/* The card (or the end-of-round summary). Text and attributes are updated in place. */
+export function renderCard(){
+  const n = S.order.length;
+  const { okN, missN } = tally();
+  $('note').textContent = S.set === '__missed' ? MISSED_NOTE : ((L.notes && L.notes[S.set]) || '');
   const card = $('card'), sum = $('summary');
   if (!n){
     stopAudio(); ui.spokenKey = '';
@@ -72,4 +85,12 @@ export function render(){
   $('hint').hidden = show;
   $('hint').textContent = 'Tap to show the answer';
   prefetchAudio();
+}
+
+export function renderAll(){ renderMenu(); renderProgress(); renderStrip(); renderCard(); }
+
+const PARTS = { menu: renderMenu, progress: renderProgress, strip: renderStrip, card: renderCard };
+/* Called by dispatch with {changed, anim}. Redraws only what changed; Phase 4 reads anim to animate. */
+export function update(res){
+  for (const part of ['menu', 'progress', 'strip', 'card']) if (res.changed.includes(part)) PARTS[part]();
 }

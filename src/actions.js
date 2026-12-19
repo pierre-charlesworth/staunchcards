@@ -1,17 +1,68 @@
-import { S, WORDS, missed, keyOf, idxsFor, newDeck, hooks } from './state.js';
-import { saveMissed } from './store.js';
+import { S, L, WORDS, SETS, missed, setMissed, keyOf, idxsFor, newDeck, hooks } from './state.js';
+import { saveMissed, LANG_KEY } from './store.js';
+import { scheduleSave } from './session.js';
 
-export function pick(set){ S.set = set; newDeck(idxsFor(set)); hooks.render(); }
-export function go(p){
-  if (p >= S.order.length){ S.pos = S.order.length; S.done = true; S.revealed = false; }
-  else { S.pos = Math.max(0, p); S.done = false; S.revealed = S.results[S.order[S.pos]] !== undefined; }
-  hooks.render();
-}
-export function mark(ok){
-  const i = S.order[S.pos], k = keyOf(WORDS[i]), prev = S.results[i];
-  S.results[i] = ok ? 'ok' : 'miss';
-  if (ok){ if (S.set === '__missed' || prev === 'miss') missed.delete(k); } else missed.add(k);
-  saveMissed();
-  go(S.pos + 1);
+/* Every change to the app's state goes through dispatch(). It changes S, then tells the UI which parts to redraw
+   ("changed": card, strip, progress, menu) and which animation fits ("anim"). The UI does nothing else on its own. */
+const ALL = ['card', 'strip', 'progress', 'menu'];
+
+export function dispatch(action){
+  let changed = ALL, anim = null;
+  switch (action.type){
+    case 'boot':       // first card of the first set
+      S.lang = L.id; S.set = SETS[0]; newDeck(idxsFor(S.set)); break;
+    case 'restore': {  // a saved session, already checked by session.toState
+      const t = action.state;
+      S.lang = L.id; S.set = t.set; S.dir = t.dir; S.quiz = t.quiz; S.shuffle = t.shuffle;
+      S.order = t.order; S.pos = t.pos; S.results = t.results; S.revealed = t.revealed; S.done = t.pos >= t.order.length;
+      break;
+    }
+    case 'lang':       // language loaded by switchLang
+      S.lang = L.id;
+      try { localStorage.setItem(LANG_KEY, L.id); } catch(e){}
+      S.set = SETS[0]; newDeck(idxsFor(S.set)); anim = 'set-change'; break;
+    case 'pick':
+      S.set = action.set; newDeck(idxsFor(S.set)); anim = 'set-change'; break;
+    case 'shuffle':
+      S.shuffle = !S.shuffle; newDeck(idxsFor(S.set)); anim = 'set-change'; break;
+    case 'review':
+      newDeck(Object.keys(S.results).filter(i => S.results[i] === 'miss').map(Number)); anim = 'set-change'; break;
+    case 'reset-missed':
+      setMissed(new Set()); saveMissed();
+      S.set = S.set === '__missed' ? SETS[0] : S.set; newDeck(idxsFor(S.set)); anim = 'set-change'; break;
+    case 'reveal':
+      if (S.done || !S.order.length || S.revealed) return null;
+      S.revealed = true; changed = ['card']; anim = 'reveal'; break;
+    case 'go': {
+      const p = action.pos, from = S.pos;
+      if (p >= S.order.length){ S.pos = S.order.length; S.done = true; S.revealed = false; }
+      else { S.pos = Math.max(0, p); S.done = false; S.revealed = S.results[S.order[S.pos]] !== undefined; }
+      changed = ['card', 'strip', 'progress']; anim = S.pos >= from ? 'advance' : 'back'; break;
+    }
+    case 'mark': {
+      if (S.done || !S.order.length) return null;
+      const i = S.order[S.pos], k = keyOf(WORDS[i]), prev = S.results[i], before = missed.size, ok = action.ok;
+      S.results[i] = ok ? 'ok' : 'miss';
+      if (ok){ if (S.set === '__missed' || prev === 'miss') missed.delete(k); } else missed.add(k);
+      saveMissed();
+      const p = S.pos + 1;
+      if (p >= S.order.length){ S.pos = S.order.length; S.done = true; S.revealed = false; }
+      else { S.pos = p; S.revealed = S.results[S.order[p]] !== undefined; }
+      changed = ['card', 'strip', 'progress']; if (missed.size !== before) changed.push('menu');
+      anim = ok ? 'mark-ok' : 'mark-miss'; break;
+    }
+    case 'dir':
+      S.dir = S.dir === 'fwd' ? 'rev' : 'fwd'; S.revealed = false; changed = ['card', 'strip', 'menu']; break;
+    case 'quiz':
+      S.quiz = !S.quiz; changed = ['card', 'menu']; break;
+    default: return null;
+  }
+  const result = { type: action.type, anim, changed };
+  hooks.update(result);
+  scheduleSave();
+  return result;
 }
 
+export const pick = set => dispatch({ type: 'pick', set });
+export const go = pos => dispatch({ type: 'go', pos });
+export const mark = ok => dispatch({ type: 'mark', ok });

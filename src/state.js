@@ -8,11 +8,12 @@ export const setLang = (lang, words, sets) => { L = lang; WORDS = words; SETS = 
 export const setMissed = v => { missed = v; };
 
 export const S = {lang:'', set:'', dir:'fwd', quiz:false, shuffle:false, order:[], pos:0, revealed:false, results:{}, done:false};
-/* spokenKey: which card the audio belongs to. hooks.render is filled in by main.js, so state code can ask for a redraw. */
+/* spokenKey: which card the audio belongs to. hooks.update is filled in by main.js; dispatch() calls it after each change. */
 export const ui = {spokenKey: ''};
-export const hooks = {render: () => {}};
+export const hooks = {update: () => {}};
 
-export const keyOf = w => w.term + '|' + w.en;
+/* A word's stable id (sha1 of the term, same as its audio file name). The Missed list and saved session use it. */
+export const keyOf = w => w.id;
 
 export function idxsFor(set){
   const all = WORDS.map((w,i) => i);

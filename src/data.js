@@ -1,7 +1,7 @@
 import { $ } from './dom.js';
-import { LANGS, L, S, SETS, setLang } from './state.js';
-import { loadMissed, LANG_KEY } from './store.js';
-import { pick } from './actions.js';
+import { LANGS, L, setLang } from './state.js';
+import { loadMissed } from './store.js';
+import { dispatch } from './actions.js';
 
 const cache = {};
 export function loadLang(id){
@@ -12,10 +12,8 @@ export function loadLang(id){
 export function switchLang(id){
   if (L && L.id === id) return;
   loadLang(id).then(() => {
-    S.lang = L.id;
-    try { localStorage.setItem(LANG_KEY, L.id); } catch(e){}
     $('confirm').hidden = true;
-    pick(SETS[0]);
+    dispatch({ type: 'lang' });
   }).catch(() => { $('note').textContent = 'Could not load that language. Check your connection and try again.'; });
 }
 
