@@ -8,7 +8,7 @@ Run it from anywhere; it finds the repo root itself.
     python3 tools/make_audio.py --only it    # one language
     python3 tools/make_audio.py --dry-run    # show what it would do, make nothing
 
-For each word it writes audio/<lang>/<hash>.mp3 and adds an "audio" field to data/<lang>.json.
+For each word it writes public/audio/<lang>/<hash>.mp3 and adds an "audio" field to public/data/<lang>.json.
 Files that already exist are skipped, so you can stop it and run it again to resume.
 To redo a word, delete its MP3 (or all of audio/<lang>/) and run again.
 
@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "data"
+DATA = ROOT / "public" / "data"
 
 # Default voices. Change them here or with --voice LANG=VOICE (for example --voice it=it-IT-DiegoNeural).
 VOICES = {
@@ -74,7 +74,7 @@ async def do_language(edge_tts, lang: str, voice: str, dry: bool) -> int:
         print(f"[{lang}] {src} not found, skipping")
         return 0
     words = json.loads(src.read_text(encoding="utf-8"))
-    folder = ROOT / "audio" / lang
+    folder = ROOT / "public" / "audio" / lang
     if not dry:
         folder.mkdir(parents=True, exist_ok=True)
 

@@ -1,0 +1,8 @@
+/* Strip of neighbouring words: five slots, the middle one is the current card */
+.strip{display:grid;grid-template-columns:repeat(5,1fr);align-items:center;min-height:44px;padding-bottom:14px;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+.strip span{text-align:center;color:var(--muted);opacity:.55;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px;position:relative}
+.strip span.cur{color:var(--ink);opacity:1;font-weight:600;overflow:visible}
+.strip span.cur::after{content:"";position:absolute;left:50%;bottom:-12px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--ink)}
+.strip .script-ar{font-family:var(--font-ar);font-size:22px}
+
