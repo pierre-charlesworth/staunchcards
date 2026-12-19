@@ -6,6 +6,7 @@ import './styles/menu.css';
 import './styles/strip.css';
 import './styles/card.css';
 import './styles/controls.css';
+import './styles/motion.css';
 import './styles/toast.css';
 
 import { $ } from './dom.js';
@@ -17,6 +18,7 @@ import { loadLang, warmLanguages } from './data.js';
 import langs from '../public/data/languages.json';
 import { speak } from './audio.js';
 import { setMenu } from './ui/menu.js';
+import './input.js';
 import { registerSW } from 'virtual:pwa-register';
 import { update } from './ui/render.js';
 

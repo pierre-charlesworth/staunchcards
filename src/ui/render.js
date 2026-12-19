@@ -4,6 +4,7 @@ import { stopAudio, prefetchAudio } from '../audio.js';
 import { renderLangs, renderChips } from './menu.js';
 import { renderStrip } from './strip.js';
 import { renderExamples } from './card.js';
+import { beforeUpdate, afterUpdate } from './anim.js';
 
 function tally(){
   const results = Object.values(S.results);
@@ -92,5 +93,7 @@ export function renderAll(){ renderMenu(); renderProgress(); renderStrip(); rend
 const PARTS = { menu: renderMenu, progress: renderProgress, strip: renderStrip, card: renderCard };
 /* Called by dispatch with {changed, anim}. Redraws only what changed; Phase 4 reads anim to animate. */
 export function update(res){
+  const ctx = beforeUpdate(res);          // snapshot of the outgoing card, if it will animate
   for (const part of ['menu', 'progress', 'strip', 'card']) if (res.changed.includes(part)) PARTS[part]();
+  afterUpdate(res, ctx);
 }

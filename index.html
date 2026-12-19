@@ -59,6 +59,7 @@
       <button class="tog" id="shuffleBtn" type="button" aria-pressed="false">Shuffle</button>
       <button class="tog" id="resetBtn" type="button">Reset</button>
     </div>
+    <p class="keys">Keys: Space show answer · ← → back and next · 1 or X missed · 2 or C got it · S sound · M menu · Esc close</p>
     <div class="confirm" id="confirm" hidden>
       <span id="confirmText">Clear all missed words and restart this set?</span>
       <button class="tog" id="confirmReset" type="button">Reset</button>
@@ -71,10 +72,12 @@
   <div class="card" id="card" aria-live="polite">
     <div class="prompt" id="prompt"></div>
     <div class="answer" id="answer" hidden>
-      <p class="a1" id="a1"></p>
-      <p class="a2" id="a2"></p>
-      <p class="tag" id="tag"></p>
-      <div class="examples" id="examples"></div>
+      <div class="answer-in">
+        <p class="a1" id="a1"></p>
+        <p class="a2" id="a2"></p>
+        <p class="tag" id="tag"></p>
+        <div class="examples" id="examples"></div>
+      </div>
     </div>
     <p class="hint" id="hint">Tap to show the answer</p>
     <button class="step prev" id="backBtn" type="button" aria-label="Previous card">
@@ -97,6 +100,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
       </button>
     </div>
+    <div class="glow" id="glow" aria-hidden="true"></div>
   </div>
 
   <section id="summary" hidden aria-live="polite">
