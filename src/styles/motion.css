@@ -36,3 +36,9 @@ main{position:relative}
   80%{opacity:1}
   100%{opacity:0;transform:translate(calc(-50% + var(--dx)),var(--dy)) rotate(var(--r))}
 }
+
+/* No blue flash on touch. Keyboard focus rings still show (see :focus-visible in base.css). */
+html{-webkit-tap-highlight-color:transparent}
+.card,.card *,.step,.circ,.strip,#summary .btn{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+.card *{-webkit-user-select:none;user-select:none}
+.card:focus,.card:focus:not(:focus-visible){outline:none}
