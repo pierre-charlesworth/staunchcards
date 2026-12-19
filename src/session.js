@@ -40,7 +40,7 @@ export function readSession(){
    (set gone, a word id missing, position out of range). */
 export function toState(s){
   if (!s || s.lang !== L.id) return null;
-  if (s.set !== '__missed' && !SETS.includes(s.set)) return null;
+  if (s.set !== '__missed' && s.set !== '__due' && !SETS.includes(s.set)) return null;
   const idx = new Map(WORDS.map((w, i) => [w.id, i]));
   const order = s.order.map(id => idx.get(id));
   if (!order.length || order.some(i => i === undefined)) return null;

@@ -1,5 +1,5 @@
 import { $ } from '../dom.js';
-import { S, L, WORDS, missed, ui, MISSED_NOTE, keyOf } from '../state.js';
+import { S, L, WORDS, missed, ui, MISSED_NOTE, DUE_NOTE, keyOf } from '../state.js';
 import { stopAudio, prefetchAudio } from '../audio.js';
 import { renderLangs, renderChips } from './menu.js';
 import { renderStrip } from './strip.js';
@@ -27,7 +27,7 @@ export function renderProgress(){
   const n = S.order.length;
   const { okN, missN, marked } = tally();
   const prevMark = !S.done && n ? S.results[S.order[S.pos]] : undefined;
-  $('where').textContent = L.name + ' · ' + (S.set === '__missed' ? 'Missed words' : S.set);
+  $('where').textContent = L.name + ' · ' + (S.set === '__missed' ? 'Missed words' : S.set === '__due' ? 'Due today' : S.set);
   $('fill').style.width = n ? (100 * S.pos / n) + '%' : '0';
   $('posBig').textContent = n ? Math.min(S.pos + 1, n) : '';
   $('posOf').textContent = n ? '/' + n : '';
@@ -41,7 +41,7 @@ export function renderProgress(){
 export function renderCard(){
   const n = S.order.length;
   const { okN, missN } = tally();
-  $('note').textContent = S.set === '__missed' ? MISSED_NOTE : ((L.notes && L.notes[S.set]) || '');
+  $('note').textContent = S.set === '__missed' ? MISSED_NOTE : S.set === '__due' ? DUE_NOTE : ((L.notes && L.notes[S.set]) || '');
   const card = $('card'), sum = $('summary');
   if (!n){
     stopAudio(); ui.spokenKey = '';

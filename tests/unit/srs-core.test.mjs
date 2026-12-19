@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { gradeEntry, dayKey, addDays, dueIds, newQuota, seedFromMissed, counts, stageOf, isDue, INTERVALS } from '../../src/srs-core.js';
+
+const T = '2026-12-19';
+
+test('a new word enters box 1 due tomorrow, right or wrong', () => {
+  for (const ok of [true, false]){
+    const e = gradeEntry(undefined, ok, T);
+    assert.equal(e.b, 1); assert.equal(e.due, '2026-12-20'); assert.equal(e.f, T); assert.equal(e.n, 1);
+  }
+});
+
+test('a due word climbs one box per correct answer, with the interval table', () => {
+  let e = gradeEntry(undefined, true, T), day = T;
+  const seen = [];
+  for (let i = 0; i < 6; i++){ day = e.due; e = gradeEntry(e, true, day); seen.push([e.b, e.due]); }
+  assert.deepEqual(seen.map(s => s[0]), [2, 3, 4, 5, 5, 5]);
+  assert.equal(seen[0][1], addDays(addDays(T, 1), INTERVALS[2]));
+  assert.equal(addDays(seen[3][1], 0), seen[3][1]);
+});
+
+test('early review is practice only: no promotion, no new due date', () => {
+  const e1 = gradeEntry(undefined, true, T);                 // box 1, due tomorrow
+  const e2 = gradeEntry(e1, true, T);                        // same day, not due
+  assert.equal(e2.b, 1); assert.equal(e2.due, e1.due); assert.equal(e2.n, 2); assert.equal(e2.ok, 2);
+});
+
+test('a miss drops two boxes, never below 1, due tomorrow, and only once a day', () => {
+  let e = { b: 5, due: T, n: 9, ok: 9, last: T, f: '2026-01-01', d: null };
+  e = gradeEntry(e, false, T);
+  assert.equal(e.b, 3); assert.equal(e.due, '2026-12-20');
+  e = gradeEntry(e, false, T);
+  assert.equal(e.b, 3);                                     // second miss the same day does not drop again
+  const low = gradeEntry({ b: 2, due: T, n: 1, ok: 1, last: null, f: null, d: null }, false, T);
+  assert.equal(low.b, 1);
+});
+
+test('grading does not mutate the old record', () => {
+  const old = { b: 2, due: T, n: 1, ok: 1, last: null, f: null, d: null }, copy = { ...old };
+  gradeEntry(old, true, T);
+  assert.deepEqual(old, copy);
+});
+
+test('the day starts at 04:00 local time', () => {
+  const at = (h, m = 0) => new Date(2026, 11, 19, h, m).getTime();
+  assert.equal(dayKey(at(3, 59)), '2026-12-18');
+  assert.equal(dayKey(at(4, 0)), '2026-12-19');
+  assert.equal(dayKey(at(23, 59)), '2026-12-19');
+});
+
+test('addDays crosses month and year ends', () => {
+  assert.equal(addDays('2026-12-31', 1), '2027-01-01');
+  assert.equal(addDays('2026-03-01', -1), '2026-02-28');
+});
+
+test('due list: oldest first, then lower box; future and new words excluded', () => {
+  const srs = {
+    a: { b: 3, due: '2026-12-18' }, b: { b: 1, due: '2026-12-18' }, c: { b: 2, due: '2026-12-10' },
+    d: { b: 4, due: '2026-12-20' }, e: { b: 0, due: T },
+  };
+  assert.deepEqual(dueIds(srs, T), ['c', 'b', 'a']);
+});
+
+test('new-word quota counts words first graded today', () => {
+  const srs = { a: { f: T }, b: { f: T }, c: { f: '2026-12-01' }, d: { f: null } };
+  assert.equal(newQuota(srs, T, 10), 8);
+  assert.equal(newQuota(srs, T, 2), 0);
+});
+
+test('the Missed list migrates to box 1, due today, not counted as introduced today', () => {
+  const srs = seedFromMissed(new Set(['x', 'y']), T);
+  assert.equal(srs.x.b, 1); assert.equal(srs.x.due, T); assert.ok(isDue(srs.x, T));
+  assert.equal(newQuota(srs, T, 10), 10);
+});
+
+test('stages and counts', () => {
+  assert.deepEqual([undefined, { b: 1 }, { b: 2 }, { b: 3 }, { b: 4 }, { b: 5 }].map(stageOf),
+    ['new', 'learning', 'learning', 'familiar', 'familiar', 'known']);
+  const srs = { a: { b: 1, due: T }, b: { b: 5, due: '2027-01-01' } };
+  assert.deepEqual(counts(srs, ['a', 'b', 'z'], T), { new: 1, learning: 1, familiar: 0, known: 1, due: 1 });
+});

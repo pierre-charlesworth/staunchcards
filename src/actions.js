@@ -1,6 +1,7 @@
 import { S, L, WORDS, SETS, missed, setMissed, keyOf, idxsFor, newDeck, hooks } from './state.js';
 import { saveMissed, LANG_KEY } from './store.js';
 import { scheduleSave } from './session.js';
+import { grade } from './srs.js';
 
 /* Every change to the app's state goes through dispatch(). It changes S, then tells the UI which parts to redraw
    ("changed": card, strip, progress, menu) and which animation fits ("anim"). The UI does nothing else on its own. */
@@ -45,10 +46,11 @@ export function dispatch(action){
       S.results[i] = ok ? 'ok' : 'miss';
       if (ok){ if (S.set === '__missed' || prev === 'miss') missed.delete(k); } else missed.add(k);
       saveMissed();
+      grade(k, ok, prev !== undefined);
       const p = S.pos + 1;
       if (p >= S.order.length){ S.pos = S.order.length; S.done = true; S.revealed = false; }
       else { S.pos = p; S.revealed = S.results[S.order[p]] !== undefined; }
-      changed = ['card', 'strip', 'progress']; if (missed.size !== before) changed.push('menu');
+      changed = ['card', 'strip', 'progress', 'menu'];   // menu: the Due count changes with every grade
       anim = ok ? 'mark-ok' : 'mark-miss'; break;
     }
     case 'dir':

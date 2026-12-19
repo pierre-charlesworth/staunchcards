@@ -26,6 +26,8 @@ jobs:
       - run: npm ci
       - name: Check the word lists
         run: python3 tools/validate.py
+      - name: Unit tests
+        run: npm run test:unit
       - name: Install the test browser
         run: npx playwright install --with-deps chromium
       - name: Run the browser tests

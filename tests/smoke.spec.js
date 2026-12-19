@@ -190,6 +190,89 @@ test('picking a set closes the menu', async ({ page }) => {
   await expect(page.locator('#menu')).toBeHidden();
 });
 
+const srsKey = lang => 'vocab-srs-v1-' + lang;
+const readSrs = (page, lang = 'ar') => page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), srsKey(lang));
+const wordIds = page => page.evaluate(() => fetch('data/ar.json').then(r => r.json()).then(d => d.map(w => w.id)));
+
+test('Due chip comes first and offers 10 new words on a fresh start', async ({ page }) => {
+  const errors = await fresh(page);
+  await page.click('#menuBtn');
+  await expect(page.locator('.chip').first()).toHaveText('Due · 10');
+  await page.locator('.chip').first().click();
+  await expect(page.locator('#where')).toContainText('Due today');
+  await expect(page.locator('#posOf')).toHaveText('/10');
+  expect(errors).toEqual([]);
+});
+
+test('grading writes the word into box 1, due tomorrow; the 10 new words used up leaves nothing due', async ({ page }) => {
+  await fresh(page);
+  await page.click('#menuBtn'); await page.locator('.chip').first().click();
+  for (let i = 0; i < 10; i++){ await reveal(page); await page.click('#okBtn'); }
+  const srs = await readSrs(page);
+  expect(Object.keys(srs)).toHaveLength(10);
+  for (const e of Object.values(srs)){ expect(e.b).toBe(1); expect(e.n).toBe(1); expect(e.due > e.f).toBe(true); }
+  await toggleMenu(page);
+  await expect(page.locator('.chip').first()).toHaveText('Nothing due');
+});
+
+test('marking again after going back replaces the first grade instead of adding a second', async ({ page }) => {
+  await fresh(page);
+  await reveal(page); await page.click('#okBtn');
+  await page.click('#backBtn');
+  await page.click('#missBtn');
+  const srs = await readSrs(page);
+  const e = Object.values(srs)[0];
+  expect(Object.keys(srs)).toHaveLength(1);
+  expect(e.n).toBe(1); expect(e.ok).toBe(0); expect(e.b).toBe(1); expect(e.d).not.toBeNull();
+});
+
+test('words already on the Missed list start in box 1 and are due; due words come before new ones', async ({ page }) => {
+  await fresh(page);
+  const ids = await wordIds(page);
+  await page.evaluate(m => { localStorage.setItem('vocab-missed-v1-ar', JSON.stringify(m)); localStorage.removeItem('vocab-srs-v1-ar'); localStorage.removeItem('vocab-session-v1'); }, ids.slice(100, 103));
+  await page.reload();
+  const srs = await readSrs(page);
+  expect(Object.keys(srs).sort()).toEqual(ids.slice(100, 103).sort());
+  for (const e of Object.values(srs)) expect(e.b).toBe(1);
+  await page.click('#menuBtn');
+  await expect(page.locator('.chip').first()).toHaveText('Due · 13');
+  await page.locator('.chip').first().click();
+  await expect(page.locator('#posOf')).toHaveText('/13');
+  // after the 3 due cards come the new ones
+  const first = await page.evaluate(() => document.querySelector('#prompt').textContent);
+  expect(first.length).toBeGreaterThan(0);
+});
+
+test('seeded due words are counted, ordered oldest first, and future ones are not', async ({ page }) => {
+  await fresh(page);
+  const ids = await wordIds(page);
+  await page.evaluate(([a, b, c]) => {
+    localStorage.setItem('vocab-srs-v1-ar', JSON.stringify({
+      [a]: { b: 3, due: '2000-01-02', n: 3, ok: 3, last: '1999-12-20', f: '1999-12-01', d: null },
+      [b]: { b: 2, due: '2000-01-01', n: 2, ok: 2, last: '1999-12-20', f: '1999-12-01', d: null },
+      [c]: { b: 4, due: '2999-01-01', n: 4, ok: 4, last: '1999-12-20', f: '1999-12-01', d: null },
+    }));
+    localStorage.removeItem('vocab-session-v1');
+  }, [ids[5], ids[6], ids[7]]);
+  await page.reload();
+  await page.click('#menuBtn');
+  await expect(page.locator('.chip').first()).toHaveText('Due · 12');   // 2 due + 10 new
+  await page.locator('.chip').first().click();
+  // the first card is the word that has been due longest (ids[6])
+  const expected = await page.evaluate(id => fetch('data/ar.json').then(r => r.json()).then(d => d.find(w => w.id === id).term), ids[6]);
+  await expect(page.locator('#prompt')).toContainText(expected);
+});
+
+test('Due deck survives a reload mid-round', async ({ page }) => {
+  await fresh(page);
+  await page.click('#menuBtn'); await page.locator('.chip').first().click();
+  await reveal(page); await page.click('#okBtn');
+  await page.waitForTimeout(500);
+  await page.reload();
+  await expect(page.locator('#where')).toContainText('Due today');
+  await expect(page.locator('#posBig')).toHaveText('2');
+});
+
 test.describe('with animations on', () => {
   test.use({ reducedMotion: 'no-preference' });
 

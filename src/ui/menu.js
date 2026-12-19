@@ -70,7 +70,8 @@ export function renderLangs(){
 export function renderChips(){
   const box = $('chips');
   box.textContent = '';
-  const names = SETS.map(s => [s, s + ' · ' + idxsFor(s).length]);
+  const due = idxsFor('__due').length;
+  const names = [['__due', due ? 'Due · ' + due : 'Nothing due']].concat(SETS.map(s => [s, s + ' · ' + idxsFor(s).length]));
   if (missed.size) names.push(['__missed', 'Missed · ' + missed.size]);
   for (const [id, label] of names){
     const b = document.createElement('button');
