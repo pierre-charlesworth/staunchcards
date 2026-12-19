@@ -1,6 +1,6 @@
 import { $ } from '../dom.js';
 import { S, L, WORDS, missed, ui, MISSED_NOTE, keyOf } from '../state.js';
-import { stopAudio } from '../audio.js';
+import { stopAudio, prefetchAudio } from '../audio.js';
 import { renderLangs, renderChips } from './menu.js';
 import { renderStrip } from './strip.js';
 import { renderExamples } from './card.js';
@@ -71,4 +71,5 @@ export function render(){
   $('answer').hidden = !show;
   $('hint').hidden = show;
   $('hint').textContent = 'Tap to show the answer';
+  prefetchAudio();
 }

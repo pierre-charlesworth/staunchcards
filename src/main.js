@@ -1,3 +1,4 @@
+import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/top.css';
@@ -5,14 +6,17 @@ import './styles/menu.css';
 import './styles/strip.css';
 import './styles/card.css';
 import './styles/controls.css';
+import './styles/toast.css';
 
 import { $ } from './dom.js';
 import { S, L, SETS, LANGS, setLangs, setMissed, hooks, newDeck, idxsFor } from './state.js';
 import { saveMissed, LANG_KEY } from './store.js';
 import { pick, go, mark } from './actions.js';
-import { loadLang } from './data.js';
+import { loadLang, warmLanguages } from './data.js';
+import langs from '../public/data/languages.json';
 import { speak } from './audio.js';
 import { setMenu } from './ui/menu.js';
+import { registerSW } from 'virtual:pwa-register';
 import { render } from './ui/render.js';
 
 hooks.render = render;
@@ -47,16 +51,15 @@ $('reviewBtn').addEventListener('click', () => {
 
 
 function start(){
-  fetch('data/languages.json').then(r => r.json()).then(langs => {
-    setLangs(langs);
-    let id = null;
-    try { id = localStorage.getItem(LANG_KEY); } catch(e){}
-    if (!LANGS.some(l => l.id === id)) id = LANGS[0].id;
-    return loadLang(id).then(() => {
-      S.lang = L.id;
-      S.set = SETS[0]; newDeck(idxsFor(S.set));
-      render();
-    });
+  setLangs(langs);
+  let id = null;
+  try { id = localStorage.getItem(LANG_KEY); } catch(e){}
+  if (!LANGS.some(l => l.id === id)) id = LANGS[0].id;
+  loadLang(id).then(() => {
+    S.lang = L.id;
+    S.set = SETS[0]; newDeck(idxsFor(S.set));
+    render();
+    warmLanguages();
   }).catch(() => {
     $('prompt').className = 'prompt en';
     $('prompt').textContent = 'Could not load the word lists';
@@ -65,3 +68,12 @@ function start(){
 }
 
 start();
+
+/* Offline support. A new version is only applied after the person taps Reload. */
+if ('serviceWorker' in navigator){
+  const updateSW = registerSW({
+    onNeedRefresh(){ $('toast').hidden = false; },
+  });
+  $('toastReload').addEventListener('click', () => updateSW(true));
+  $('toastClose').addEventListener('click', () => { $('toast').hidden = true; });
+}

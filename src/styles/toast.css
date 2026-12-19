@@ -1,0 +1,7 @@
+/* "New version ready" bar. Never appears on its own reload: the person taps Reload when it suits them. */
+.toast{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;
+  display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:8px 8px 8px 16px;border-radius:999px;
+  background:var(--ink);color:var(--bg);box-shadow:var(--shadow);font:600 14px/1.2 var(--font-body)}
+.toast[hidden]{display:none}
+.toast button{font:inherit;border:0;cursor:pointer;border-radius:999px;padding:8px 14px;background:var(--bright);color:#fff}
+.toast #toastClose{background:transparent;color:inherit;padding:8px 10px;opacity:.7}

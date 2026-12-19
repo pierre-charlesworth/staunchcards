@@ -3,10 +3,13 @@ import { S, L, WORDS } from './state.js';
 
 /* Audio. Plays the word's MP3 (w.audio, made by tools/make_audio.py). If a word has none, or the file fails,
    it falls back to the browser's own voice for the language (L.speech, for example "it-IT"). */
+/* One <audio> element is reused for every word, so playback starts faster and iOS keeps permission to play. */
+const el = new Audio();
+el.preload = 'auto';
 let player = null;
 export function setSpeaking(on){ $('speakBtn').setAttribute('aria-pressed', String(on)); }
 export function stopAudio(){
-  if (player){ player.onended = player.onerror = null; player.pause(); player = null; }
+  if (player){ el.onended = el.onerror = null; el.pause(); player = null; }
   try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch(e){}
   setSpeaking(false);
 }
@@ -26,11 +29,27 @@ export function speak(){
   const w = WORDS[S.order[S.pos]];
   stopAudio();
   if (!w.audio) return speakFallback(w);
-  const a = new Audio(w.audio);
+  const a = {};
   player = a;
-  a.onended = () => { if (player === a){ player = null; setSpeaking(false); } };
-  a.onerror = () => { if (player === a){ player = null; setSpeaking(false); speakFallback(w); } };
+  el.onended = () => { if (player === a){ player = null; setSpeaking(false); } };
+  el.onerror = () => { if (player === a){ player = null; setSpeaking(false); speakFallback(w); } };
   setSpeaking(true);
-  a.play().catch(() => { if (player === a){ player = null; setSpeaking(false); speakFallback(w); } });
+  el.src = w.audio;
+  warm(w);
+  el.play().catch(() => { if (player === a){ player = null; setSpeaking(false); speakFallback(w); } });
+}
+
+/* Quietly fetch the next card's MP3 so the speaker button answers instantly. The service worker keeps the copy for offline.
+   Skipped when the person has Data Saver on. */
+const prefetched = new Set();
+function warm(w){
+  if (!w || !w.audio || prefetched.has(w.audio)) return;
+  prefetched.add(w.audio);
+  fetch(w.audio).catch(() => prefetched.delete(w.audio));
+}
+export function prefetchAudio(){
+  if (navigator.connection && navigator.connection.saveData) return;
+  if (S.done || !S.order.length) return;
+  warm(WORDS[S.order[S.pos + 1]]);
 }
 

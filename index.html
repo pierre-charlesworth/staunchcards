@@ -6,9 +6,27 @@
 <title>Staunchcards</title>
 <meta name="claude:search" content="Staunchcards is a vocabulary flashcard app with a language switcher, currently Arabic and Italian. Each card shows a word, its English meaning, a spoken pronunciation and example sentences. Tap to reveal, mark words got it or missed, step back and forward, flip direction, or use quizzer view so one person can test another. Also called a flashcard app or word trainer.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 36'%3E%3Crect x='3' y='2' width='22' height='28' rx='4' fill='none' stroke='%23383838' stroke-width='2' transform='rotate(-10 14 16)'/%3E%3Crect x='9' y='6' width='22' height='28' rx='4' fill='%23383838'/%3E%3Ccircle cx='20' cy='21' r='4.4' fill='%23ff5c35'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<meta name="theme-color" content="#f1f1f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#222222" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<script>
+/* Start the downloads the first card needs before the app script has loaded: the body font,
+   the Arabic font when Arabic is the saved language, and that language's word file. */
+(function(){
+  var l = 'ar';
+  try { l = localStorage.getItem('vocab-language-v1') || 'ar'; } catch(e){}
+  if (!/^[a-z]{2,3}$/.test(l)) l = 'ar';
+  function pre(href, as, type){
+    var k = document.createElement('link');
+    k.rel = 'preload'; k.href = href; k.as = as; k.crossOrigin = 'anonymous';
+    if (type) k.type = type;
+    document.head.appendChild(k);
+  }
+  pre('fonts/source-sans-3-latin-400-normal.woff2', 'font', 'font/woff2');
+  if (l === 'ar') pre('fonts/noto-naskh-arabic-arabic-500-normal.woff2', 'font', 'font/woff2');
+  pre('data/' + l + '.json', 'fetch');
+})();
+</script>
 </head>
 <body>
 <main>
@@ -98,6 +116,11 @@
 
 </main>
 
+<div id="toast" class="toast" role="status" hidden>
+  <span>A new version is ready.</span>
+  <button type="button" id="toastReload">Reload</button>
+  <button type="button" id="toastClose" aria-label="Dismiss">✕</button>
+</div>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>
