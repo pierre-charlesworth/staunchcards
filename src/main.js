@@ -17,14 +17,15 @@ import { readSession, toState, flushOnLeave } from './session.js';
 import { loadLang, warmLanguages } from './data.js';
 import langs from '../public/data/languages.json';
 import { speak } from './audio.js';
-import { setMenu } from './ui/menu.js';
+import { setMenu, isMenuOpen, initMenu } from './ui/menu.js';
 import './input.js';
 import { registerSW } from 'virtual:pwa-register';
 import { update } from './ui/render.js';
 
 hooks.update = update;
 
-$('menuBtn').addEventListener('click', () => setMenu($('menu').hidden));
+initMenu();
+$('menuBtn').addEventListener('click', () => setMenu(!isMenuOpen()));
 $('card').addEventListener('click', () => dispatch({ type: 'reveal' }));
 $('speakBtn').addEventListener('click', e => { e.stopPropagation(); speak(); });
 $('revealBtn').addEventListener('click', e => { e.stopPropagation(); dispatch({ type: 'reveal' }); });

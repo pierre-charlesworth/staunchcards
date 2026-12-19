@@ -13,10 +13,15 @@ async function fresh(page, { lang } = {}) {
   if (lang === 'it') await switchTo(page, 'Italian');
   return errors;
 }
+/* The menu is a slide-out panel that covers the menu button while open, so closing goes through its own close button. */
+async function toggleMenu(page) {
+  const open = (await page.locator('#menuBtn').getAttribute('aria-expanded')) === 'true';
+  await page.click(open ? '#menuClose' : '#menuBtn');
+}
 async function switchTo(page, name) {
-  await page.click('#menuBtn');
+  await toggleMenu(page);
   await page.locator('.lang', { hasText: name }).click();
-  await page.click('#menuBtn');
+  await toggleMenu(page);
   await expect(page.locator('#where')).toContainText(name);
 }
 const reveal = page => page.click('#revealBtn');
@@ -82,19 +87,19 @@ test('Arabic examples are right-aligned, Italian left-aligned', async ({ page })
 test('each language keeps its own missed list', async ({ page }) => {
   await fresh(page);
   await reveal(page); await page.click('#missBtn');
-  await page.click('#menuBtn');
+  await toggleMenu(page);
   await expect(page.locator('#chips')).toContainText('Missed · 1');
-  await page.click('#menuBtn');
+  await toggleMenu(page);
   await switchTo(page, 'Italian');
-  await page.click('#menuBtn');
+  await toggleMenu(page);
   await expect(page.locator('#chips')).not.toContainText('Missed');
-  await page.click('#menuBtn');
+  await toggleMenu(page);
   await reveal(page); await page.click('#missBtn'); await reveal(page); await page.click('#missBtn');
-  await page.click('#menuBtn');
+  await toggleMenu(page);
   await expect(page.locator('#chips')).toContainText('Missed · 2');
-  await page.click('#menuBtn');
+  await toggleMenu(page);
   await switchTo(page, 'Arabic');
-  await page.click('#menuBtn');
+  await toggleMenu(page);
   await expect(page.locator('#chips')).toContainText('Missed · 1');
   const keys = await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('vocab-missed-v1-')).sort());
   expect(keys).toEqual(['vocab-missed-v1-ar', 'vocab-missed-v1-it']);
@@ -107,7 +112,7 @@ test('old term|english missed keys are migrated to ids', async ({ page }) => {
     localStorage.setItem('arabic-core-missed-v1', JSON.stringify(['من|from', 'في|in']));
   });
   await page.reload();
-  await page.click('#menuBtn');
+  await toggleMenu(page);
   await expect(page.locator('#chips')).toContainText('Missed · 2');
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('vocab-missed-v1-ar')));
   expect(stored.every(k => /^[0-9a-f]{12}$/.test(k))).toBe(true);
@@ -115,7 +120,7 @@ test('old term|english missed keys are migrated to ids', async ({ page }) => {
 
 test('a reload restores the session: same card, score, direction', async ({ page }) => {
   await fresh(page, { lang: 'it' });
-  await page.click('#menuBtn'); await page.click('#dirBtn'); await page.click('#menuBtn');
+  await toggleMenu(page); await page.click('#dirBtn'); await toggleMenu(page);
   await reveal(page); await page.click('#okBtn');
   await reveal(page); await page.click('#missBtn');
   await reveal(page);
@@ -126,7 +131,7 @@ test('a reload restores the session: same card, score, direction', async ({ page
   const after = await page.evaluate(() => ({ pos: posBig.textContent, score: score.textContent, where: where.textContent, prompt: prompt.textContent }));
   expect(after).toEqual(before);
   await expect(page.locator('#answer')).toBeVisible();
-  await page.click('#menuBtn');
+  await toggleMenu(page);
   await expect(page.locator('#dirBtn')).toContainText('English → Italian');
 });
 
@@ -142,8 +147,67 @@ test('a finished round shows its summary and Review missed works', async ({ page
   await expect(page.locator('#posOf')).toHaveText('/1');
 });
 
+test('menu slides over the page without moving it, and closes four ways', async ({ page }) => {
+  const errors = await fresh(page);
+  const card = page.locator('#card');
+  const before = await card.boundingBox();
+  await page.click('#menuBtn');
+  await expect(page.locator('#menu')).toBeVisible();
+  await expect(page.locator('#menuBtn')).toHaveAttribute('aria-expanded', 'true');
+  expect(await card.boundingBox()).toEqual(before);                       // nothing shifts
+  const panel = await page.locator('#menu').boundingBox();
+  expect(panel.width).toBeLessThanOrEqual(340);
+  expect(panel.x).toBeLessThan(5);
+  expect(await page.evaluate(() => document.querySelector('main').inert)).toBe(true);
+  await expect(page.locator('#menu')).toBeFocused();
+  // 1. close button, focus returns to the menu button
+  await page.click('#menuClose');
+  await expect(page.locator('#menu')).toBeHidden();
+  await expect(page.locator('#menuBtn')).toBeFocused();
+  expect(await page.evaluate(() => document.querySelector('main').inert)).toBe(false);
+  // 2. scrim tap
+  await page.click('#menuBtn');
+  await page.mouse.click(panel.x + panel.width + 20, 400);
+  await expect(page.locator('#menu')).toBeHidden();
+  // 3. Escape, and M toggles
+  await page.keyboard.press('m');
+  await expect(page.locator('#menu')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#menu')).toBeHidden();
+  // 4. swipe left on the panel
+  await page.click('#menuBtn');
+  await page.mouse.move(panel.x + 200, 500); await page.mouse.down();
+  await page.mouse.move(panel.x + 90, 505, { steps: 6 }); await page.mouse.up();
+  await expect(page.locator('#menu')).toBeHidden();
+  expect(await card.boundingBox()).toEqual(before);
+  expect(errors).toEqual([]);
+});
+
+test('picking a set closes the menu', async ({ page }) => {
+  await fresh(page);
+  await page.click('#menuBtn');
+  await page.locator('.chip').first().click();
+  await expect(page.locator('#menu')).toBeHidden();
+});
+
 test.describe('with animations on', () => {
   test.use({ reducedMotion: 'no-preference' });
+
+  test('menu slide animation finishes open and closed', async ({ page }) => {
+    const errors = await fresh(page);
+    await page.click('#menuBtn');
+    await page.waitForTimeout(300);
+    await expect(page.locator('#menu')).toBeVisible();
+    expect(await page.locator('#menu').evaluate(el => el.getAnimations().length)).toBe(0);
+    await page.click('#menuClose');
+    await page.waitForTimeout(300);
+    await expect(page.locator('#menu')).toBeHidden();
+    await expect(page.locator('#scrim')).toBeHidden();
+    await page.click('#menuBtn'); await page.click('#menuClose'); await page.click('#menuBtn');   // rapid toggling
+    await page.waitForTimeout(300);
+    await expect(page.locator('#menu')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
   test('swipe, keyboard and quick taps never skip or double-mark a card', async ({ page: p }) => {
   const errors = await fresh(p);
   // two quick taps on the tick
@@ -178,7 +242,7 @@ test.describe('with animations on', () => {
 test('no errors in a normal session', async ({ page }) => {
   const errors = await fresh(page);
   await reveal(page); await page.click('#okBtn');
-  await page.click('#menuBtn'); await page.click('#quizBtn'); await page.click('#quizBtn'); await page.click('#shuffleBtn'); await page.click('#menuBtn');
+  await toggleMenu(page); await page.click('#quizBtn'); await page.click('#quizBtn'); await page.click('#shuffleBtn'); await toggleMenu(page);
   await switchTo(page, 'Italian');
   await reveal(page); await page.click('#missBtn');
   await page.reload();
@@ -197,14 +261,14 @@ test('screenshots match the references', async ({ page }, info) => {
   await shot('ar_front');
   await reveal(page); await page.waitForTimeout(250);
   await shot('ar_revealed');
-  await page.click('#menuBtn'); await page.waitForTimeout(250);
+  await toggleMenu(page); await page.waitForTimeout(250);
   await shot('menu');
-  await page.click('#menuBtn');
-  await page.click('#menuBtn'); await page.click('#quizBtn'); await page.click('#menuBtn'); await page.waitForTimeout(250);
+  await toggleMenu(page);
+  await toggleMenu(page); await page.click('#quizBtn'); await toggleMenu(page); await page.waitForTimeout(250);
   await shot('ar_quiz');
-  await page.click('#menuBtn'); await page.click('#quizBtn');
+  await toggleMenu(page); await page.click('#quizBtn');
   await page.click('.lang:nth-child(2)'); await page.waitForTimeout(500);
-  await page.click('#menuBtn'); await page.waitForTimeout(200);
+  await toggleMenu(page); await page.waitForTimeout(200);
   await reveal(page); await page.waitForTimeout(250);
   await shot('it_revealed');
   await markAll(page, '#okBtn'); await page.waitForTimeout(300);

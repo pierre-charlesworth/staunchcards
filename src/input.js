@@ -2,7 +2,7 @@ import { $ } from './dom.js';
 import { S } from './state.js';
 import { dispatch, go, mark } from './actions.js';
 import { speak } from './audio.js';
-import { setMenu } from './ui/menu.js';
+import { setMenu, isMenuOpen } from './ui/menu.js';
 import { finishAll } from './ui/anim.js';
 import { DUR, EASE, gesture, reduced } from './motion.js';
 
@@ -60,7 +60,7 @@ card.addEventListener('pointercancel', e => end(e, true));
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   const k = e.key;
-  const menuOpen = !$('menu').hidden;
+  const menuOpen = isMenuOpen();
   if (k === 'Escape'){
     if (!$('confirm').hidden) $('confirm').hidden = true; else if (menuOpen) setMenu(false);
     return;

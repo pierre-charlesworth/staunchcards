@@ -3,10 +3,54 @@ import { L, SETS, S, missed, idxsFor } from '../state.js';
 import { pick } from '../actions.js';
 import { switchLang } from '../data.js';
 import { LANGS } from '../state.js';
+import { DUR, EASE, reduced } from '../motion.js';
+
+/* The menu is a left slide-out over a dimmed scrim. The page behind is inert while it is open, so focus and taps stay inside. */
+let anims = [];
+export const isMenuOpen = () => $('menu').dataset.open === 'true';
 
 export function setMenu(open){
-  $('menu').hidden = !open;
+  const menu = $('menu'), scrim = $('scrim');
+  if (open === isMenuOpen()) return;
+  anims.forEach(a => a.cancel()); anims = [];
+  menu.dataset.open = scrim.dataset.open = String(open);
   $('menuBtn').setAttribute('aria-expanded', String(open));
+  document.querySelector('main').inert = open;
+  const instant = reduced();
+  if (open){
+    menu.hidden = scrim.hidden = false;
+    menu.focus({ preventScroll: true });
+    if (!instant){
+      const o = { duration: DUR.base, easing: EASE.enter, fill: 'none' };
+      anims = [menu.animate([{ transform: 'translateX(-100%)' }, { transform: 'none' }], o),
+               scrim.animate([{ opacity: 0 }, { opacity: 1 }], o)];
+    }
+  } else {
+    if (menu.contains(document.activeElement)) $('menuBtn').focus({ preventScroll: true });
+    const done = () => { if (!isMenuOpen()) menu.hidden = scrim.hidden = true; };
+    if (instant) done();
+    else {
+      const o = { duration: DUR.fast, easing: EASE.exit, fill: 'forwards' };
+      anims = [menu.animate([{ transform: 'none' }, { transform: 'translateX(-100%)' }], o),
+               scrim.animate([{ opacity: 1 }, { opacity: 0 }], o)];
+      anims[0].onfinish = done;
+    }
+  }
+}
+
+/* Swipe the panel left to close it. Vertical scrolling still works (touch-action: pan-y). */
+export function initMenu(){
+  const menu = $('menu');
+  let x0 = 0, y0 = 0, id = null;
+  menu.addEventListener('pointerdown', e => { id = e.pointerId; x0 = e.clientX; y0 = e.clientY; });
+  menu.addEventListener('pointerup', e => {
+    if (e.pointerId !== id) return; id = null;
+    const dx = e.clientX - x0, dy = e.clientY - y0;
+    if (dx < -60 && Math.abs(dx) > Math.abs(dy) * 1.5) setMenu(false);
+  });
+  menu.addEventListener('pointercancel', () => { id = null; });
+  $('scrim').addEventListener('click', () => setMenu(false));
+  $('menuClose').addEventListener('click', () => setMenu(false));
 }
 
 export function renderLangs(){

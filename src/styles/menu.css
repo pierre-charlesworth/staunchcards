@@ -1,5 +1,12 @@
 /* Menu: language, sets, options */
-.menu{background:var(--card);border-radius:22px;padding:18px 16px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow)}
+/* Slide-out panel: fixed over the page, inside the 480px app column on wide screens. The page underneath never moves. */
+.menu{--col:min(100vw,480px);position:fixed;z-index:40;top:0;bottom:0;left:calc((100vw - var(--col)) / 2);width:min(calc(var(--col) * .86),340px);
+  background:var(--card);border-radius:0 22px 22px 0;padding:calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;outline:none}
+.menu[data-open="false"],.scrim[data-open="false"]{pointer-events:none}
+.scrim{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.42)}
+.menu-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.menu-close{margin:-8px -8px 0 0;flex:none}
 .menu h1{margin:0;font-size:20px;font-weight:700}
 .menu p.sub{margin:2px 0 0;color:var(--muted);font-size:14px}
 .langs{display:flex;gap:8px;flex-wrap:wrap}
