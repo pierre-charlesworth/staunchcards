@@ -1,0 +1,212 @@
+import { test, expect } from '@playwright/test';
+
+/* Smoke tests: the behaviour checked by hand while building, now repeatable. */
+
+async function fresh(page, { lang } = {}) {
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto('./');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect(page.locator('#posBig')).toHaveText('1');
+  if (lang === 'it') await switchTo(page, 'Italian');
+  return errors;
+}
+async function switchTo(page, name) {
+  await page.click('#menuBtn');
+  await page.locator('.lang', { hasText: name }).click();
+  await page.click('#menuBtn');
+  await expect(page.locator('#where')).toContainText(name);
+}
+const reveal = page => page.click('#revealBtn');
+const pos = async page => Number(await page.locator('#posBig').innerText());
+async function markAll(page, key) {
+  const n = Number((await page.locator('#posOf').innerText()).replace('/', ''));
+  for (let i = 0; i < n; i++) {
+    if (await page.locator('#revealBtn').isVisible()) await reveal(page);
+    await page.click(key);
+  }
+}
+
+test('back is disabled on the first card, next until it is marked', async ({ page }) => {
+  await fresh(page);
+  await expect(page.locator('#backBtn')).toBeDisabled();
+  await expect(page.locator('#fwdBtn')).toBeDisabled();
+  await reveal(page); await page.click('#okBtn');
+  await expect(page.locator('#backBtn')).toBeEnabled();
+  await page.click('#backBtn');
+  await expect(page.locator('#fwdBtn')).toBeEnabled();     // card 1 is marked, so next is allowed
+});
+
+test('eye before reveal; speaker, X and tick after', async ({ page }) => {
+  await fresh(page);
+  await expect(page.locator('#revealBtn')).toBeVisible();
+  await expect(page.locator('#speakBtn')).toBeHidden();
+  await expect(page.locator('#missBtn')).toBeHidden();   // visibility:hidden until the answer shows
+  await expect(page.locator('#okBtn')).toBeHidden();
+  await reveal(page);
+  await expect(page.locator('#revealBtn')).toBeHidden();
+  for (const id of ['#speakBtn', '#missBtn', '#okBtn']) await expect(page.locator(id)).toBeVisible();
+});
+
+test('tick and X advance the card, update the score and do not reveal the next card', async ({ page }) => {
+  await fresh(page);
+  await reveal(page); await page.click('#okBtn');
+  await expect(page.locator('#posBig')).toHaveText('2');
+  await expect(page.locator('#score')).toHaveText('1 got it · 0 missed');
+  await expect(page.locator('#answer')).toBeHidden();
+  await expect(page.locator('#revealBtn')).toBeVisible();
+  await reveal(page); await page.click('#missBtn');
+  await expect(page.locator('#posBig')).toHaveText('3');
+  await expect(page.locator('#score')).toHaveText('1 got it · 1 missed');
+  await expect(page.locator('#answer')).toBeHidden();
+});
+
+test('Arabic examples are right-aligned, Italian left-aligned', async ({ page }) => {
+  await fresh(page);
+  await reveal(page);
+  const edge = async side => page.evaluate(side => {
+    const card = document.getElementById('card').getBoundingClientRect();
+    const t = document.querySelector('.ex-t').getBoundingClientRect();
+    return side === 'right' ? card.right - t.right : t.left - card.left;
+  }, side);
+  expect(await edge('right')).toBeLessThan(30);            // sits at the right padding
+  expect(await edge('left')).toBeGreaterThan(60);          // and is far from the left edge
+  await switchTo(page, 'Italian');
+  await reveal(page);
+  expect(await edge('left')).toBeLessThan(30);
+  expect(await edge('right')).toBeGreaterThan(60);
+});
+
+test('each language keeps its own missed list', async ({ page }) => {
+  await fresh(page);
+  await reveal(page); await page.click('#missBtn');
+  await page.click('#menuBtn');
+  await expect(page.locator('#chips')).toContainText('Missed · 1');
+  await page.click('#menuBtn');
+  await switchTo(page, 'Italian');
+  await page.click('#menuBtn');
+  await expect(page.locator('#chips')).not.toContainText('Missed');
+  await page.click('#menuBtn');
+  await reveal(page); await page.click('#missBtn'); await reveal(page); await page.click('#missBtn');
+  await page.click('#menuBtn');
+  await expect(page.locator('#chips')).toContainText('Missed · 2');
+  await page.click('#menuBtn');
+  await switchTo(page, 'Arabic');
+  await page.click('#menuBtn');
+  await expect(page.locator('#chips')).toContainText('Missed · 1');
+  const keys = await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('vocab-missed-v1-')).sort());
+  expect(keys).toEqual(['vocab-missed-v1-ar', 'vocab-missed-v1-it']);
+});
+
+test('old term|english missed keys are migrated to ids', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem('arabic-core-missed-v1', JSON.stringify(['من|from', 'في|in']));
+  });
+  await page.reload();
+  await page.click('#menuBtn');
+  await expect(page.locator('#chips')).toContainText('Missed · 2');
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('vocab-missed-v1-ar')));
+  expect(stored.every(k => /^[0-9a-f]{12}$/.test(k))).toBe(true);
+});
+
+test('a reload restores the session: same card, score, direction', async ({ page }) => {
+  await fresh(page, { lang: 'it' });
+  await page.click('#menuBtn'); await page.click('#dirBtn'); await page.click('#menuBtn');
+  await reveal(page); await page.click('#okBtn');
+  await reveal(page); await page.click('#missBtn');
+  await reveal(page);
+  const before = await page.evaluate(() => ({ pos: posBig.textContent, score: score.textContent, where: where.textContent, prompt: prompt.textContent }));
+  await page.waitForTimeout(500);                         // the session is saved about 300 ms after each change
+  await page.reload();
+  await expect(page.locator('#where')).toContainText('Italian');
+  const after = await page.evaluate(() => ({ pos: posBig.textContent, score: score.textContent, where: where.textContent, prompt: prompt.textContent }));
+  expect(after).toEqual(before);
+  await expect(page.locator('#answer')).toBeVisible();
+  await page.click('#menuBtn');
+  await expect(page.locator('#dirBtn')).toContainText('English → Italian');
+});
+
+test('a finished round shows its summary and Review missed works', async ({ page }) => {
+  await fresh(page);
+  const n = Number((await page.locator('#posOf').innerText()).replace('/', ''));
+  for (let i = 0; i < n; i++) {
+    await reveal(page); await page.click(i === 0 ? '#missBtn' : '#okBtn');
+  }
+  await expect(page.locator('#summary')).toBeVisible();
+  await expect(page.locator('#sumText')).toHaveText(`${n - 1} of ${n} got it, 1 missed.`);
+  await page.click('#reviewBtn');
+  await expect(page.locator('#posOf')).toHaveText('/1');
+});
+
+test.describe('with animations on', () => {
+  test.use({ reducedMotion: 'no-preference' });
+  test('swipe, keyboard and quick taps never skip or double-mark a card', async ({ page: p }) => {
+  const errors = await fresh(p);
+  // two quick taps on the tick
+  await reveal(p); await p.click('#okBtn'); await reveal(p); await p.click('#okBtn');
+  expect(await pos(p)).toBe(3);
+  await expect(p.locator('#score')).toHaveText('2 got it · 0 missed');
+  // swipe right on a revealed card marks it; a short drag does not
+  await reveal(p);
+  const box = await p.locator('#card').boundingBox();
+  const drag = async dx => {
+    const x = box.x + box.width / 2, y = box.y + 120;
+    await p.mouse.move(x, y); await p.mouse.down();
+    await p.mouse.move(x + dx / 2, y + 2, { steps: 4 }); await p.mouse.move(x + dx, y + 3, { steps: 4 });
+    await p.mouse.up();
+  };
+  await drag(40);
+  await expect(p.locator('#score')).toHaveText('2 got it · 0 missed');
+  await drag(150);
+  await expect(p.locator('#score')).toHaveText('3 got it · 0 missed');
+  // keyboard: space reveals, 1 marks missed
+  await p.waitForTimeout(500);
+  await p.keyboard.press('Space');
+  await expect(p.locator('#answer')).toBeVisible();
+  await p.keyboard.press('1');
+  await expect(p.locator('#score')).toHaveText('3 got it · 1 missed');
+  await p.waitForTimeout(600);
+  await expect(p.locator('.ghost')).toHaveCount(0);
+  expect(errors).toEqual([]);
+  });
+});
+
+test('no errors in a normal session', async ({ page }) => {
+  const errors = await fresh(page);
+  await reveal(page); await page.click('#okBtn');
+  await page.click('#menuBtn'); await page.click('#quizBtn'); await page.click('#quizBtn'); await page.click('#shuffleBtn'); await page.click('#menuBtn');
+  await switchTo(page, 'Italian');
+  await reveal(page); await page.click('#missBtn');
+  await page.reload();
+  await expect(page.locator('#posBig')).not.toBeEmpty();
+  expect(errors).toEqual([]);
+});
+
+test('screenshots match the references', async ({ page }, info) => {
+  const scheme = info.project.name;
+  const shot = (name) => expect(page, name).toHaveScreenshot(`${name}_${scheme}.png`, { maxDiffPixelRatio: 0.04, threshold: 0.25 });
+  await page.goto('./');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(600);
+  await shot('ar_front');
+  await reveal(page); await page.waitForTimeout(250);
+  await shot('ar_revealed');
+  await page.click('#menuBtn'); await page.waitForTimeout(250);
+  await shot('menu');
+  await page.click('#menuBtn');
+  await page.click('#menuBtn'); await page.click('#quizBtn'); await page.click('#menuBtn'); await page.waitForTimeout(250);
+  await shot('ar_quiz');
+  await page.click('#menuBtn'); await page.click('#quizBtn');
+  await page.click('.lang:nth-child(2)'); await page.waitForTimeout(500);
+  await page.click('#menuBtn'); await page.waitForTimeout(200);
+  await reveal(page); await page.waitForTimeout(250);
+  await shot('it_revealed');
+  await markAll(page, '#okBtn'); await page.waitForTimeout(300);
+  await shot('it_finished');
+});
