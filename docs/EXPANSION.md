@@ -32,8 +32,9 @@ The five current sets stay as they are. Six are added after them, so the Due lis
 - Checks: `tools/validate.py`, a duplicate check, then a second full read-through for grammar, translation and romanisation. Machine-written sentences can still contain errors, so a fluent speaker should spot-check some.
 
 ## Audio
-- Only new words are recorded, with the current voices (`tools/make_audio.py` skips existing files).
-- The workspace cannot reach the voice service. Preferred: a manual-style GitHub workflow that runs the script on the expansion branch and commits the MP3s. It needs write access to the repository contents for that one workflow, and it is untested whether the voice service accepts GitHub's servers. Fallback: run the script on a laptop and push.
+- Same workflow as before (README, "Make the audio"): run on Pierre's laptop, because the workspace cannot reach the voice service.
+- Only new words are recorded; `tools/make_audio.py` skips existing files and can be re-run to resume.
+- After the words are pushed to the expansion branch: check it out, run `pip install edge-tts` and `python3 tools/make_audio.py`, then commit `public/audio` and `public/data` and push. The branch checks fail until this is done.
 - Size: about 5.3 MB now, about 12 MB at 1,000 words. Audio is not precached.
 
 ## Code changes
@@ -44,10 +45,9 @@ The five current sets stay as they are. Six are added after them, so the Due lis
 ## Order
 | Step | What | Check |
 |---|---|---|
-| E1 | Audio workflow, tried on a few words | MP3s committed |
-| E2 | Italian words and sentences | validator, duplicates, read-through |
-| E3 | Arabic words and sentences | same |
-| E4 | Audio for all new words | validator reports 0 errors |
-| E5 | Cache limit, menu check, tests, merge, deploy | tests pass, live site shows 500 |
+| E1 | Italian words and sentences | validator, duplicates, read-through |
+| E2 | Arabic words and sentences | same |
+| E3 | Audio for all new words (laptop) | validator reports 0 errors |
+| E4 | Cache limit, menu check, tests, merge, deploy | tests pass, live site shows 500 |
 
 Nothing merges to `main` until every new word has audio.
