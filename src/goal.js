@@ -17,6 +17,8 @@ export function today(){
   const key = dayKey(), d = days[key] || { g: 0, ok: 0, goal: false };
   return { done: d.g, goal, met: d.goal, week: goalDays(days, key) };
 }
+/* The record for one day, for the activity grid. */
+export const dayRecord = key => days[key];
 /* Count one graded card. Returns true if this card is the one that met today's goal. */
 export function countCard(ok){
   const was = today().met;

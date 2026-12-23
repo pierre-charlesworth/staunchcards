@@ -87,3 +87,44 @@ export function goalDays(days, today, n = 7){
   for (let i = 0; i < n; i++) if (days[addDays(today, -i)]?.goal) c++;
   return c;
 }
+
+/* The activity grid: one column per week, Monday first, the current week last. Days after today are marked future. */
+export function heatWeeks(today, weeks = 12){
+  const [y, m, d] = today.split('-').map(Number);
+  const back = (new Date(y, m - 1, d).getDay() + 6) % 7;          // days since Monday
+  const start = addDays(today, -back - 7 * (weeks - 1)), out = [];
+  for (let i = 0; i < 7 * weeks; i++){
+    const key = addDays(start, i);
+    out.push({ key, future: key > today });
+  }
+  return out;
+}
+/* Shade 0-4 for a day with n graded cards. */
+export const heatLevel = n => !n ? 0 : n < 5 ? 1 : n < 10 ? 2 : n < 20 ? 3 : 4;
+
+/* Progress backup. Only the app's own keys go out, and only those come back in. */
+export const BACKUP_KEY = /^vocab-((srs|missed)-v1-[a-z]{2,3}|days-v1|goal-v1|shuffle-v1|language-v1)$/;
+export function makeBackup(entries, today){
+  const data = {};
+  for (const [k, v] of entries) if (BACKUP_KEY.test(k)) data[k] = v;
+  return { app: 'staunchcards', version: 1, saved: today, data };
+}
+/* The data from a backup file's text, or null if it isn't one. */
+export function parseBackup(text){
+  const plain = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  try {
+    const f = JSON.parse(text);
+    if (!plain(f) || f.app !== 'staunchcards' || f.version !== 1 || !plain(f.data)) return null;
+    const out = {};
+    for (const [k, v] of Object.entries(f.data)){
+      if (!BACKUP_KEY.test(k) || typeof v !== 'string') return null;
+      if (k === 'vocab-language-v1'){ if (!/^[a-z]{2,3}$/.test(v)) return null; }
+      else {
+        const x = JSON.parse(v);
+        if (k.startsWith('vocab-missed') ? !Array.isArray(x) : /^vocab-(srs|days)/.test(k) && !(plain(x) && Object.values(x).every(plain))) return null;
+      }
+      out[k] = v;
+    }
+    return Object.keys(out).length ? out : null;
+  } catch(e){ return null; }
+}

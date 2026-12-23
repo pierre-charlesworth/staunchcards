@@ -4,6 +4,8 @@ import { pick } from '../actions.js';
 import { switchLang } from '../data.js';
 import { LANGS } from '../state.js';
 import { DUR, EASE, reduced } from '../motion.js';
+import { stageBar, setProgress, initProgressView } from './progress-view.js';
+import { WORDS } from '../state.js';
 
 /* The menu is a left slide-out over a dimmed scrim. The page behind is inert while it is open, so focus and taps stay inside. */
 let anims = [];
@@ -26,6 +28,7 @@ export function setMenu(open){
                scrim.animate([{ opacity: 0 }, { opacity: 1 }], o)];
     }
   } else {
+    setProgress(false);
     if (menu.contains(document.activeElement)) $('menuBtn').focus({ preventScroll: true });
     const done = () => { if (!isMenuOpen()) menu.hidden = scrim.hidden = true; };
     if (instant) done();
@@ -40,6 +43,7 @@ export function setMenu(open){
 
 /* Swipe the panel left to close it. Vertical scrolling still works (touch-action: pan-y). */
 export function initMenu(){
+  initProgressView();
   const menu = $('menu');
   let x0 = 0, y0 = 0, id = null;
   menu.addEventListener('pointerdown', e => { id = e.pointerId; x0 = e.clientX; y0 = e.clientY; });
@@ -77,6 +81,10 @@ export function renderChips(){
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'chip'; b.textContent = label;
     b.setAttribute('aria-pressed', String(S.set === id));
+    if (SETS.includes(id)){
+      const { bar, label: stages } = stageBar(WORDS.filter(w => w.set === id).map(w => w.id));
+      b.append(bar); b.title = stages; b.setAttribute('aria-description', stages);
+    }
     b.addEventListener('click', () => { pick(id); setMenu(false); });
     box.appendChild(b);
   }

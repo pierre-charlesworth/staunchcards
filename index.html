@@ -127,6 +127,27 @@
       <button class="tog" id="shuffleBtn" type="button" aria-pressed="false">Shuffle</button>
       <button class="tog" id="resetBtn" type="button">Reset</button>
     </div>
+    <button class="tog disclose" id="progressBtn" type="button" aria-expanded="false" aria-controls="progressBody">Progress</button>
+    <div class="progress-body" id="progressBody" hidden>
+      <p class="headline" id="headline"></p>
+      <div class="legend" aria-hidden="true"><span><i class="s-new"></i>New</span><span><i class="s-learning"></i>Learning</span><span><i class="s-familiar"></i>Familiar</span><span><i class="s-known"></i>Known</span></div>
+      <div class="word-map" id="wordMap"></div>
+      <p class="word-info" id="wordInfo" aria-live="polite"></p>
+      <h2>Last 12 weeks</h2>
+      <div class="heat" id="heat" role="img"></div>
+      <p class="note">Stronger colour means more cards. A dot means the goal was met.</p>
+      <div class="controls">
+        <button class="tog" id="exportBtn" type="button">Export progress</button>
+        <button class="tog" id="importBtn" type="button">Import progress</button>
+        <input id="importFile" type="file" accept="application/json,.json" hidden>
+      </div>
+      <p class="note" id="backupNote" role="status"></p>
+      <div class="confirm" id="importConfirm" hidden>
+        <span>Replace the progress on this device with the file?</span>
+        <button class="tog" id="importYes" type="button">Replace</button>
+        <button class="tog" id="importNo" type="button">Cancel</button>
+      </div>
+    </div>
     <p class="keys">Keys: Space show answer · ← → back and next · 1 or X missed · 2 or C got it · S sound · M menu · Esc close</p>
     <div class="confirm" id="confirm" hidden>
       <span id="confirmText">Clear all missed words and restart this set?</span>

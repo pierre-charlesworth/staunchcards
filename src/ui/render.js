@@ -3,6 +3,7 @@ import { S, L, WORDS, missed, ui, MISSED_NOTE, DUE_NOTE, keyOf } from '../state.
 import { stopAudio, prefetchAudio } from '../audio.js';
 import { renderLangs, renderChips } from './menu.js';
 import { today } from '../goal.js';
+import { progressOpen, renderProgressView } from './progress-view.js';
 import { DUR, EASE, reduced } from '../motion.js';
 import { renderStrip } from './strip.js';
 import { renderExamples } from './card.js';
@@ -22,6 +23,7 @@ export function renderMenu(){
   $('dirBtn').textContent = S.dir === 'fwd' ? L.name + ' → English' : 'English → ' + L.name;
   $('quizBtn').setAttribute('aria-pressed', String(S.quiz));
   $('shuffleBtn').setAttribute('aria-pressed', String(S.shuffle));
+  if (progressOpen()) renderProgressView();
   const t = today();
   for (const b of document.querySelectorAll('[data-goal]')) b.setAttribute('aria-pressed', String(Number(b.dataset.goal) === t.goal));
   $('days').textContent = (t.met ? 'Done for today' : t.done + ' of ' + t.goal + ' today') + ' · Goal met on ' + t.week + ' of the last 7 days';

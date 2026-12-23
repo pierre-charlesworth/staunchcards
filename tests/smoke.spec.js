@@ -6,10 +6,11 @@ async function fresh(page, { lang } = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto('./');
+  // storage is set up from a plain file first, so no running app can save over it on the way out
+  await page.goto('./data/languages.json');
   // list order, so tests know which card comes when; the shuffle tests switch it back on
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('vocab-shuffle-v1', 'false'); });
-  await page.reload();
+  await page.goto('./');
   await expect(page.locator('#posBig')).toHaveText('1');
   if (lang === 'it') await switchTo(page, 'Italian');
   return errors;
@@ -438,4 +439,41 @@ test('sets are shuffled by default, dealt afresh each time, and switching it off
   await page.reload();
   await expect(page.locator('#shuffleBtn')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('#prompt')).toHaveText('في');
+});
+
+test('progress: one dot per word, tapping one names it, and set chips carry mastery bars', async ({ page }) => {
+  const errors = await fresh(page);
+  await grade(page, 3);
+  await toggleMenu(page);
+  await expect(page.locator('.chip .bar')).toHaveCount(5);
+  await expect(page.locator('#progressBody')).toBeHidden();
+  await page.click('#progressBtn');
+  await expect(page.locator('.dots button')).toHaveCount(206);
+  await expect(page.locator('.dots button.s-learning')).toHaveCount(3);
+  await expect(page.locator('#headline')).toHaveText('Known 0 · Familiar 0 · Due today 0');
+  await page.locator('.dots button').first().click();
+  await expect(page.locator('#wordInfo b')).toHaveText('في');
+  await expect(page.locator('#wordInfo')).toContainText('Learning, due ');
+  await expect(page.locator('#heat i')).toHaveCount(84);
+  await toggleMenu(page);
+  await toggleMenu(page);
+  await expect(page.locator('#progressBody')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('export then import brings progress back; a wrong file changes nothing', async ({ page }) => {
+  await fresh(page);
+  await grade(page, 3);
+  await toggleMenu(page);
+  await page.click('#progressBtn');
+  const download = page.waitForEvent('download');
+  await page.click('#exportBtn');
+  const path = await (await download).path();
+  await page.setInputFiles('#importFile', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') });
+  await expect(page.locator('#backupNote')).toContainText('Nothing changed');
+  await expect(page.locator('#importConfirm')).toBeHidden();
+  await page.evaluate(() => localStorage.removeItem('vocab-srs-v1-ar'));
+  await page.setInputFiles('#importFile', path);
+  await page.click('#importYes');
+  await expect.poll(async () => Object.keys(await readSrs(page) || {}).length).toBe(3);
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gradeEntry, dayKey, addDays, dueIds, newQuota, seedFromMissed, counts, stageOf, isDue, INTERVALS, recordDay, goalDays, trimDays } from '../../src/srs-core.js';
+import { gradeEntry, dayKey, addDays, dueIds, newQuota, seedFromMissed, counts, stageOf, isDue, INTERVALS, recordDay, goalDays, trimDays, heatWeeks, heatLevel, makeBackup, parseBackup } from '../../src/srs-core.js';
 
 const T = '2026-12-19';
 
@@ -96,4 +96,22 @@ test('days: met days are counted over the last 7, gaps included, and old entries
   assert.equal(goalDays(days, '2026-03-10'), 3);
   const trimmed = trimDays({ '2025-01-01': met, '2026-03-10': met }, '2026-03-10');
   assert.deepEqual(Object.keys(trimmed), ['2026-03-10']);
+});
+
+test('heat grid: 12 weeks of 7, Monday first, today in the last column', () => {
+  const g = heatWeeks('2026-03-11');            // a Wednesday
+  assert.equal(g.length, 84);
+  assert.equal(g[77].key, '2026-03-09');
+  assert.equal(g[79].key, '2026-03-11');
+  assert.equal(g.filter(c => c.future).length, 4);
+  assert.deepEqual([0, 4, 5, 10, 20].map(heatLevel), [0, 1, 2, 3, 4]);
+});
+
+test('backup: round trip keeps only app keys; other files are refused', () => {
+  const entries = [['vocab-srs-v1-ar', '{"a":{"b":1}}'], ['vocab-missed-v1-it', '["x"]'], ['vocab-goal-v1', '5'], ['other', 'no'], ['vocab-session-v1', '{}']];
+  const data = parseBackup(JSON.stringify(makeBackup(entries, '2026-03-11')));
+  assert.deepEqual(Object.keys(data).sort(), ['vocab-goal-v1', 'vocab-missed-v1-it', 'vocab-srs-v1-ar']);
+  const file = d => JSON.stringify({ app: 'staunchcards', version: 1, data: d });
+  for (const bad of ['nope', '{}', file({}), file({ evil: '1' }), file({ 'vocab-srs-v1-ar': '[1]' }), file({ 'vocab-missed-v1-ar': '{}' })])
+    assert.equal(parseBackup(bad), null);
 });
