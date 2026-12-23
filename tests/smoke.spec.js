@@ -587,3 +587,18 @@ test('a word moving up drops food; a brand-new word does not', async ({ page }) 
   await expect(page.locator('#floor')).toHaveAttribute('data-food', '1');
   await expect(page.locator('#floor')).toHaveAttribute('data-food', '0');     // eaten
 });
+
+test('the floor stays at the bottom of the window at any height, and the card buttons can scroll clear of it', async ({ page }) => {
+  await fresh(page);
+  const gap = () => page.evaluate(() => Math.round(innerHeight - document.getElementById('floor').getBoundingClientRect().bottom));
+  for (const height of [600, 700, 844, 1000]) {
+    await page.setViewportSize({ width: 390, height });
+    expect(await gap()).toBe(0);
+  }
+  await page.setViewportSize({ width: 390, height: 700 });
+  await reveal(page);                                    // the answer and examples make the page scroll
+  expect(await gap()).toBe(0);
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  const clear = await page.evaluate(() => document.getElementById('floor').getBoundingClientRect().top - document.getElementById('okBtn').getBoundingClientRect().bottom);
+  expect(clear).toBeGreaterThan(0);
+});
