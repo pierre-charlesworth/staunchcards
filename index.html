@@ -146,6 +146,8 @@
       <div class="legend" aria-hidden="true"><span><i class="s-new"></i>New</span><span><i class="s-learning"></i>Learning</span><span><i class="s-familiar"></i>Familiar</span><span><i class="s-known"></i>Known</span></div>
       <div class="word-map" id="wordMap"></div>
       <p class="word-info" id="wordInfo" aria-live="polite"></p>
+      <h2>Milestones</h2>
+      <ul class="awards" id="awardList"></ul>
       <h2>Last 12 weeks</h2>
       <div class="heat" id="heat" role="img"></div>
       <p class="note">Stronger colour means more cards. A dot means the goal was met.</p>
@@ -169,6 +171,10 @@
     </div>
   </aside>
 
+<div id="award" class="toast award" role="status" hidden>
+  <span id="awardText"></span>
+  <button type="button" id="awardClose" aria-label="Dismiss">✕</button>
+</div>
 <div id="toast" class="toast" role="status" hidden>
   <span>A new version is ready.</span>
   <button type="button" id="toastReload">Reload</button>

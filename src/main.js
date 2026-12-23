@@ -26,6 +26,7 @@ import { update } from './ui/render.js';
 hooks.update = update;
 
 initMenu();
+$('awardClose').addEventListener('click', () => { $('award').hidden = true; });
 applyPrefs();
 $('romBtn').addEventListener('click', toggleRom);
 for (const b of document.querySelectorAll('[data-theme-pick]')) b.addEventListener('click', () => chooseTheme(b.dataset.themePick));

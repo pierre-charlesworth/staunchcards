@@ -2,6 +2,7 @@ import { $ } from '../dom.js';
 import { S, L, WORDS, missed, ui, MISSED_NOTE, DUE_NOTE, keyOf } from '../state.js';
 import { stopAudio, prefetchAudio } from '../audio.js';
 import { renderLangs, renderChips } from './menu.js';
+import { claimAwards } from '../awards.js';
 import { gainLines } from '../srs-core.js';
 import { today } from '../goal.js';
 import { progressOpen, renderProgressView } from './progress-view.js';
@@ -64,7 +65,7 @@ export function renderCard(){
   if (!n){
     stopAudio(); ui.spokenKey = '';
     $('cardbar').hidden = true;
-    sum.hidden = true; card.hidden = false;
+    sum.hidden = true; card.hidden = false; $('award').hidden = true;
     $('prompt').className = 'prompt en'; $('prompt').textContent = 'Nothing here yet';
     $('answer').hidden = true; $('hint').hidden = false; $('hint').textContent = 'Open the menu and pick a set to start.';
     return;
@@ -76,6 +77,11 @@ export function renderCard(){
     $('sumGains').replaceChildren(...gainLines(Object.values(S.gains), S.goalMet).map(text => {
       const li = document.createElement('li'); li.textContent = text; return li;
     }));
+    const won = claimAwards();                        // empty on every later redraw, so the bar is left as it is
+    if (won.length){
+      $('awardText').textContent = won.map(a => '🏅 ' + a.name + ': ' + a.when).join('\n');
+      $('award').hidden = false;
+    }
     $('reviewBtn').hidden = missN === 0;
     $('reviewBtn').textContent = 'Review missed (' + missN + ')';
     return;

@@ -68,7 +68,7 @@ export function counts(srs, ids, today){
 /* Daily goal. Days are kept as { 'YYYY-MM-DD': { g: graded, ok: right, goal: met } }, for both languages together. */
 export const GOALS = [5, 10, 20];
 export const DEFAULT_GOAL = 10;
-export const KEEP_DAYS = 180;
+export const KEEP_DAYS = 3650;     // long enough that "30 goal days in total" really is a total
 
 /* The days object after one graded card. dueEmpty: nothing is left to review, so a light day still counts. */
 export function recordDay(days, today, ok, goal, dueEmpty){
@@ -104,7 +104,7 @@ export function heatWeeks(today, weeks = 12){
 export const heatLevel = n => !n ? 0 : n < 5 ? 1 : n < 10 ? 2 : n < 20 ? 3 : 4;
 
 /* Progress backup. Only the app's own keys go out, and only those come back in. */
-export const BACKUP_KEY = /^vocab-((srs|missed)-v1-[a-z]{2,3}|days-v1|goal-v1|shuffle-v1|language-v1|theme-v1|rom-v1)$/;
+export const BACKUP_KEY = /^vocab-((srs|missed)-v1-[a-z]{2,3}|days-v1|goal-v1|shuffle-v1|language-v1|theme-v1|rom-v1|awards-v1)$/;
 export function makeBackup(entries, today){
   const data = {};
   for (const [k, v] of entries) if (BACKUP_KEY.test(k)) data[k] = v;
@@ -121,6 +121,10 @@ export function parseBackup(text){
       if (!BACKUP_KEY.test(k) || typeof v !== 'string') return null;
       if (k === 'vocab-language-v1'){ if (!/^[a-z]{2,3}$/.test(v)) return null; }
       else if (k === 'vocab-theme-v1'){ if (!/^(auto|light|dark)$/.test(v)) return null; }
+      else if (k === 'vocab-awards-v1'){
+        const x = JSON.parse(v);
+        if (!plain(x) || !Object.values(x).every(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d))) return null;
+      }
       else {
         const x = JSON.parse(v);
         if (k.startsWith('vocab-missed') ? !Array.isArray(x) : /^vocab-(srs|days)/.test(k) && !(plain(x) && Object.values(x).every(plain))) return null;
@@ -151,4 +155,30 @@ export function gainLines(gains, goalMet){
   if (n('rescued')) out.push('↺ ' + words(n('rescued'), 'missed word') + ' rescued');
   if (goalMet) out.push('Daily goal done');
   return out;
+}
+
+/* Milestones. perLang ones are earned separately in each language; the two day ones cover both together. */
+export const AWARDS = [
+  { id: 'familiar10', name: 'First steps', when: '10 words Familiar', perLang: true },
+  { id: 'familiar50', name: 'Getting there', when: '50 words Familiar', perLang: true },
+  { id: 'known25', name: 'Known 25', when: '25 words Known', perLang: true },
+  { id: 'known100', name: 'Known 100', when: '100 words Known', perLang: true },
+  { id: 'knownall', name: 'Known them all', when: 'every word Known', perLang: true },
+  { id: 'set', name: 'Set complete', when: 'every word in one set Known', perLang: true },
+  { id: 'week', name: 'A good week', when: 'goal met on 5 of 7 days' },
+  { id: 'haul', name: 'Long haul', when: 'goal met on 30 days in total' },
+];
+export const awardKey = (a, lang) => a.perLang ? a.id + ':' + lang : a.id;
+/* Which milestones the saved progress satisfies now. words is the current language's list of { id, set }. */
+export function satisfied(srs, words, days, today){
+  const stages = words.map(w => stageOf(srs[w.id]));
+  const known = stages.filter(s => s === 'known').length, familiar = known + stages.filter(s => s === 'familiar').length;
+  const sets = {};
+  words.forEach((w, i) => { sets[w.set] = (sets[w.set] ?? true) && stages[i] === 'known'; });
+  const met = {
+    familiar10: familiar >= 10, familiar50: familiar >= 50, known25: known >= 25, known100: known >= 100,
+    knownall: words.length > 0 && known === words.length, set: Object.values(sets).some(Boolean),
+    week: goalDays(days, today, 7) >= 5, haul: Object.values(days).filter(d => d.goal).length >= 30,
+  };
+  return AWARDS.filter(a => met[a.id]);
 }

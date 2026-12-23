@@ -5,3 +5,6 @@
 .toast[hidden]{display:none}
 .toast button{font:inherit;border:0;cursor:pointer;border-radius:999px;padding:8px 14px;background:var(--bright);color:#fff}
 .toast #toastClose{background:transparent;color:inherit;padding:8px 10px;opacity:.7}
+/* Milestone bar: top of the screen, so it never covers the update bar or the summary buttons. */
+.toast.award{bottom:auto;top:calc(10px + env(safe-area-inset-top));border-radius:18px;width:max-content;white-space:pre-line}
+.toast.award button{background:transparent;color:inherit;padding:8px 10px;opacity:.7}

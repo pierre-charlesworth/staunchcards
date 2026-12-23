@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gradeEntry, dayKey, addDays, dueIds, newQuota, seedFromMissed, counts, stageOf, isDue, INTERVALS, recordDay, goalDays, trimDays, heatWeeks, heatLevel, makeBackup, parseBackup, cardGain, gainLines } from '../../src/srs-core.js';
+import { gradeEntry, dayKey, addDays, dueIds, newQuota, seedFromMissed, counts, stageOf, isDue, INTERVALS, recordDay, goalDays, trimDays, heatWeeks, heatLevel, makeBackup, parseBackup, AWARDS, awardKey, satisfied, cardGain, gainLines } from '../../src/srs-core.js';
 
 const T = '2026-12-19';
 
@@ -94,7 +94,7 @@ test('days: met days are counted over the last 7, gaps included, and old entries
   const met = { g: 10, ok: 9, goal: true };
   const days = { '2026-03-10': met, '2026-03-07': met, '2026-03-04': met, '2026-03-03': met, '2026-03-09': { g: 2, ok: 2, goal: false } };
   assert.equal(goalDays(days, '2026-03-10'), 3);
-  const trimmed = trimDays({ '2025-01-01': met, '2026-03-10': met }, '2026-03-10');
+  const trimmed = trimDays({ '2015-01-01': met, '2026-03-10': met }, '2026-03-10');
   assert.deepEqual(Object.keys(trimmed), ['2026-03-10']);
 });
 
@@ -134,4 +134,23 @@ test('a backup carries the theme and romanisation choices and rejects a bad them
   assert.deepEqual(parseBackup(JSON.stringify(f)), { 'vocab-theme-v1': 'dark', 'vocab-rom-v1': 'false' });
   f.data['vocab-theme-v1'] = 'pink';
   assert.equal(parseBackup(JSON.stringify(f)), null);
+});
+
+test('milestones: each unlocks on its own condition', () => {
+  const day = '2026-03-30';
+  const words = Array.from({ length: 120 }, (_, i) => ({ id: 'w' + i, set: i < 20 ? 'A' : 'B' }));
+  const boxes = (n, b) => Object.fromEntries(words.slice(0, n).map(w => [w.id, { b }]));
+  const got = (srs, days = {}) => satisfied(srs, words, days, day).map(a => a.id);
+  assert.deepEqual(got(boxes(9, 3)), []);
+  assert.deepEqual(got(boxes(10, 3)), ['familiar10']);
+  assert.deepEqual(got(boxes(50, 4)), ['familiar10', 'familiar50']);
+  assert.deepEqual(got(boxes(20, 5)), ['familiar10', 'set']);
+  assert.deepEqual(got(boxes(100, 5)), ['familiar10', 'familiar50', 'known25', 'known100', 'set']);
+  assert.equal(got(boxes(120, 5)).includes('knownall'), true);
+  const days = n => Object.fromEntries(Array.from({ length: n }, (_, i) => [addDays(day, -i * 3), { goal: true }]));
+  assert.deepEqual(got({}, days(29)), []);
+  assert.deepEqual(got({}, days(30)), ['haul']);
+  assert.deepEqual(got({}, Object.fromEntries([0, 1, 2, 3, 6].map(i => [addDays(day, -i), { goal: true }]))), ['week']);
+  assert.equal(awardKey(AWARDS[0], 'ar'), 'familiar10:ar');
+  assert.equal(awardKey(AWARDS[6], 'ar'), 'week');
 });

@@ -19,6 +19,7 @@ export function today(){
 }
 /* The record for one day, for the activity grid. */
 export const dayRecord = key => days[key];
+export const allDays = () => days;
 /* Count one graded card. Returns true if this card is the one that met today's goal. */
 export function countCard(ok){
   const was = today().met;

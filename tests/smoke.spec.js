@@ -522,3 +522,29 @@ test('theme and romanisation choices apply at once and survive a reload', async 
   await expect(page.locator('#sub')).toContainText('Italian');
   await expect(page.locator('#romBtn')).toHaveAttribute('hidden', '');   // Italian has no romanisation
 });
+
+test('a milestone is announced once, at the end of a round, and listed with its date', async ({ page }) => {
+  await fresh(page);
+  const ids = await wordIds(page);
+  await page.goto('./data/languages.json');
+  await page.evaluate(([key, ids]) => {
+    localStorage.clear(); localStorage.setItem('vocab-shuffle-v1', 'false'); localStorage.setItem('vocab-goal-v1', '5');
+    const r = { b: 3, due: '2000-01-01', n: 3, ok: 3, last: '2000-01-01', f: '2000-01-01', d: null };
+    localStorage.setItem(key, JSON.stringify(Object.fromEntries(ids.slice(0, 10).map(id => [id, r]))));
+  }, [srsKey('ar'), ids]);
+  await page.goto('./');
+  await expect(page.locator('#award')).toBeHidden();
+  await toggleMenu(page);
+  await page.locator('.chip').first().click();
+  await markAll(page, '#okBtn');
+  await expect(page.locator('#awardText')).toHaveText('🏅 First steps: 10 words Familiar');
+  await page.locator('#awardClose').click();
+  await page.reload();
+  await expect(page.locator('#summary')).toBeVisible();
+  await expect(page.locator('#award')).toBeHidden();
+  await toggleMenu(page);
+  await page.locator('#progressBtn').click();
+  await expect(page.locator('#awardList li')).toHaveCount(8);
+  await expect(page.locator('#awardList li.done')).toHaveCount(1);
+  await expect(page.locator('#awardList li.done')).toContainText('First steps');
+});
