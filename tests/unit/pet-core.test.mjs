@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LINES, HATCH_AT, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT } from '../../src/pet-core.js';
+import { LINES, HATCH_AT, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
 import { makeBackup, parseBackup } from '../../src/srs-core.js';
 
 test('five lines of three forms in each language, on their own sprite rows', () => {
@@ -99,4 +99,23 @@ test('every word group in both languages has its own item', async () => {
     const words = JSON.parse(await readFile(new URL('../../public/data/' + lang + '.json', import.meta.url)));
     assert.deepEqual([...new Set(words.map(w => w.set))].sort(), ITEMS.map(i => i.group).sort());
   }
+});
+
+test('chatter: only met words, never the card on screen, help only while shaky', () => {
+  const words = [
+    { id: 'a', set: 'Verbs', term: 'and', en: 'and', ex: [] },
+    { id: 'b', set: 'Verbs', term: 'tea', en: 'tea', ex: [{ t: 'tea and coffee', en: 'x' }] },
+    { id: 'c', set: 'Home', term: 'house', en: 'house', ex: [{ t: 'a big house', en: 'A big house.' }] },
+    { id: 'd', set: 'Home', term: 'unseen', en: 'unseen', ex: [] },
+  ];
+  const srs = { a: { box: 1 }, b: { box: 1 }, c: { box: 5 } }, none = new Set();
+  assert.equal(chatter(words, {}, none), null);
+  assert.deepEqual(chatter(words, srs, none, { group: 'Home' }), { id: 'c', text: 'house', help: '' });
+  assert.equal(chatter(words, srs, new Set(['c']), { group: 'Home' }).help, 'house');
+  assert.equal(chatter(words, srs, none, { avoid: words[0], group: 'Verbs' }).id, 'b');
+  // the only example holds the word on screen, so the word alone is said
+  assert.equal(chatter(words, srs, none, { form: 2, avoid: words[0], group: 'Verbs' }).text.startsWith('tea'), true);
+  assert.equal(chatter(words, srs, none, { form: 2, avoid: words[0], group: 'Verbs' }).text.includes('coffee'), false);
+  assert.equal(chatter(words, srs, none, { form: 2, group: 'Home' }).text, 'a big house');
+  assert.match(chatter(words, srs, none, { form: 1, group: 'Home' }).text, /^house[!?]$/);
 });

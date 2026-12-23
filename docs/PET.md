@@ -46,3 +46,13 @@ Sprites: `python3 tools/make_sprites.py` draws `public/pet/sprites.png`.
   as soon as it arrives: nudges the marbles, bumps the ball, hops on the skateboard, sniffs the pot, sits on the
   suitcase, naps by the lamp, sniffs the plant, spins the globe, gets a paint splat, hops under the bunting,
   jumps when the clock rings. Not while it is away. An egg stays put.
+
+## Speech bubbles (done)
+
+Idle only: no taps, no questions, no audio, and nothing changes progress or feeds the creature.
+
+- Words already met (in the review record or the Missed list), mostly ones still being learned. Never the card on screen.
+- A shaky word shows its meaning underneath; a Familiar one does not.
+- Baby says a word, middle adds "!" or "?", final says an example sentence of 30 characters or fewer.
+- First one 8 to 14 seconds in, then every 30 to 60 seconds, each for 5 seconds. Visiting an item prompts a word from its group.
+- Silent as an egg, while hatching or evolving, and while run away.

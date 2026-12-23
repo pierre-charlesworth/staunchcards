@@ -113,3 +113,31 @@ export function care(born, days, today){
   const mood = gone ? 'gone' : gap >= BAG ? 'bag' : gap >= SAD ? 'sad' : gap >= HUNGRY ? 'hungry' : 'full';
   return { mood, back: gone ? back : 0 };
 }
+
+export const SAY_MAX = 30;       // longest example sentence that fits in a bubble
+export const SHAKY_SHARE = .75;  // how often it picks a word still being learned over one already Familiar
+
+const tokens = text => text.toLowerCase().split(/[^\p{L}\p{M}]+/u).filter(Boolean);
+
+/* Something for a creature to mutter: { id, text, help } from a word already met, or null.
+   Never the card on screen (avoid), nor a sentence containing it. group narrows it to one word set.
+   A word still being learned comes with its meaning; a Familiar one is left to be read. */
+export function chatter(words, srs, missed, { form = 0, avoid = null, group = null, ar = false } = {}, random = Math.random){
+  const shaky = [], strong = [];
+  for (const w of words){
+    if ((group && w.set !== group) || (avoid && (w.id === avoid.id || w.term === avoid.term || w.en === avoid.en))) continue;
+    if (!srs[w.id] && !missed.has(w.id)) continue;
+    const s = stageOf(srs[w.id]);
+    (!missed.has(w.id) && (s === 'familiar' || s === 'known') ? strong : shaky).push(w);
+  }
+  const pool = shaky.length && (!strong.length || random() < SHAKY_SHARE) ? shaky : strong;
+  if (!pool.length) return null;
+  const w = pool[Math.floor(random() * pool.length)], help = meaning => pool === shaky ? meaning : '';
+  if (form === 2){
+    const held = avoid ? avoid.term.toLowerCase() : null;
+    const fits = (w.ex || []).filter(e => e.t.length <= SAY_MAX && !(held && tokens(e.t).includes(held)));
+    if (fits.length){ const e = fits[Math.floor(random() * fits.length)]; return { id: w.id, text: e.t, help: help(e.en) }; }
+  }
+  const mark = form === 0 ? '' : random() < .5 ? '!' : ar ? '؟' : '?';
+  return { id: w.id, text: w.term + mark, help: help(w.en) };
+}

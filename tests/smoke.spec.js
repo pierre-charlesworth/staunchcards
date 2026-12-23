@@ -651,6 +651,27 @@ test('a full group earns its item, and the creature goes to play with it', async
   expect(errors).toEqual([]);
 });
 
+test('a hatched creature mutters now and then, clear of the card; an egg says nothing', async ({ page }) => {
+  await page.clock.install();
+  const errors = await fresh(page);
+  const bubble = page.locator('#petSays');
+  await page.clock.runFor(20000);
+  await expect(bubble).toBeHidden();                       // still an egg
+  await seed(page, 12, 3);
+  await page.clock.runFor(16000);                          // first one comes 8 to 14 s in, and stays 5
+  let seen = false;
+  for (let i = 0; i < 70 && !seen; i++) { seen = await bubble.isVisible(); if (!seen) await page.clock.runFor(1000); }
+  expect(seen).toBe(true);
+  const at = await bubble.boundingBox(), floor = await page.locator('#floor').boundingBox();
+  expect(at.y).toBeGreaterThanOrEqual(floor.y);
+  expect(at.x).toBeGreaterThanOrEqual(floor.x);
+  expect(at.x + at.width).toBeLessThanOrEqual(floor.x + floor.width);
+  expect(await bubble.locator('.says').innerText()).not.toContain(await page.locator('#prompt').innerText());
+  await page.clock.runFor(6000);
+  await expect(bubble).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test('a word moving up drops food; a brand-new word does not', async ({ page }) => {
   await fresh(page);
   await reveal(page); await page.click('#okBtn');

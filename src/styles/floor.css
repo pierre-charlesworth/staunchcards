@@ -12,3 +12,14 @@ main:has(.floor:not([hidden])){min-height:100vh;min-height:100dvh;padding-bottom
 
 /* The card takes whatever height is left, the same before and after the answer, so nothing moves or scrolls */
 main:has(.floor:not([hidden])) .card{flex:1 0 260px;min-height:0;max-height:560px}
+
+/* What the creature mutters. Decoration only: it takes no taps. */
+.says-bubble{position:absolute;pointer-events:none;width:max-content;padding:3px 10px;border-radius:12px;
+  background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);text-align:center;line-height:1.25}
+.says-bubble::before{content:"";position:absolute;top:10px;width:7px;height:7px;background:var(--card);border:solid var(--line);transform:rotate(45deg)}
+.says-bubble[data-side=right]::before{left:-5px;border-width:0 0 1px 1px}
+.says-bubble[data-side=left]::before{right:-5px;border-width:1px 1px 0 0}
+.says-bubble span{display:block;text-wrap:balance}
+.says-bubble .says{font-size:15px}
+.says-bubble .says[lang=ar]{font-family:var(--font-ar);font-size:18px;line-height:1.45}
+.says-bubble .help{font-size:11px;color:var(--muted)}

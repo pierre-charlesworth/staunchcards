@@ -1,8 +1,8 @@
 /* The floor at the bottom of the study screen, where the egg or creature lives. Drawn on a small canvas scaled up 2x.
    With reduced motion nothing moves: the picture is redrawn only when something changes. */
 import { $ } from '../dom.js';
-import { L } from '../state.js';
-import { LINES, HATCH_AT, RETURN_DAYS, MIDDLE_AT, FINAL_AT, ITEMS, spriteRow } from '../pet-core.js';
+import { L, S, WORDS, srs, missed } from '../state.js';
+import { LINES, HATCH_AT, RETURN_DAYS, MIDDLE_AT, FINAL_AT, ITEMS, spriteRow, chatter } from '../pet-core.js';
 import { petState } from '../pet.js';
 import { reduced } from '../motion.js';
 
@@ -38,9 +38,46 @@ things.src = import.meta.env.BASE_URL + 'pet/items.png';
 let state = null, lang = '', W = 180, food = [], bits = [], showWords = false, hatching = 0, evolving = 0, from = 0, aura = 0;
 let visit = null, queue = [], drops = {}, named = null, namedTimer = 0, clock = 0;   // visit: { id, left, started }
 const EVOLVE = 2.4;
+const bubble = $('petSays');
+// muttering: the first one soon after arriving, then every so often; each stays a few seconds
+const FIRST = [8, 14], EVERY = [30, 60], STAYS = 5;
+const between = ([a, b]) => a + Math.random() * (b - a);
+let said = null, now = 0, nextTalk = Infinity;
+const onScreen = () => S.done ? null : WORDS[S.order[S.pos]] || null;
+const canTalk = () => state && !box.hidden && state.species !== null && state.mood !== 'gone' && hatching <= 0 && evolving <= 0;
+function hush(){ said = null; bubble.hidden = true; }
+function say(group = null){
+  if (!canTalk()) return;
+  const next = chatter(WORDS, srs, missed, { form: state.form, avoid: onScreen(), group, ar: lang === 'ar' });
+  if (!next) return;
+  said = { ...next, until: now + STAYS };
+  const line = (cls, text, attrs) => Object.assign(document.createElement('span'), { className: cls, textContent: text }, attrs);
+  bubble.replaceChildren(line('says', said.text, { lang, dir: lang === 'ar' ? 'rtl' : 'ltr' }));
+  if (said.help) bubble.append(line('help', said.help, { lang: 'en', dir: 'ltr' }));
+  bubble.hidden = false;
+  nextTalk = now + between(EVERY);
+  place();
+}
+/* Beside the creature, on whichever side has more room, so it never reaches up over the card. */
+function place(){
+  if (!said) return;
+  const scale = canvas.clientWidth / W, x = pet.x * scale, left = x < canvas.clientWidth / 2, gap = 15 * scale;
+  const room = (left ? canvas.clientWidth - x : x) - gap - 6;
+  bubble.dataset.side = left ? 'right' : 'left';
+  bubble.style.maxWidth = Math.round(room) + 'px';
+  bubble.style.left = left ? Math.round(x + gap) + 'px' : 'auto';
+  bubble.style.right = left ? 'auto' : Math.round(canvas.clientWidth - x + gap) + 'px';
+  bubble.style.top = Math.max(2, Math.round((pet.y - 30) * scale)) + 'px';
+}
+function talk(t){
+  now = t;
+  if (nextTalk === Infinity) nextTalk = t + between(FIRST);
+  if (said && (t >= said.until || !canTalk())){ hush(); draw(t); }
+  if (!said && t >= nextTalk){ nextTalk = t + between(EVERY); say(); draw(t); }
+}
 const pet = { x: 40, y: 44, tx: 40, ty: 44, wait: 2, flip: false, eat: 0, meal: null, hop: 0 };
 
-function reset(){ food = []; bits = []; pet.eat = 0; pet.meal = null; pet.hop = 0; hatching = 0; evolving = 0; aura = 1; visit = null; queue = []; drops = {}; named = null; showWords = false; pet.x = pet.tx = Math.round(W * .3); pet.y = pet.ty = 44; }
+function reset(){ food = []; bits = []; pet.eat = 0; pet.meal = null; pet.hop = 0; hatching = 0; evolving = 0; aura = 1; visit = null; queue = []; drops = {}; named = null; showWords = false; pet.x = pet.tx = Math.round(W * .3); pet.y = pet.ty = 44; hush(); nextTalk = Infinity; }
 
 function label(){
   const line = state.species === null ? null : LINES[lang][state.species];
@@ -72,6 +109,7 @@ export function renderFloor(res){
   const next = petState(), before = switched ? null : state;
   if (next.justHatched){ showWords = false; if (!reduced()) hatching = 1.8; }
   state = next;
+  if (said && (!canTalk() || said.id === onScreen()?.id)) hush();     // never give away the card now showing
   if (next.evolvedFrom !== null){ from = next.evolvedFrom; showWords = false; if (!reduced()) evolving = EVOLVE; }
   if (!reduced()) for (const id of next.newItems){ drops[id] = -8; queue.push(id); }   // they drop in, and get a visit
   // just fed or just home: a little celebration
@@ -91,7 +129,7 @@ function resize(){
   if (w !== canvas.width){ W = w; canvas.width = w; canvas.height = H; }
   ctx.imageSmoothingEnabled = false;
 }
-window.addEventListener('resize', () => { if (state){ resize(); pet.x = Math.min(pet.x, W - 16); pet.tx = Math.min(pet.tx, W - 16); draw(0); } });
+window.addEventListener('resize', () => { if (state){ resize(); pet.x = Math.min(pet.x, W - 16); pet.tx = Math.min(pet.tx, W - 16); draw(0); place(); } });
 
 canvas.addEventListener('click', e => {
   if (!state) return;
@@ -138,6 +176,7 @@ function arrive(id){
   box.dataset.reach = String(Math.round(Math.abs(spot(id) - pet.x)));
   visit.started = true; visit.beat = 0; pet.flip = spot(id) > pet.x;
   if (id === 'paint') burst('blob', 3);
+  say(ITEMS.find(i => i.id === id).group);      // a word from that item's group
   label();
 }
 function beat(id){
@@ -264,7 +303,7 @@ function draw(t){
     ctx.restore();
     if (state.mood === 'bag') icon('bag', pet.x + 17, pet.y + 2);
     if (state.mood === 'sad') icon('drop', pet.x + 13, pet.y - 18 + (still ? 0 : Math.floor(t * 4) % 4));   // a tear, always
-    if (state.mood === 'hungry' && (still || t % 4 < 2)){     // thinking about food
+    if (state.mood === 'hungry' && !said && (still || t % 4 < 2)){     // thinking about food
       ctx.fillStyle = '#fff'; ctx.strokeStyle = '#282030'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.ellipse(pet.x + 17, pet.y - 30, 8, 7, 0, 0, 7); ctx.fill(); ctx.stroke();
       ctx.fillRect(pet.x + 9, pet.y - 23, 2, 2);
@@ -281,10 +320,12 @@ function loop(ms){
   const t = ms / 1000;
   if (t - last < 1 / 30) return;        // 30 frames a second is plenty for pixel art
   const dt = Math.min(.05, t - last); last = t;
-  if (!state || box.hidden || reduced()) return;
+  if (!state || box.hidden) return;
+  talk(t);                              // a bubble is not motion, so it shows with reduced motion too
+  if (reduced()) return;
   move(dt);
   bits = bits.filter(b => (b.life -= dt) > 0);
   for (const b of bits){ b.x += b.vx * dt; b.y += b.vy * dt; }
-  draw(t);
+  draw(t); place();
 }
 requestAnimationFrame(loop);
