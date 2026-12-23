@@ -30,3 +30,12 @@ Sprites: `python3 tools/make_sprites.py` draws `public/pet/sprites.png`.
 2. **Next:** meeting the daily goal fills it up. Unfed: hungry after 1 day, sad after 3, packs a bag after 7,
    runs away after 14. Meeting the goal on 2 days brings the same creature back. The egg cannot run away.
 3. **Later:** evolve at 100 Familiar, then 200 Known, with the growing effects. No going back.
+4. **Later:** home items (below).
+
+## Home items
+- 15 words Familiar in a group earns that group's item for the floor. It stays, even if words slip or the pet runs away.
+- Both languages have the same 11 groups, so they share one set of 11 sprites. Each floor fills on its own.
+- Each item has a fixed, tiny spot along the back of the floor, clear of the food and the walking.
+- Item ideas: cooking pot (Home and food), suitcase (Town and travel), desk lamp (Work and study),
+  potted plant (Body, health and nature), paint set (Adjectives, colours & numbers). Six still to choose.
+- Later, if it works: the pet uses an item now and then, such as napping by the lamp.
