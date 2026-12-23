@@ -8,6 +8,14 @@
 .where{text-align:center;color:var(--muted);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .count{justify-self:end;text-align:right;font-variant-numeric:tabular-nums;line-height:1}
 .big{font-size:48px;font-weight:700;letter-spacing:-.02em;display:flex;align-items:center;justify-content:flex-end;gap:8px}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--bright);flex:0 0 auto;transform:translateY(-10px)}
+.goal{display:grid;place-items:center;width:20px;height:20px;flex:0 0 auto;transform:translateY(-10px)}
+.goal>*{grid-area:1/1}
+.goal svg{width:20px;height:20px;fill:none;stroke-width:2}
+.ring-track{stroke:var(--line)}
+.ring-arc{stroke:var(--bright);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .22s}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--bright)}
+.goal[data-met] .dot{width:16px;height:16px}
+.goal[data-met] svg{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.ring-arc{transition:none}}
 .of{margin-top:4px;font-size:22px;font-weight:600;color:var(--muted);opacity:.7}
 

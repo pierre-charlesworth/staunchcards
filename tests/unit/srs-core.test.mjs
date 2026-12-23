@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gradeEntry, dayKey, addDays, dueIds, newQuota, seedFromMissed, counts, stageOf, isDue, INTERVALS } from '../../src/srs-core.js';
+import { gradeEntry, dayKey, addDays, dueIds, newQuota, seedFromMissed, counts, stageOf, isDue, INTERVALS, recordDay, goalDays, trimDays } from '../../src/srs-core.js';
 
 const T = '2026-12-19';
 
@@ -79,4 +79,21 @@ test('stages and counts', () => {
     ['new', 'learning', 'learning', 'familiar', 'familiar', 'known']);
   const srs = { a: { b: 1, due: T }, b: { b: 5, due: '2027-01-01' } };
   assert.deepEqual(counts(srs, ['a', 'b', 'z'], T), { new: 1, learning: 1, familiar: 0, known: 1, due: 1 });
+});
+
+test('days: the goal is met by count, or by clearing the Due list', () => {
+  let days = {};
+  for (let i = 0; i < 4; i++) days = recordDay(days, '2026-03-10', true, 5, false);
+  assert.equal(days['2026-03-10'].goal, false);
+  days = recordDay(days, '2026-03-10', false, 5, false);
+  assert.deepEqual(days['2026-03-10'], { g: 5, ok: 4, goal: true });
+  assert.equal(recordDay({}, '2026-03-11', true, 10, true)['2026-03-11'].goal, true);
+});
+
+test('days: met days are counted over the last 7, gaps included, and old entries are trimmed', () => {
+  const met = { g: 10, ok: 9, goal: true };
+  const days = { '2026-03-10': met, '2026-03-07': met, '2026-03-04': met, '2026-03-03': met, '2026-03-09': { g: 2, ok: 2, goal: false } };
+  assert.equal(goalDays(days, '2026-03-10'), 3);
+  const trimmed = trimDays({ '2025-01-01': met, '2026-03-10': met }, '2026-03-10');
+  assert.deepEqual(Object.keys(trimmed), ['2026-03-10']);
 });

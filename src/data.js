@@ -1,6 +1,7 @@
 import { $ } from './dom.js';
 import { LANGS, L, setLang } from './state.js';
 import { loadMissed } from './store.js';
+import { loadGoal } from './goal.js';
 import { loadSrs } from './srs.js';
 import { dispatch } from './actions.js';
 
@@ -8,7 +9,7 @@ const cache = {};
 export function loadLang(id){
   const lang = LANGS.find(l => l.id === id) || LANGS[0];
   const ready = cache[lang.id] ? Promise.resolve(cache[lang.id]) : fetch(lang.file).then(r => r.json()).then(d => (cache[lang.id] = d));
-  return ready.then(d => { setLang(lang, d, [...new Set(d.map(w => w.set))]); loadMissed(); loadSrs(); });
+  return ready.then(d => { setLang(lang, d, [...new Set(d.map(w => w.set))]); loadMissed(); loadSrs(); loadGoal(); });
 }
 export function switchLang(id){
   if (L && L.id === id) return;

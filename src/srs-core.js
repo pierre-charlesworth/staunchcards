@@ -3,7 +3,7 @@
    No record means the word is New (box 0). Dates are local calendar days; a day starts at 04:00. */
 
 export const INTERVALS = [0, 1, 3, 7, 16, 35];   // days until due, by the box a word has just entered
-export const NEW_PER_DAY = 10;
+export const NEW_PER_DAY = 10;   // default for newQuota; the app passes the daily goal
 
 const pad = n => String(n).padStart(2, '0');
 const fmt = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -61,5 +61,29 @@ export function seedFromMissed(ids, today){
 export function counts(srs, ids, today){
   const c = { new: 0, learning: 0, familiar: 0, known: 0, due: 0 };
   for (const id of ids){ const e = srs[id]; c[stageOf(e)]++; if (isDue(e, today)) c.due++; }
+  return c;
+}
+
+/* Daily goal. Days are kept as { 'YYYY-MM-DD': { g: graded, ok: right, goal: met } }, for both languages together. */
+export const GOALS = [5, 10, 20];
+export const DEFAULT_GOAL = 10;
+export const KEEP_DAYS = 180;
+
+/* The days object after one graded card. dueEmpty: nothing is left to review, so a light day still counts. */
+export function recordDay(days, today, ok, goal, dueEmpty){
+  const old = days[today] || { g: 0, ok: 0, goal: false };
+  const d = { g: old.g + 1, ok: old.ok + (ok ? 1 : 0), goal: old.goal };
+  if (d.g >= goal || dueEmpty) d.goal = true;
+  return trimDays({ ...days, [today]: d }, today);
+}
+export function trimDays(days, today){
+  const oldest = addDays(today, 1 - KEEP_DAYS), out = {};
+  for (const k in days) if (k >= oldest) out[k] = days[k];
+  return out;
+}
+/* How many of the last n days (today included) met the goal. Not a streak: a gap resets nothing. */
+export function goalDays(days, today, n = 7){
+  let c = 0;
+  for (let i = 0; i < n; i++) if (days[addDays(today, -i)]?.goal) c++;
   return c;
 }

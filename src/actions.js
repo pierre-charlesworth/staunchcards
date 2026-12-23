@@ -2,13 +2,14 @@ import { S, L, WORDS, SETS, missed, setMissed, keyOf, idxsFor, newDeck, hooks } 
 import { saveMissed, LANG_KEY } from './store.js';
 import { scheduleSave } from './session.js';
 import { grade } from './srs.js';
+import { countCard, chooseGoal } from './goal.js';
 
 /* Every change to the app's state goes through dispatch(). It changes S, then tells the UI which parts to redraw
    ("changed": card, strip, progress, menu) and which animation fits ("anim"). The UI does nothing else on its own. */
 const ALL = ['card', 'strip', 'progress', 'menu'];
 
 export function dispatch(action){
-  let changed = ALL, anim = null;
+  let changed = ALL, anim = null, goalMet = false;
   switch (action.type){
     case 'boot':       // first card of the first set
       S.lang = L.id; S.set = SETS[0]; newDeck(idxsFor(S.set)); break;
@@ -47,19 +48,25 @@ export function dispatch(action){
       if (ok){ if (S.set === '__missed' || prev === 'miss') missed.delete(k); } else missed.add(k);
       saveMissed();
       grade(k, ok, prev !== undefined);
+      // counts once per card, and only when its answer was showing
+      if (prev === undefined && (S.revealed || S.quiz)) goalMet = countCard(ok);
       const p = S.pos + 1;
       if (p >= S.order.length){ S.pos = S.order.length; S.done = true; S.revealed = false; }
       else { S.pos = p; S.revealed = S.results[S.order[p]] !== undefined; }
       changed = ['card', 'strip', 'progress', 'menu'];   // menu: the Due count changes with every grade
       anim = ok ? 'mark-ok' : 'mark-miss'; break;
     }
+    case 'goal':
+      goalMet = chooseGoal(action.n); changed = ['menu', 'progress']; break;
+    case 'refresh':    // back in view: the day may have changed
+      changed = ['menu', 'progress']; break;
     case 'dir':
       S.dir = S.dir === 'fwd' ? 'rev' : 'fwd'; S.revealed = false; changed = ['card', 'strip', 'menu']; break;
     case 'quiz':
       S.quiz = !S.quiz; changed = ['card', 'menu']; break;
     default: return null;
   }
-  const result = { type: action.type, anim, changed };
+  const result = { type: action.type, anim, changed, goalMet };
   hooks.update(result);
   scheduleSave();
   return result;

@@ -2,6 +2,8 @@ import { $ } from '../dom.js';
 import { S, L, WORDS, missed, ui, MISSED_NOTE, DUE_NOTE, keyOf } from '../state.js';
 import { stopAudio, prefetchAudio } from '../audio.js';
 import { renderLangs, renderChips } from './menu.js';
+import { today } from '../goal.js';
+import { DUR, EASE, reduced } from '../motion.js';
 import { renderStrip } from './strip.js';
 import { renderExamples } from './card.js';
 import { beforeUpdate, afterUpdate } from './anim.js';
@@ -20,10 +22,22 @@ export function renderMenu(){
   $('dirBtn').textContent = S.dir === 'fwd' ? L.name + ' → English' : 'English → ' + L.name;
   $('quizBtn').setAttribute('aria-pressed', String(S.quiz));
   $('shuffleBtn').setAttribute('aria-pressed', String(S.shuffle));
+  const t = today();
+  for (const b of document.querySelectorAll('[data-goal]')) b.setAttribute('aria-pressed', String(Number(b.dataset.goal) === t.goal));
+  $('days').textContent = (t.met ? 'Done for today' : t.done + ' of ' + t.goal + ' today') + ' · Goal met on ' + t.week + ' of the last 7 days';
+}
+
+/* The ring around the counter dot fills towards today's goal; once met, the dot turns solid. */
+function renderGoal(){
+  const t = today(), ring = $('goalRing');
+  $('goalArc').style.strokeDashoffset = String(100 - Math.min(100, 100 * t.done / t.goal));
+  ring.toggleAttribute('data-met', t.met);
+  ring.setAttribute('aria-label', t.met ? 'Daily goal done' : 'Daily goal: ' + t.done + ' of ' + t.goal + ' cards');
 }
 
 /* Header counter, progress bar, score line and the back/forward buttons. */
 export function renderProgress(){
+  renderGoal();
   const n = S.order.length;
   const { okN, missN, marked } = tally();
   const prevMark = !S.done && n ? S.results[S.order[S.pos]] : undefined;
@@ -96,4 +110,6 @@ export function update(res){
   const ctx = beforeUpdate(res);          // snapshot of the outgoing card, if it will animate
   for (const part of ['menu', 'progress', 'strip', 'card']) if (res.changed.includes(part)) PARTS[part]();
   afterUpdate(res, ctx);
+  if (res.goalMet && !reduced())
+    $('goalRing').animate([{ scale: '1' }, { scale: '1.6' }, { scale: '1' }], { duration: DUR.slow * 1.5, easing: EASE.enter });
 }

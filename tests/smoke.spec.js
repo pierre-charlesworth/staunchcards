@@ -357,3 +357,63 @@ test('screenshots match the references', async ({ page }, info) => {
   await markAll(page, '#okBtn'); await page.waitForTimeout(300);
   await shot('it_finished');
 });
+
+const grade = async (page, n) => { for (let i = 0; i < n; i++) { await reveal(page); await page.click('#okBtn'); } };
+const ring = page => page.locator('#goalRing');
+
+test('the goal ring fills, turns solid at the goal, and going back does not count twice', async ({ page }) => {
+  await fresh(page);
+  await toggleMenu(page);
+  await page.click('[data-goal="5"]');
+  await expect(page.locator('#days')).toHaveText('0 of 5 today · Goal met on 0 of the last 7 days');
+  await toggleMenu(page);
+  await grade(page, 1);
+  await page.click('#backBtn');
+  await page.click('#okBtn');
+  await expect(ring(page)).toHaveAttribute('aria-label', 'Daily goal: 1 of 5 cards');
+  await grade(page, 4);
+  await expect(ring(page)).toHaveAttribute('data-met', '');
+  await page.reload();
+  await expect(ring(page)).toHaveAttribute('aria-label', 'Daily goal done');
+  await toggleMenu(page);
+  await expect(page.locator('#days')).toHaveText('Done for today · Goal met on 1 of the last 7 days');
+  await expect(page.locator('[data-goal="5"]')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the day rolls over at 04:00, not midnight', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 2, 10, 23, 0) });
+  await fresh(page);
+  await grade(page, 2);
+  await page.clock.setSystemTime(new Date(2026, 2, 11, 3, 0));
+  await page.reload();
+  await expect(ring(page)).toHaveAttribute('aria-label', 'Daily goal: 2 of 10 cards');
+  await page.clock.setSystemTime(new Date(2026, 2, 11, 5, 0));
+  await page.reload();
+  await expect(ring(page)).toHaveAttribute('aria-label', 'Daily goal: 0 of 10 cards');
+});
+
+test('clearing the Due list meets the goal with fewer cards', async ({ page }) => {
+  await fresh(page);
+  const ids = await wordIds(page, 'ar');
+  // today's 10 new words are used up, and only 3 are still due
+  await page.evaluate(([key, ids]) => {
+    const d = new Date(Date.now() - 4 * 3600e3), p = n => String(n).padStart(2, '0');
+    const today = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    const srs = {};
+    ids.forEach((id, i) => srs[id] = { b: 1, due: i < 3 ? today : '2099-01-01', n: 1, ok: 1, last: today, f: today, d: null });
+    localStorage.setItem(key, JSON.stringify(srs));
+  }, [srsKey('ar'), ids.slice(0, 10)]);
+  await page.reload();
+  await toggleMenu(page);
+  await expect(page.locator('.chip').first()).toHaveText('Due · 3');
+  await page.locator('.chip').first().click();
+  await grade(page, 3);
+  await expect(ring(page)).toHaveAttribute('data-met', '');
+});
+
+test('a bigger goal brings more new words into Due', async ({ page }) => {
+  await fresh(page);
+  await toggleMenu(page);
+  await page.click('[data-goal="20"]');
+  await expect(page.locator('.chip').first()).toHaveText('Due · 20');
+});

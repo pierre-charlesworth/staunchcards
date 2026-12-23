@@ -3,13 +3,14 @@
 export const DUE_NOTE = 'Words that are due for review, then a few new ones. A word comes back sooner if you miss it.';
 export const MISSED_NOTE = 'Words you marked Missed. Mark one Got it here and it leaves this list.';
 
-import { dayKey, dueIds, newQuota, NEW_PER_DAY } from './srs-core.js';
+import { dayKey, dueIds, newQuota, DEFAULT_GOAL } from './srs-core.js';
 
-export let LANGS = [], L = null, WORDS = [], SETS = [], missed = new Set(), srs = {};
+export let LANGS = [], L = null, WORDS = [], SETS = [], missed = new Set(), srs = {}, goal = DEFAULT_GOAL;
 export const setLangs = v => { LANGS = v; };
 export const setLang = (lang, words, sets) => { L = lang; WORDS = words; SETS = sets; };
 export const setMissed = v => { missed = v; };
 export const setSrs = v => { srs = v; };
+export const setGoal = v => { goal = v; };
 
 export const S = {lang:'', set:'', dir:'fwd', quiz:false, shuffle:false, order:[], pos:0, revealed:false, results:{}, done:false};
 /* spokenKey: which card the audio belongs to. hooks.update is filled in by main.js; dispatch() calls it after each change. */
@@ -24,7 +25,7 @@ export function idxsFor(set){
   if (set === '__due'){   // due words (oldest first), then today's share of new words
     const today = dayKey(), at = new Map(WORDS.map((w, i) => [w.id, i]));
     const due = dueIds(srs, today).filter(id => at.has(id)).map(id => at.get(id));
-    return due.concat(all.filter(i => !srs[WORDS[i].id]).slice(0, newQuota(srs, today, NEW_PER_DAY)));
+    return due.concat(all.filter(i => !srs[WORDS[i].id]).slice(0, newQuota(srs, today, goal)));
   }
   return set === '__missed' ? all.filter(i => missed.has(keyOf(WORDS[i]))) : all.filter(i => WORDS[i].set === set);
 }
