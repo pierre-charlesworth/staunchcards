@@ -8,7 +8,7 @@ import { today } from '../goal.js';
 import { progressOpen, renderProgressView } from './progress-view.js';
 import { DUR, EASE, reduced } from '../motion.js';
 import { renderStrip } from './strip.js';
-import { renderExamples } from './card.js';
+import { renderExamples, fitCard } from './card.js';
 import { beforeUpdate, afterUpdate } from './anim.js';
 import { renderFloor } from './floor.js';
 
@@ -67,7 +67,7 @@ export function renderCard(){
     stopAudio(); ui.spokenKey = '';
     $('cardbar').hidden = true;
     sum.hidden = true; card.hidden = false; $('award').hidden = true;
-    $('prompt').className = 'prompt en'; $('prompt').textContent = 'Nothing here yet';
+    $('prompt').className = 'prompt en'; $('prompt').textContent = 'Nothing here yet'; card.classList.remove('open');
     $('answer').hidden = true; $('hint').hidden = false; $('hint').textContent = 'Open the menu and pick a set to start.';
     return;
   }
@@ -111,6 +111,7 @@ export function renderCard(){
   $('missBtn').classList.toggle('off', !show); $('okBtn').classList.toggle('off', !show);
   $('speakBtn').hidden = !show; $('revealBtn').hidden = show;
   $('answer').hidden = !show;
+  card.classList.toggle('open', show);
   $('hint').hidden = show;
   $('hint').textContent = 'Tap to show the answer';
   prefetchAudio();
@@ -123,8 +124,9 @@ const PARTS = { menu: renderMenu, progress: renderProgress, strip: renderStrip, 
 export function update(res){
   const ctx = beforeUpdate(res);          // snapshot of the outgoing card, if it will animate
   for (const part of ['menu', 'progress', 'strip', 'card']) if (res.changed.includes(part)) PARTS[part]();
-  afterUpdate(res, ctx);
   renderFloor(res);
+  fitCard();                               // after the floor, which decides how tall the card is
+  afterUpdate(res, ctx);
   if (res.goalMet && !reduced())
     $('goalRing').animate([{ scale: '1' }, { scale: '1.6' }, { scale: '1' }], { duration: DUR.slow * 1.5, easing: EASE.enter });
 }

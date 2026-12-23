@@ -13,10 +13,6 @@ main{position:relative}
 .ghost .tint.ok{background:var(--ok-fill)}
 .ghost .tint.miss{background:var(--miss-fill)}
 
-/* The answer grows open (0fr to 1fr) so the card's height changes smoothly */
-.answer-in{display:flex;flex-direction:column;gap:2px}
-.answer.revealing{display:grid}
-.answer.revealing>.answer-in{min-height:0;overflow:hidden}
 
 /* Pressed state */
 .circ,.step{transition:transform .12s}

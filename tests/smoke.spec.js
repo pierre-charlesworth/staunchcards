@@ -588,17 +588,51 @@ test('a word moving up drops food; a brand-new word does not', async ({ page }) 
   await expect(page.locator('#floor')).toHaveAttribute('data-food', '0');     // eaten
 });
 
-test('the floor stays at the bottom of the window at any height, and the card buttons can scroll clear of it', async ({ page }) => {
-  await fresh(page);
-  const gap = () => page.evaluate(() => Math.round(innerHeight - document.getElementById('floor').getBoundingClientRect().bottom));
-  for (const height of [600, 700, 844, 1000]) {
+test('the floor stays at the bottom, the card keeps its size and nothing scrolls', async ({ page }) => {
+  for (const height of [580, 640, 700, 844, 1000]) {
     await page.setViewportSize({ width: 390, height });
-    expect(await gap()).toBe(0);
+    await fresh(page);                       // a saved session would come back with the answer already showing
+    const size = () => page.evaluate(() => ({
+      card: Math.round(document.getElementById('card').getBoundingClientRect().height),
+      gap: Math.round(innerHeight - document.getElementById('floor').getBoundingClientRect().bottom),
+      scroll: document.documentElement.scrollHeight - innerHeight,
+    }));
+    const before = await size();
+    expect(before).toMatchObject({ gap: 0, scroll: 0 });
+    await reveal(page);
+    expect(await size()).toEqual(before);
   }
-  await page.setViewportSize({ width: 390, height: 700 });
-  await reveal(page);                                    // the answer and examples make the page scroll
-  expect(await gap()).toBe(0);
-  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-  const clear = await page.evaluate(() => document.getElementById('floor').getBoundingClientRect().top - document.getElementById('okBtn').getBoundingClientRect().bottom);
-  expect(clear).toBeGreaterThan(0);
+});
+
+for (const lang of ['ar', 'it']) test(`every ${lang} word and example fits on a short card, both ways round`, async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 580 });
+  await fresh(page, { lang });
+  await reveal(page);
+  const bad = await page.evaluate(async lang => {
+    await document.fonts.ready;
+    const data = await (await fetch('data/' + lang + '.json')).json();
+    const $ = id => document.getElementById(id), body = $('cardBody'), card = $('card'), examples = $('examples');
+    const rows = [...examples.children], out = [];
+    for (const w of data.words || data) for (const rev of [false, true]) {
+      const p = $('prompt'), a1 = $('a1'), script = lang === 'ar' ? 'script-ar' : 'script-lat';
+      p.textContent = rev ? w.en : w.term; p.className = 'prompt ' + (rev ? 'en' : script);
+      a1.textContent = rev ? w.term : w.en; a1.className = 'a1 ' + (rev ? script : 'en');
+      $('a2').textContent = w.rom || '';
+      w.ex.forEach((e, i) => {
+        rows[i].querySelector('.ex-t').textContent = e.t; rows[i].querySelector('.ex-e').textContent = e.en;
+        const r = rows[i].querySelector('.ex-r'); if (r) r.textContent = e.rom || '';
+      });
+      for (const shown of [0, 1]) {
+        rows.forEach((r, i) => r.classList.toggle('show', i === shown));
+        card.classList.remove('tight', 'tighter'); examples.classList.remove('one');
+        const over = () => body.scrollHeight > body.clientHeight + 1;
+        if (over()) examples.classList.add('one');          // the same steps as fitCard()
+        if (over()) card.classList.add('tight');
+        if (over()) card.classList.add('tighter');
+        if (over()) out.push(w.term + ' ' + (body.scrollHeight - body.clientHeight));
+      }
+    }
+    return out;
+  }, lang);
+  expect(bad).toEqual([]);
 });

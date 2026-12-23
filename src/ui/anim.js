@@ -40,8 +40,12 @@ function makeGhost(src){
 
 const MOVES = new Set(['advance', 'back', 'mark-ok', 'mark-miss', 'set-change']);
 
+/* Where the word is and how big, so the reveal can glide it from there to its new place. */
+const spot = () => { const el = $('prompt'), r = el.getBoundingClientRect(); return { y: r.top + r.height / 2, size: parseFloat(getComputedStyle(el).fontSize) }; };
+
 export function beforeUpdate(res){
   finishAll();
+  if (!reduced() && res.anim === 'reveal') return { word: spot() };
   if (reduced() || !res.anim || !MOVES.has(res.anim)) return null;
   return { ghost: makeGhost(visibleBlock()) };
 }
@@ -53,7 +57,7 @@ export function afterUpdate(res, ctx){
   const w = incoming ? incoming.offsetWidth : 360;
   const enter = { duration: DUR.base, easing: EASE.enter, fill: 'backwards' };
 
-  if (res.anim === 'reveal') return playReveal();
+  if (res.anim === 'reveal') return playReveal(ctx.word);
   if (!ctx || !ctx.ghost || !incoming) return finishUp(res);
   const g = ctx.ghost;
 
@@ -116,15 +120,17 @@ function slideStrip(dir, delay){
   }
 }
 
-/* Answer grows open, the eye gives way to the speaker, and the two mark buttons scale in. */
-function playReveal(){
-  const ans = $('answer');
-  ans.classList.add('revealing');
-  run(ans, [{ gridTemplateRows: '0fr', opacity: 0 }, { gridTemplateRows: '1fr', opacity: 1 }],
-    { duration: DUR.base, easing: EASE.enter }).finished.then(() => ans.classList.remove('revealing'), () => ans.classList.remove('revealing'));
-  const pop = (el, delay) => run(el, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1)' }],
-    { duration: DUR.fast, easing: EASE.enter, delay, fill: 'backwards' });
-  pop($('speakBtn'), 0); pop($('missBtn'), 40); pop($('okBtn'), 80);
+/* The word glides up and shrinks, then the meaning and each example fade in, and the buttons pop. */
+function playReveal(from){
+  const to = spot();
+  run($('prompt'), [{ transform: `translateY(${from.y - to.y}px) scale(${from.size / to.size})` }, { transform: 'none' }],
+    { duration: DUR.slow, easing: EASE.enter });
+  const rise = (el, delay) => run(el, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
+    { duration: DUR.slow, easing: EASE.enter, delay, fill: 'backwards' });
+  [$('a1'), $('a2'), ...$('examples').children].forEach((el, i) => rise(el, 90 + 70 * Math.max(0, i - 1)));
+  const pop = (el, delay) => run(el, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1)' }],
+    { duration: DUR.base, easing: EASE.enter, delay, fill: 'backwards' });
+  pop($('speakBtn'), 200); pop($('missBtn'), 250); pop($('okBtn'), 300);
 }
 
 /* Round finished: the numbers count up, and a perfect round gets a small burst. */

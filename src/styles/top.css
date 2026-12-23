@@ -19,3 +19,11 @@
 @media (prefers-reduced-motion:reduce){.ring-arc{transition:none}}
 .of{margin-top:4px;font-size:22px;font-weight:600;color:var(--muted);opacity:.7}
 
+
+/* A one-line counter and tighter gaps give the card more room */
+main{gap:12px;padding-top:14px}
+.count{display:flex;align-items:center;gap:2px}
+.big{font-size:30px}
+.goal{transform:none}
+.of{margin:6px 0 0;font-size:16px}
+@media (max-height:640px){main{gap:8px}}
