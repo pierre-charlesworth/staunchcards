@@ -2,7 +2,8 @@
    Record per language: { s: species number or null while still an egg, day: 'YYYY-MM-DD', fed: word ids that dropped food that day,
    born: the day it hatched, which hunger counts from,
    f: form, 0 baby, 1 middle, 2 final,
-   days: this language's own daily-goal record, in the same shape as the app's (see recordDay) } */
+   days: this language's own daily-goal record, in the same shape as the app's (see recordDay),
+   items: the home items earned, by id } */
 import { stageOf } from './srs-core.js';
 
 export const HATCH_AT = 10;   // words at Familiar or better
@@ -32,6 +33,28 @@ export const cracks = n => n >= 7 ? 2 : n >= 3 ? 1 : 0;
 export const spriteRow = (lang, species, form, familiar = 0) =>
   species === null ? cracks(familiar) : 3 + (lang === 'it' ? 15 : 0) + species * 3 + form;
 
+export const ITEM_AT = 15;   // words at Familiar or better in one group
+/* In the order of the cells in public/pet/items.png (tools/make_items.py). */
+export const ITEMS = [
+  { id: 'marbles', group: 'Little words' },
+  { id: 'ball', group: 'Verbs' },
+  { id: 'skateboard', group: 'More verbs' },
+  { id: 'pot', group: 'Home and food' },
+  { id: 'suitcase', group: 'Town and travel' },
+  { id: 'lamp', group: 'Work and study' },
+  { id: 'plant', group: 'Body, health and nature' },
+  { id: 'globe', group: 'Places, body & nature' },
+  { id: 'paint', group: 'Adjectives, colours & numbers' },
+  { id: 'bunting', group: 'Describing and linking words' },
+  { id: 'clock', group: 'People, time & food' },
+];
+
+/* Adds the items whose group has reached ITEM_AT. Earned items stay, even if words slip later. */
+export function earnItems(rec, words, srs){
+  const has = ITEMS.filter(i => rec.items.includes(i.id) || familiarCount(srs, words.filter(w => w.set === i.group).map(w => w.id)) >= ITEM_AT).map(i => i.id);
+  return has.length === rec.items.length ? rec : { ...rec, items: has };
+}
+
 /* A clean record from whatever was stored. */
 export function toRecord(raw){
   const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
@@ -42,6 +65,7 @@ export function toRecord(raw){
     f: r.f === 1 || r.f === 2 ? r.f : 0,
     born: typeof r.born === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.born) ? r.born : '',
     days: r.days && typeof r.days === 'object' && !Array.isArray(r.days) ? r.days : {},
+    items: Array.isArray(r.items) ? ITEMS.map(i => i.id).filter(id => r.items.includes(id)) : [],
   };
 }
 

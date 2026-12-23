@@ -1,6 +1,6 @@
 /* The current language's pet: loading, saving, feeding and hatching. The rules are in pet-core.js. */
 import { L, WORDS, srs, goal, idxsFor } from './state.js';
-import { toRecord, feed, hatch, familiarCount, care, evolve, knownCount } from './pet-core.js';
+import { toRecord, feed, hatch, familiarCount, care, evolve, knownCount, earnItems } from './pet-core.js';
 import { dayKey, recordDay } from './srs-core.js';
 
 export const PET_PREFIX = 'vocab-pet-v1-';
@@ -35,6 +35,9 @@ export function petState(){
   // grows only while at home, and not in the same breath as hatching
   const form = rec.f;
   if (!justHatched && mood !== 'gone') rec = evolve(rec, familiar, known);
+  const had = rec.items;
+  rec = earnItems(rec, WORDS, srs);
   if (rec !== old) save(rec);
-  return { species: rec.s, familiar, justHatched, mood, back, form: rec.f, evolvedFrom: rec.f > form ? form : null, known, done: rec.days[today]?.g ?? 0, goal };
+  return { species: rec.s, familiar, justHatched, mood, back, form: rec.f, evolvedFrom: rec.f > form ? form : null, known,
+    items: rec.items, newItems: rec.items.filter(id => !had.includes(id)), done: rec.days[today]?.g ?? 0, goal };
 }

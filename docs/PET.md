@@ -34,14 +34,14 @@ Sprites: `python3 tools/make_sprites.py` draws `public/pet/sprites.png`.
    starts counting from the first visit after the update.
 3. **Done:** evolve at 100 Familiar, then 200 Known, with the growing effects. No going back.
    It does not evolve while away. Tapping shows the name's meaning and how far the next form is.
-4. **Next:** home items (below).
+4. **Done:** home items (below).
 
 ## Home items
 - 15 words Familiar in a group earns that group's item for the floor. It stays, even if words slip or the pet runs away.
 - Both languages have the same 11 groups, so they share one set of 11 sprites. Each floor fills on its own.
 - Each item has a fixed, tiny spot along the back of the floor, clear of the food and the walking.
-- Item ideas: cooking pot (Home and food), suitcase (Town and travel), desk lamp (Work and study),
-  potted plant (Body, health and nature), paint set (Adjectives, colours & numbers). Six still to choose.
+- Items in group order: marbles, ball, skateboard, cooking pot, suitcase, desk lamp, potted plant, globe,
+  paint set, bunting, clock. Sprites: `python3 tools/make_items.py`. Tapping one names it and its group.
 - A creature at home now and then walks over to an item it has earned and plays with it, and goes to a new one
   as soon as it arrives: nudges the marbles, bumps the ball, hops on the skateboard, sniffs the pot, sits on the
   suitcase, naps by the lamp, sniffs the plant, spins the globe, gets a paint splat, hops under the bunting,

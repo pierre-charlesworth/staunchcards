@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LINES, HATCH_AT, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount } from '../../src/pet-core.js';
+import { LINES, HATCH_AT, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT } from '../../src/pet-core.js';
 import { makeBackup, parseBackup } from '../../src/srs-core.js';
 
 test('five lines of three forms in each language, on their own sprite rows', () => {
@@ -39,7 +39,7 @@ test('hatches at the threshold, once, and stays hatched', () => {
 });
 
 test('a broken record becomes a fresh egg', () => {
-  for (const raw of [null, [], 'x', { s: 9 }, { s: '1', fed: 3 }]) assert.deepEqual(toRecord(raw), { s: null, day: '', fed: [], born: '', days: {}, f: 0 });
+  for (const raw of [null, [], 'x', { s: 9 }, { s: '1', fed: 3 }]) assert.deepEqual(toRecord(raw), { s: null, day: '', fed: [], born: '', days: {}, items: [], f: 0 });
 });
 
 test('the pet goes into a progress backup and comes back', () => {
@@ -80,4 +80,23 @@ test('it evolves at 100 Familiar then 200 Known, and never goes back', () => {
   assert.equal(evolve(middle, 0, 0).f, 1);
   assert.equal(evolve(toRecord(null), 300, 300).f, 0);
   assert.equal(knownCount({ a: { b: 3 }, b: { b: 5 } }, ['a', 'b']), 1);
+});
+
+test('15 Familiar words in a group earns its item, for good', () => {
+  const words = Array.from({ length: 20 }, (_, i) => ({ id: 'w' + i, set: 'Verbs' }));
+  const known = n => Object.fromEntries(words.slice(0, n).map(w => [w.id, { b: 3 }]));
+  const egg = toRecord(null);
+  assert.equal(earnItems(egg, words, known(ITEM_AT - 1)), egg);
+  const got = earnItems(egg, words, known(ITEM_AT));
+  assert.deepEqual(got.items, ['ball']);
+  assert.deepEqual(earnItems(got, words, {}).items, ['ball']);
+  assert.deepEqual(toRecord({ items: ['ball', 'nonsense'] }).items, ['ball']);
+});
+
+test('every word group in both languages has its own item', async () => {
+  const { readFile } = await import('node:fs/promises');
+  for (const lang of ['ar', 'it']){
+    const words = JSON.parse(await readFile(new URL('../../public/data/' + lang + '.json', import.meta.url)));
+    assert.deepEqual([...new Set(words.map(w => w.set))].sort(), ITEMS.map(i => i.group).sort());
+  }
 });

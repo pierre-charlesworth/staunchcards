@@ -635,6 +635,22 @@ test('a hatched creature evolves at 100 Familiar, then 200 Known, and stays that
   expect(errors).toEqual([]);
 });
 
+test('a full group earns its item, and the creature goes to play with it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const errors = await fresh(page);
+  const floor = page.locator('#floor');
+  await expect(floor).toHaveAttribute('data-items', '0');
+  await seed(page, 15, 3);                                      // the first 15 words are all Little words
+  await expect(floor).toHaveAttribute('data-items', '1');
+  await expect(floor).toHaveAttribute('data-doing', 'marbles', { timeout: 15000 });
+  expect(Number(await floor.getAttribute('data-reach'))).toBeLessThanOrEqual(19);      // it walked there
+  await expect(floor).toHaveAttribute('data-doing', '', { timeout: 10000 });
+  const box = await page.locator('#petCanvas').boundingBox();
+  await page.mouse.click(box.x + box.width / 22, box.y + 60);    // the first spot along the back
+  await expect(page.locator('#petName')).toHaveText('marbles · Little words');
+  expect(errors).toEqual([]);
+});
+
 test('a word moving up drops food; a brand-new word does not', async ({ page }) => {
   await fresh(page);
   await reveal(page); await page.click('#okBtn');
