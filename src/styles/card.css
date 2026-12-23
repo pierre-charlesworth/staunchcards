@@ -44,7 +44,7 @@
 .prompt{min-height:0}
 
 /* Answer showing: the word moves up between the arrows, meaning and romanisation share a line */
-.card.open .card-body{justify-content:flex-start;gap:6px}
+.card.open .card-body{justify-content:safe center;gap:6px}
 .card.open .prompt{padding:0 42px;min-height:44px}
 .card.open .prompt.script-ar{font-size:46px;line-height:1.3}
 .card.open .prompt.script-lat{font-size:34px}
