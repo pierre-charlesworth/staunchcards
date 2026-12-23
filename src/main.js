@@ -1,3 +1,4 @@
+import { applyPrefs, chooseTheme, toggleRom } from './prefs.js';
 import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/base.css';
@@ -25,6 +26,9 @@ import { update } from './ui/render.js';
 hooks.update = update;
 
 initMenu();
+applyPrefs();
+$('romBtn').addEventListener('click', toggleRom);
+for (const b of document.querySelectorAll('[data-theme-pick]')) b.addEventListener('click', () => chooseTheme(b.dataset.themePick));
 $('menuBtn').addEventListener('click', () => setMenu(!isMenuOpen()));
 $('card').addEventListener('click', () => dispatch({ type: 'reveal' }));
 $('speakBtn').addEventListener('click', e => { e.stopPropagation(); speak(); });

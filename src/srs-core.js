@@ -104,7 +104,7 @@ export function heatWeeks(today, weeks = 12){
 export const heatLevel = n => !n ? 0 : n < 5 ? 1 : n < 10 ? 2 : n < 20 ? 3 : 4;
 
 /* Progress backup. Only the app's own keys go out, and only those come back in. */
-export const BACKUP_KEY = /^vocab-((srs|missed)-v1-[a-z]{2,3}|days-v1|goal-v1|shuffle-v1|language-v1)$/;
+export const BACKUP_KEY = /^vocab-((srs|missed)-v1-[a-z]{2,3}|days-v1|goal-v1|shuffle-v1|language-v1|theme-v1|rom-v1)$/;
 export function makeBackup(entries, today){
   const data = {};
   for (const [k, v] of entries) if (BACKUP_KEY.test(k)) data[k] = v;
@@ -120,6 +120,7 @@ export function parseBackup(text){
     for (const [k, v] of Object.entries(f.data)){
       if (!BACKUP_KEY.test(k) || typeof v !== 'string') return null;
       if (k === 'vocab-language-v1'){ if (!/^[a-z]{2,3}$/.test(v)) return null; }
+      else if (k === 'vocab-theme-v1'){ if (!/^(auto|light|dark)$/.test(v)) return null; }
       else {
         const x = JSON.parse(v);
         if (k.startsWith('vocab-missed') ? !Array.isArray(x) : /^vocab-(srs|days)/.test(k) && !(plain(x) && Object.values(x).every(plain))) return null;

@@ -24,6 +24,7 @@ export function renderMenu(){
   $('dirBtn').textContent = S.dir === 'fwd' ? L.name + ' → English' : 'English → ' + L.name;
   $('quizBtn').setAttribute('aria-pressed', String(S.quiz));
   $('shuffleBtn').setAttribute('aria-pressed', String(S.shuffle));
+  $('romBtn').hidden = !L.rom;
   if (progressOpen()) renderProgressView();
   const t = today();
   for (const b of document.querySelectorAll('[data-goal]')) b.setAttribute('aria-pressed', String(Number(b.dataset.goal) === t.goal));

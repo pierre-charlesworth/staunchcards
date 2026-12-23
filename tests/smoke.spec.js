@@ -497,3 +497,28 @@ test('the round summary reports what was learned, and survives a reload', async 
   await page.reload();
   await expect(page.locator('#sumGains li')).toHaveText(lines);
 });
+
+test('theme and romanisation choices apply at once and survive a reload', async ({ page }) => {
+  await fresh(page);
+  const root = page.locator('html');
+  await reveal(page);
+  await expect(page.locator('#a2')).toBeVisible();
+  await toggleMenu(page);
+  await page.locator('[data-theme-pick="dark"]').click();
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(34, 34, 34)');
+  await page.locator('[data-theme-pick="light"]').click();
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(241, 241, 241)');
+  await page.locator('#romBtn').click();
+  await expect(page.locator('#a2')).toBeHidden();
+  await expect(page.locator('.ex-r').first()).toBeHidden();
+  await page.reload();
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await expect(root).toHaveAttribute('data-rom', 'off');
+  await toggleMenu(page);
+  await page.locator('[data-theme-pick="auto"]').click();
+  await expect(root).not.toHaveAttribute('data-theme', /.*/);
+  await page.locator('#langs button').nth(1).click();
+  await expect(page.locator('#sub')).toContainText('Italian');
+  await expect(page.locator('#romBtn')).toHaveAttribute('hidden', '');   // Italian has no romanisation
+});

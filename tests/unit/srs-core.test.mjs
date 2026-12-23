@@ -128,3 +128,10 @@ test('round gains: moved up, now Known, rescued, and only non-zero lines', () =>
     ['↑ 2 words moved up', '★ 1 word now Known', '↺ 1 missed word rescued', 'Daily goal done']);
   assert.deepEqual(gainLines([run(undefined, true)], false), []);
 });
+
+test('a backup carries the theme and romanisation choices and rejects a bad theme', () => {
+  const f = makeBackup([['vocab-theme-v1', 'dark'], ['vocab-rom-v1', 'false']], '2026-03-10');
+  assert.deepEqual(parseBackup(JSON.stringify(f)), { 'vocab-theme-v1': 'dark', 'vocab-rom-v1': 'false' });
+  f.data['vocab-theme-v1'] = 'pink';
+  assert.equal(parseBackup(JSON.stringify(f)), null);
+});

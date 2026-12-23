@@ -35,3 +35,4 @@
 .circ.ok{background:var(--ok-fill)}
 .circ.miss svg,.circ.ok svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 
+:root[data-rom="off"] .rom,:root[data-rom="off"] .ex-r{display:none}

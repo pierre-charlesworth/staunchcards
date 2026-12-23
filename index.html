@@ -13,6 +13,11 @@
 /* Start the downloads the first card needs before the app script has loaded: the body font,
    the Arabic font when Arabic is the saved language, and that language's word file. */
 (function(){
+  try {
+    var t = localStorage.getItem('vocab-theme-v1'), d = document.documentElement;
+    if (t === 'light' || t === 'dark') d.setAttribute('data-theme', t);
+    if (localStorage.getItem('vocab-rom-v1') === 'false') d.setAttribute('data-rom', 'off');
+  } catch(e){}
   var l = 'ar';
   try { l = localStorage.getItem('vocab-language-v1') || 'ar'; } catch(e){}
   if (!/^[a-z]{2,3}$/.test(l)) l = 'ar';
@@ -126,7 +131,14 @@
       <button class="tog" id="dirBtn" type="button"></button>
       <button class="tog" id="quizBtn" type="button" aria-pressed="false">Quizzer view</button>
       <button class="tog" id="shuffleBtn" type="button" aria-pressed="false">Shuffle</button>
+      <button class="tog" id="romBtn" type="button" aria-pressed="true">Romanisation</button>
       <button class="tog" id="resetBtn" type="button">Reset</button>
+    </div>
+    <div class="goal-pick" role="group" aria-label="Theme">
+      <span aria-hidden="true">Theme</span>
+      <button class="tog" type="button" data-theme-pick="auto">Auto</button>
+      <button class="tog" type="button" data-theme-pick="light">Light</button>
+      <button class="tog" type="button" data-theme-pick="dark">Dark</button>
     </div>
     <button class="tog disclose" id="progressBtn" type="button" aria-expanded="false" aria-controls="progressBody">Progress</button>
     <div class="progress-body" id="progressBody" hidden>
