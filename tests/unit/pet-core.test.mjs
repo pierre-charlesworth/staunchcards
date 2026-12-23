@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LINES, HATCH_AT, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care } from '../../src/pet-core.js';
+import { LINES, HATCH_AT, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount } from '../../src/pet-core.js';
 import { makeBackup, parseBackup } from '../../src/srs-core.js';
 
 test('five lines of three forms in each language, on their own sprite rows', () => {
@@ -39,7 +39,7 @@ test('hatches at the threshold, once, and stays hatched', () => {
 });
 
 test('a broken record becomes a fresh egg', () => {
-  for (const raw of [null, [], 'x', { s: 9 }, { s: '1', fed: 3 }]) assert.deepEqual(toRecord(raw), { s: null, day: '', fed: [], born: '', days: {} });
+  for (const raw of [null, [], 'x', { s: 9 }, { s: '1', fed: 3 }]) assert.deepEqual(toRecord(raw), { s: null, day: '', fed: [], born: '', days: {}, f: 0 });
 });
 
 test('the pet goes into a progress backup and comes back', () => {
@@ -67,4 +67,17 @@ test('a runaway comes home after two goal days, which need not be in a row', () 
 
 test('goal days from before it hatched do not count', () => {
   assert.equal(care('2026-02-01', met('2026-01-01'), '2026-02-01').mood, 'full');
+});
+
+test('it evolves at 100 Familiar then 200 Known, and never goes back', () => {
+  const baby = { ...toRecord(null), s: 0 };
+  assert.equal(evolve(baby, 99, 0).f, 0);
+  const middle = evolve(baby, 100, 0);
+  assert.equal(middle.f, 1);
+  assert.equal(evolve(middle, 300, 199).f, 1);
+  assert.equal(evolve(middle, 300, 200).f, 2);
+  assert.equal(evolve(baby, 300, 200).f, 2);
+  assert.equal(evolve(middle, 0, 0).f, 1);
+  assert.equal(evolve(toRecord(null), 300, 300).f, 0);
+  assert.equal(knownCount({ a: { b: 3 }, b: { b: 5 } }, ['a', 'b']), 1);
 });

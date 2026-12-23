@@ -32,8 +32,9 @@ Sprites: `python3 tools/make_sprites.py` draws `public/pet/sprites.png`.
    Each creature is fed only by its own language: that many cards (the daily goal number) in that language,
    or nothing left due in it. The app's goal ring still counts both. A creature hatched before this stage
    starts counting from the first visit after the update.
-3. **Next:** evolve at 100 Familiar, then 200 Known, with the growing effects. No going back.
-4. **Later:** home items (below).
+3. **Done:** evolve at 100 Familiar, then 200 Known, with the growing effects. No going back.
+   It does not evolve while away. Tapping shows the name's meaning and how far the next form is.
+4. **Next:** home items (below).
 
 ## Home items
 - 15 words Familiar in a group earns that group's item for the floor. It stays, even if words slip or the pet runs away.

@@ -2,7 +2,7 @@
    With reduced motion nothing moves: the picture is redrawn only when something changes. */
 import { $ } from '../dom.js';
 import { L } from '../state.js';
-import { LINES, HATCH_AT, RETURN_DAYS, spriteRow } from '../pet-core.js';
+import { LINES, HATCH_AT, RETURN_DAYS, MIDDLE_AT, FINAL_AT, spriteRow } from '../pet-core.js';
 import { petState } from '../pet.js';
 import { reduced } from '../motion.js';
 
@@ -27,20 +27,24 @@ const sheet = new Image();
 sheet.onload = () => draw(0);
 sheet.src = import.meta.env.BASE_URL + 'pet/sprites.png';
 
-let state = null, lang = '', W = 180, food = [], bits = [], showWords = false, hatching = 0;
+let state = null, lang = '', W = 180, food = [], bits = [], showWords = false, hatching = 0, evolving = 0, from = 0, aura = 0;
+const EVOLVE = 2.4;
 const pet = { x: 40, y: 44, tx: 40, ty: 44, wait: 2, flip: false, eat: 0, meal: null, hop: 0 };
 
-function reset(){ food = []; bits = []; pet.eat = 0; pet.meal = null; pet.hop = 0; hatching = 0; showWords = false; pet.x = pet.tx = Math.round(W * .3); pet.y = pet.ty = 44; }
+function reset(){ food = []; bits = []; pet.eat = 0; pet.meal = null; pet.hop = 0; hatching = 0; evolving = 0; aura = 1; showWords = false; pet.x = pet.tx = Math.round(W * .3); pet.y = pet.ty = 44; }
 
 function label(){
   const line = state.species === null ? null : LINES[lang][state.species];
-  const name = line?.names[0], left = RETURN_DAYS - state.back;
+  const name = line?.names[state.form], left = RETURN_DAYS - state.back;
   const so = ' · ' + Math.min(state.done, state.goal) + '/' + state.goal + ' ' + L.name + ' cards today';
   const feeling = { full: name, hungry: name + ' is hungry' + so, sad: name + ' is sad' + so, bag: name + ' is packing a bag' + so,
     gone: name + ' ran away · ' + left + ' ' + (left === 1 ? 'more ' : '') + L.name + ' goal ' + (left === 1 ? 'day' : 'days') + ' to bring it home' };
-  const text = hatching > 0 ? 'Hatching…' : !line
+  const next = state.form === 0 ? Math.min(state.familiar, MIDDLE_AT) + '/' + MIDDLE_AT + ' Familiar to evolve'
+    : state.form === 1 ? Math.min(state.known, FINAL_AT) + '/' + FINAL_AT + ' Known to evolve' : 'fully grown';
+  const text = hatching > 0 ? 'Hatching…' : evolving > 0 ? line.names[from] + ' is evolving…' : !line
     ? 'Egg · ' + Math.min(state.familiar, HATCH_AT) + ' of ' + HATCH_AT + ' words Familiar to hatch'
-    : showWords ? line.words : feeling[state.mood];
+    : showWords ? line.words + ' · ' + next : feeling[state.mood];
+  box.dataset.stage = String(state.form);
   box.dataset.mood = state.mood;
   if (caption.textContent !== text) caption.textContent = text;
   box.dataset.form = line && !(hatching > 0) ? 'creature' : 'egg';
@@ -57,6 +61,7 @@ export function renderFloor(res){
   const next = petState(), before = switched ? null : state;
   if (next.justHatched){ showWords = false; if (!reduced()) hatching = 1.8; }
   state = next;
+  if (next.evolvedFrom !== null){ from = next.evolvedFrom; showWords = false; if (!reduced()) evolving = EVOLVE; }
   // just fed or just home: a little celebration
   if (before && before.mood !== 'full' && next.mood === 'full' && next.species !== null && !reduced()){
     pet.hop = .5; burst(LINES[lang][next.species].fx, 3);
@@ -106,12 +111,22 @@ function move(dt){
     if (hatching <= 0){ burst('spark', 6); label(); }
     return;
   }
+  if (evolving > 0){
+    evolving -= dt;
+    if (evolving <= 0){ burst(LINES[lang][state.species].fx, 7); burst('spark', 5); label(); }
+    return;
+  }
+  // grown creatures give off their own effect while happy, more of it at each form
+  if (state.species !== null && state.form > 0 && state.mood === 'full' && (aura -= dt) <= 0){
+    aura = state.form === 2 ? 1.1 : 3;
+    burst(LINES[lang][state.species].fx, state.form === 2 ? 3 : 1);
+  }
   if (pet.hop > 0) pet.hop -= dt;
   if (pet.eat > 0){
     pet.eat -= dt;
     if (pet.eat <= 0){
       food = food.filter(f => f !== pet.meal);
-      burst(state.species === null ? 'spark' : LINES[lang][state.species].fx, 1);
+      burst(state.species === null ? 'spark' : LINES[lang][state.species].fx, 1 + state.form * 2);
       label();
     }
     return;
@@ -142,7 +157,9 @@ function draw(t){
     if (pet.walking && Math.floor(t * 6) % 2) lift = 1;
   }
   if (!still && pet.hop > 0) lift = Math.sin((.5 - pet.hop) / .5 * Math.PI) * 8;
-  const row = hatching > 0 ? 2 : spriteRow(lang, state.species, 0, state.familiar);
+  // while evolving it flickers between the old form and the new, faster and faster
+  const done = 1 - evolving / EVOLVE, flicker = evolving > 0 && Math.floor(done * done * 24) % 2 === 0;
+  const row = hatching > 0 ? 2 : spriteRow(lang, state.species, flicker ? from : state.form, state.familiar);
   const w = Math.round(32 / sy), h = Math.round(32 * sy), eating = pet.eat > 0;
 
   ctx.clearRect(0, 0, W, H);

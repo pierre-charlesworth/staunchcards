@@ -617,6 +617,24 @@ test('only a language\'s own cards feed its creature', async ({ page }) => {
   await expect(page.locator('#petName')).toHaveText('Miciao is hungry · 0/5 Italian cards today');
 });
 
+test('a hatched creature evolves at 100 Familiar, then 200 Known, and stays that way', async ({ page }) => {
+  const errors = await fresh(page);
+  const floor = page.locator('#floor'), name = page.locator('#petName');
+  const set = async (count, box) => {
+    await seed(page, count, box);
+    await page.evaluate(() => { const r = JSON.parse(localStorage.getItem('vocab-pet-v1-ar')); if (r.s !== null) localStorage.setItem('vocab-pet-v1-ar', JSON.stringify({ ...r, s: 0 })); });
+    await page.reload();
+  };
+  await set(10, 3);                               // hatches
+  await set(99, 3);  await expect(floor).toHaveAttribute('data-stage', '0');
+  await set(100, 3); await expect(floor).toHaveAttribute('data-stage', '1');
+  await expect(name).toHaveText('Habibee');
+  await set(200, 5); await expect(floor).toHaveAttribute('data-stage', '2');
+  await expect(name).toHaveText('Queen Habeebti');
+  await set(10, 1);  await expect(floor).toHaveAttribute('data-stage', '2');
+  expect(errors).toEqual([]);
+});
+
 test('a word moving up drops food; a brand-new word does not', async ({ page }) => {
   await fresh(page);
   await reveal(page); await page.click('#okBtn');

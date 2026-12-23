@@ -1,6 +1,7 @@
 /* The pet's rules, pure functions only (no DOM, no storage). See docs/PET.md.
    Record per language: { s: species number or null while still an egg, day: 'YYYY-MM-DD', fed: word ids that dropped food that day,
    born: the day it hatched, which hunger counts from,
+   f: form, 0 baby, 1 middle, 2 final,
    days: this language's own daily-goal record, in the same shape as the app's (see recordDay) } */
 import { stageOf } from './srs-core.js';
 
@@ -38,6 +39,7 @@ export function toRecord(raw){
     s: Number.isInteger(r.s) && r.s >= 0 && r.s < 5 ? r.s : null,
     day: typeof r.day === 'string' ? r.day : '',
     fed: Array.isArray(r.fed) ? r.fed.filter(x => typeof x === 'string') : [],
+    f: r.f === 1 || r.f === 2 ? r.f : 0,
     born: typeof r.born === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.born) ? r.born : '',
     days: r.days && typeof r.days === 'object' && !Array.isArray(r.days) ? r.days : {},
   };
@@ -54,6 +56,19 @@ export function feed(rec, id, today){
 export function hatch(rec, familiar, random = Math.random){
   if (rec.s !== null || familiar < HATCH_AT) return rec;
   return { ...rec, s: Math.floor(random() * 5) };
+}
+
+export const MIDDLE_AT = 100;   // words at Familiar or better
+export const FINAL_AT = 200;    // words at Known
+export const knownCount = (srs, ids) => ids.filter(id => stageOf(srs[id]) === 'known').length;
+
+/* A creature grows when its numbers are reached, and never goes back if words slip later. */
+export function evolve(rec, familiar, known){
+  if (rec.s === null) return rec;
+  let f = rec.f;
+  if (f === 0 && familiar >= MIDDLE_AT) f = 1;
+  if (f === 1 && known >= FINAL_AT) f = 2;
+  return f === rec.f ? rec : { ...rec, f };
 }
 
 /* Days unfed before each mood. Meeting the daily goal is a feed. */
