@@ -7,7 +7,8 @@ async function fresh(page, { lang } = {}) {
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
+  // list order, so tests know which card comes when; the shuffle tests switch it back on
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('vocab-shuffle-v1', 'false'); });
   await page.reload();
   await expect(page.locator('#posBig')).toHaveText('1');
   if (lang === 'it') await switchTo(page, 'Italian');
@@ -231,6 +232,7 @@ test('words already on the Missed list start in box 1 and are due; due words com
   const ids = await wordIds(page);
   await page.evaluate(m => { localStorage.setItem('vocab-missed-v1-ar', JSON.stringify(m)); localStorage.removeItem('vocab-srs-v1-ar'); localStorage.removeItem('vocab-session-v1'); }, ids.slice(100, 103));
   await page.reload();
+  await expect(page.locator('#posBig')).toHaveText('1');
   const srs = await readSrs(page);
   expect(Object.keys(srs).sort()).toEqual(ids.slice(100, 103).sort());
   for (const e of Object.values(srs)) expect(e.b).toBe(1);
@@ -416,4 +418,24 @@ test('a bigger goal brings more new words into Due', async ({ page }) => {
   await toggleMenu(page);
   await page.click('[data-goal="20"]');
   await expect(page.locator('.chip').first()).toHaveText('Due · 20');
+});
+
+test('sets are shuffled by default, dealt afresh each time, and switching it off sticks', async ({ page }) => {
+  await fresh(page);
+  await page.evaluate(() => { localStorage.removeItem('vocab-shuffle-v1'); localStorage.removeItem('vocab-session-v1'); });
+  await page.reload();
+  await expect(page.locator('#shuffleBtn')).toHaveAttribute('aria-pressed', 'true');
+  const deal = async () => {
+    await toggleMenu(page);
+    await page.locator('.chip', { hasText: 'Little words' }).click();
+    return (await page.locator('#strip').innerText()) + '|' + (await page.locator('#prompt').innerText());
+  };
+  const deals = new Set();
+  for (let i = 0; i < 4; i++) deals.add(await deal());
+  expect(deals.size).toBeGreaterThan(1);
+  await toggleMenu(page);
+  await page.click('#shuffleBtn');
+  await page.reload();
+  await expect(page.locator('#shuffleBtn')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#prompt')).toHaveText('في');
 });

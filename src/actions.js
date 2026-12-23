@@ -1,5 +1,5 @@
 import { S, L, WORDS, SETS, missed, setMissed, keyOf, idxsFor, newDeck, hooks } from './state.js';
-import { saveMissed, LANG_KEY } from './store.js';
+import { saveMissed, saveShuffle, loadShuffle, LANG_KEY } from './store.js';
 import { scheduleSave } from './session.js';
 import { grade } from './srs.js';
 import { countCard, chooseGoal } from './goal.js';
@@ -12,10 +12,10 @@ export function dispatch(action){
   let changed = ALL, anim = null, goalMet = false;
   switch (action.type){
     case 'boot':       // first card of the first set
-      S.lang = L.id; S.set = SETS[0]; newDeck(idxsFor(S.set)); break;
+      S.lang = L.id; S.set = SETS[0]; S.shuffle = loadShuffle(); newDeck(idxsFor(S.set)); break;
     case 'restore': {  // a saved session, already checked by session.toState
       const t = action.state;
-      S.lang = L.id; S.set = t.set; S.dir = t.dir; S.quiz = t.quiz; S.shuffle = t.shuffle;
+      S.lang = L.id; S.set = t.set; S.dir = t.dir; S.quiz = t.quiz; S.shuffle = loadShuffle();
       S.order = t.order; S.pos = t.pos; S.results = t.results; S.revealed = t.revealed; S.done = t.pos >= t.order.length;
       break;
     }
@@ -26,7 +26,7 @@ export function dispatch(action){
     case 'pick':
       S.set = action.set; newDeck(idxsFor(S.set)); anim = 'set-change'; break;
     case 'shuffle':
-      S.shuffle = !S.shuffle; newDeck(idxsFor(S.set)); anim = 'set-change'; break;
+      S.shuffle = !S.shuffle; saveShuffle(S.shuffle); newDeck(idxsFor(S.set)); anim = 'set-change'; break;
     case 'review':
       newDeck(Object.keys(S.results).filter(i => S.results[i] === 'miss').map(Number)); anim = 'set-change'; break;
     case 'reset-missed':

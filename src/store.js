@@ -28,3 +28,8 @@ export function loadMissed(){
   } catch(e){ setMissed(new Set()); }
 }
 export function saveMissed(){ try { localStorage.setItem(MISSED_PREFIX + L.id, JSON.stringify([...missed])); } catch(e){} }
+
+/* Shuffle is on unless it has been switched off in the menu. */
+export const SHUFFLE_KEY = 'vocab-shuffle-v1';
+export function loadShuffle(){ try { return localStorage.getItem(SHUFFLE_KEY) !== 'false'; } catch(e){ return true; } }
+export function saveShuffle(on){ try { localStorage.setItem(SHUFFLE_KEY, String(on)); } catch(e){} }

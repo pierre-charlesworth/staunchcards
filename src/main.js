@@ -11,7 +11,7 @@ import './styles/toast.css';
 
 import { $ } from './dom.js';
 import { S, L, LANGS, setLangs, hooks } from './state.js';
-import { LANG_KEY } from './store.js';
+import { LANG_KEY, loadShuffle } from './store.js';
 import { dispatch, go, mark } from './actions.js';
 import { readSession, toState, flushOnLeave } from './session.js';
 import { loadLang, warmLanguages } from './data.js';
@@ -62,7 +62,8 @@ function start(){
   if (saved && LANGS.some(l => l.id === saved.lang)) id = saved.lang;
   if (!LANGS.some(l => l.id === id)) id = LANGS[0].id;
   loadLang(id).then(() => {
-    const t = toState(saved);
+    let t = toState(saved);
+    if (t && loadShuffle() && !t.shuffle && !Object.keys(t.results).length) t = null;
     dispatch(t ? { type: 'restore', state: t } : { type: 'boot' });
     flushOnLeave();
     warmLanguages();
