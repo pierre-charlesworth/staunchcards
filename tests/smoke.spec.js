@@ -5,7 +5,8 @@ import { test, expect } from '@playwright/test';
 async function fresh(page, { lang } = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
-  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  // the plain JSON page below makes the browser ask for /favicon.ico, which is not part of the app
+  page.on('console', m => { if (m.type() === 'error' && !m.location().url.endsWith('/favicon.ico')) errors.push(m.text()); });
   // storage is set up from a plain file first, so no running app can save over it on the way out
   await page.goto('./data/languages.json');
   // list order, so tests know which card comes when; the shuffle tests switch it back on
@@ -445,10 +446,10 @@ test('progress: one dot per word, tapping one names it, and set chips carry mast
   const errors = await fresh(page);
   await grade(page, 3);
   await toggleMenu(page);
-  await expect(page.locator('.chip .bar')).toHaveCount(5);
+  await expect(page.locator('.chip .bar')).toHaveCount(11);
   await expect(page.locator('#progressBody')).toBeHidden();
   await page.click('#progressBtn');
-  await expect(page.locator('.dots button')).toHaveCount(206);
+  await expect(page.locator('.dots button')).toHaveCount(500);
   await expect(page.locator('.dots button.s-learning')).toHaveCount(3);
   await expect(page.locator('#headline')).toHaveText('Known 0 · Familiar 0 · Due today 0');
   await page.locator('.dots button').first().click();

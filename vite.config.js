@@ -40,7 +40,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'audio-v1',
-              expiration: { maxEntries: 600 },
+              expiration: { maxEntries: 1200 },
               cacheableResponse: { statuses: [200] },
               // Safari asks for byte ranges when playing audio; without this it fails offline.
               rangeRequests: true,
