@@ -42,4 +42,7 @@ Sprites: `python3 tools/make_sprites.py` draws `public/pet/sprites.png`.
 - Each item has a fixed, tiny spot along the back of the floor, clear of the food and the walking.
 - Item ideas: cooking pot (Home and food), suitcase (Town and travel), desk lamp (Work and study),
   potted plant (Body, health and nature), paint set (Adjectives, colours & numbers). Six still to choose.
-- Later, if it works: the pet uses an item now and then, such as napping by the lamp.
+- A creature at home now and then walks over to an item it has earned and plays with it, and goes to a new one
+  as soon as it arrives: nudges the marbles, bumps the ball, hops on the skateboard, sniffs the pot, sits on the
+  suitcase, naps by the lamp, sniffs the plant, spins the globe, gets a paint splat, hops under the bunting,
+  jumps when the clock rings. Not while it is away. An egg stays put.
