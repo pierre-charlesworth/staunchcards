@@ -10,6 +10,7 @@ import { DUR, EASE, reduced } from '../motion.js';
 import { renderStrip } from './strip.js';
 import { renderExamples } from './card.js';
 import { beforeUpdate, afterUpdate } from './anim.js';
+import { renderFloor } from './floor.js';
 
 function tally(){
   const results = Object.values(S.results);
@@ -123,6 +124,7 @@ export function update(res){
   const ctx = beforeUpdate(res);          // snapshot of the outgoing card, if it will animate
   for (const part of ['menu', 'progress', 'strip', 'card']) if (res.changed.includes(part)) PARTS[part]();
   afterUpdate(res, ctx);
+  renderFloor(res);
   if (res.goalMet && !reduced())
     $('goalRing').animate([{ scale: '1' }, { scale: '1.6' }, { scale: '1' }], { duration: DUR.slow * 1.5, easing: EASE.enter });
 }

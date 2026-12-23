@@ -549,3 +549,41 @@ test('a milestone is announced once, at the end of a round, and listed with its 
   await expect(page.locator('#awardList li.done')).toHaveCount(1);
   await expect(page.locator('#awardList li.done')).toContainText('First steps');
 });
+
+/* The pet on the floor. Word records are written straight to storage, then the app is reloaded. */
+async function seed(page, count, box) {
+  await page.goto('./data/languages.json');      // off the app, so it cannot save over what is set up here
+  await page.evaluate(async ([count, box]) => {
+    const words = await (await fetch('ar.json')).json();
+    const srs = {};
+    for (const w of (words.words || words).slice(0, count)) srs[w.id] = { b: box, due: '2000-01-01', n: 1, ok: 1, last: '2000-01-01', f: '2000-01-01', d: null };
+    localStorage.setItem('vocab-srs-v1-ar', JSON.stringify(srs));
+    localStorage.removeItem('vocab-session-v1'); sessionStorage.clear();
+  }, [count, box]);
+  await page.goto('./');
+  await expect(page.locator('#posBig')).toHaveText('1');
+}
+
+test('a new learner starts with an egg, and ten Familiar words hatch it for good', async ({ page }) => {
+  const errors = await fresh(page);
+  await expect(page.locator('#floor')).toHaveAttribute('data-form', 'egg');
+  await expect(page.locator('#petName')).toHaveText('Egg · 0 of 10 words Familiar to hatch');
+  await seed(page, 10, 3);
+  await expect(page.locator('#floor')).toHaveAttribute('data-form', 'creature');
+  const name = await page.locator('#petName').innerText();
+  await page.reload();
+  await expect(page.locator('#petName')).toHaveText(name);
+  await page.locator('#petCanvas').click();
+  await expect(page.locator('#petName')).not.toHaveText(name);      // tapping shows what the name means
+  expect(errors).toEqual([]);
+});
+
+test('a word moving up drops food; a brand-new word does not', async ({ page }) => {
+  await fresh(page);
+  await reveal(page); await page.click('#okBtn');
+  await expect(page.locator('#floor')).toHaveAttribute('data-food', '0');
+  await seed(page, 3, 1);
+  await reveal(page); await page.click('#okBtn');
+  await expect(page.locator('#floor')).toHaveAttribute('data-food', '1');
+  await expect(page.locator('#floor')).toHaveAttribute('data-food', '0');     // eaten
+});

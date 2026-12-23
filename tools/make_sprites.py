@@ -1,0 +1,217 @@
+"""Draws the pet sprites into public/pet/sprites.png. Run: python3 tools/make_sprites.py (needs Pillow)."""
+import math
+from PIL import Image, ImageDraw, ImageChops, ImageFilter
+from pathlib import Path
+N=32; INK=(40,32,48,255)
+def C(h): return tuple(int(h[i:i+2],16) for i in (0,2,4))+(255,)
+class P:
+    def __init__(s,stage):
+        s.st=stage; s.k=(0.7,0.86,1.0)[stage]
+        s.im=Image.new('RGBA',(N,N))
+    def X(s,x): return 16+(x-16)*s.k
+    def Y(s,y): return 30+(y-30)*s.k
+    def mask(s,fn):
+        m=Image.new('L',(N,N)); fn(ImageDraw.Draw(m)); return m
+    def part(s,m,col,shade=None,line=True):
+        if line:
+            s.im.paste(INK,(0,0),m.filter(ImageFilter.MaxFilter(3)))
+        s.im.paste(C(col),(0,0),m)
+        if shade:
+            moved=ImageChops.offset(m,-2,-2)
+            s.im.paste(C(shade),(0,0),ImageChops.subtract(m,moved))
+    def box(s,cx,cy,rx,ry): return [round(s.X(cx-rx)),round(s.Y(cy-ry)),round(s.X(cx+rx)),round(s.Y(cy+ry))]
+    def el(s,cx,cy,rx,ry,col,shade=None,line=True):
+        s.part(s.mask(lambda d:d.ellipse(s.box(cx,cy,rx,ry),fill=255)),col,shade,line)
+    def poly(s,pts,col,shade=None,line=True):
+        s.part(s.mask(lambda d:d.polygon([(round(s.X(x)),round(s.Y(y))) for x,y in pts],fill=255)),col,shade,line)
+    def ln(s,pts,col='282030',w=1):
+        ImageDraw.Draw(s.im).line([(round(s.X(x)),round(s.Y(y))) for x,y in pts],fill=C(col),width=w)
+    def dot(s,x,y,col):
+        s.im.putpixel((max(0,min(31,round(s.X(x)))),max(0,min(31,round(s.Y(y))))),C(col))
+    def stamp(s,x,y,rows,cols):
+        for j,r in enumerate(rows):
+            for i,ch in enumerate(r):
+                px,py=x+i,y+j
+                if ch!='.' and 0<=px<32 and 0<=py<32: s.im.putpixel((px,py),C(cols[ch]))
+    def icon(s,cx,cy,rows,cols):  # fixed-size detail at a scaled anchor
+        s.stamp(round(s.X(cx))-len(rows[0])//2,round(s.Y(cy))-len(rows)//2,rows,cols)
+    def eyes(s,y,gap=4,cx=16,blink=False):
+        for side in (-1,1):
+            x=round(s.X(cx+side*gap))-(1 if side<0 else 0); yy=round(s.Y(y))
+            if blink: s.stamp(x,yy+1,['kk'],{'k':'282030'})
+            else: s.stamp(x,yy,['wk','kk','kk'],{'w':'ffffff','k':'282030'})
+    def cheeks(s,y,gap=7,cx=16):
+        for side in (-1,1):
+            s.stamp(round(s.X(cx+side*gap))-1,round(s.Y(y)),['pp'],{'p':'f08080'})
+
+K={'r':'e8505c','w':'ffffff','y':'ffd942','o':'c6932c','k':'282030','p':'f8a0b8','g':'60c070','b':'84a0fe','G':'60c070'}
+HEART=['.r.r.','rwrrr','rrrrr','.rrr.','..r..']
+MINIH=['r.r','rrr','.r.']
+CROWN=['k..k..k','ykyyyky','yyyryyy','ooooooo']
+CAP=['.......kkk.......',
+     '....kkkgggkkk....',
+     '.kkkggggyggggkkk.',
+     'kgggggggyyyyyyggk',
+     '.kkkggggggggkkyk.',
+     '....kkkgggkkk.y..',
+     '....kgggggggkrrr.',
+     '....kkkkkkkkkrrr.',
+     '..............r..']
+FLOWER=['.p.','pyp','.p.']
+MOON=['.yy','yy.','yy.','.yy']
+BOW=['r...r','rrrrr','r...r']
+def crown(p,x,y): p.icon(x,y,CROWN,K)
+
+def bee(p,f):
+    w=2 if f else 0
+    for sx in (-1,1): p.el(16+sx*11,15-w,5,4+w*.5,'e8f4ff','b8d0f0')
+    p.el(16,21,9,9,'ffd942','e0a820')
+    for y in (23,27): p.ln([(9,y),(23,y)],'282030',2)
+    p.el(16,13,9,7,'ffe270','e0a820')
+    for sx in (-1,1):
+        p.ln([(16+sx*3,7),(16+sx*5,3)])
+        p.icon(16+sx*5.5,3,MINIH,K)
+    p.eyes(11,blink=f==2); p.cheeks(15)
+    if p.st==2: crown(p,16,5); p.icon(16,20,HEART,K)
+def camel(p,f):
+    for x in (15,19,24,27): p.poly([(x-1,24),(x,24),(x,30),(x-1,30)],'d8a860','b08040')
+    p.el(21,17-(0 if f else .5),5,6,'e8bc70','c09048')
+    p.el(20,23,9,4.5,'e8bc70','c09048')
+    p.poly([(7,13),(12,13),(15,23),(11,25)],'e8bc70','c09048')
+    if p.st==2: p.poly([(16,17),(26,17),(27,25),(15,25)],'e8505c','b03848'); p.ln([(15,25),(27,25)],'ffd942')
+    for sx in (-1,1): p.el(9+sx*5,5,1.5,2.5,'e8bc70','c09048')
+    p.el(9,10,5.5,5.5,'f0c880','c09048'); p.el(8,14,4.5,3,'ffe8c0','d8b880')
+    p.dot(6,13,'282030'); p.dot(10,13,'282030'); p.eyes(7,gap=3,cx=9,blink=f==2)
+    if p.st==1: p.icon(13,5,FLOWER,K)
+    if p.st==2: crown(p,9,3)
+def dog(p,f):
+    p.el(25,22-(2 if f else 0),2,4,'c8844c','9c6030')
+    p.el(16,24,8,6,'d89858','a86c38')
+    for x in (11,21): p.el(x,29,3,2,'fff0d0','d8c098')
+    p.el(16,14,9,8,'e8a860','b87840')
+    for sx in (-1,1): p.el(16+sx*10,15+(1 if f else 0),3,6,'8c5430','68381c')
+    p.el(16,18,5,3.5,'fff0d0','d8c098'); p.icon(16,17,['kkk','.k.'],K)
+    if f!=1: p.icon(16,20,['pp','pp'],K)
+    p.eyes(12,blink=f==2); p.cheeks(16)
+    if p.st==1: p.icon(16,25,HEART,K)
+    if p.st==2:
+        p.icon(16,26,['.rr.rr.','rwrrrrr','rrrrrrr','.rrrrr.','..rrr..','...r...'],K); crown(p,16,5)
+def llama(p,f):
+    for x in (13,17,21,25): p.poly([(x-1,24),(x,24),(x,30),(x-1,30)],'e8dcc0','c0b090')
+    for x,y,r in ((19,22,6),(23,21,5),(25,23,4),(16,23,5)): p.el(x,y,r,r*.85,'faf0d4','d0c4a0')
+    p.poly([(9,11),(15,11),(16,24),(10,24)],'faf0d4','d0c4a0')
+    for sx in (-1,1): p.poly([(12+sx*2,6),(12+sx*4,0+(1 if f and sx>0 else 0)),(12+sx*5,7)],'faf0d4','d0c4a0')
+    p.el(12,10,6,6,'fff8e4','d8ccac')
+    p.el(12,13,4,3,'e8c8a0','c8a880'); p.icon(12,13,['k.k','.k.','k.k'],K)
+    p.eyes(8,gap=3,cx=12,blink=f==2); p.cheeks(11,5,12)
+    if p.st>=1: p.poly([(9,17),(16,17),(16,19),(9,19)],'e8505c','b03848'); p.poly([(14,19),(16,19),(16,23),(14,23)],'e8505c','b03848')
+    if p.st==2:
+        p.poly([(9,15),(15,15),(12,22)],'ffffff','c8c8d8'); p.icon(12,5,['yyyryyy'],K)
+def moth(p,f):
+    if p.st==0:
+        for x,y,r in ((24,27,3),(20,26,3.5),(15,25,4)): p.el(x,y-(1 if f and x==20 else 0),r,r,'b8a8f0','8c7cc8')
+        p.el(11,21,6.5,6.5,'ccc0fa','9c8cd8')
+        p.ln([(11,15),(11,12)]); p.icon(11,10,MOON,K); p.eyes(19,gap=3,cx=11,blink=f==2); p.cheeks(23,5,11); return
+    w=2 if f else 0; big=p.st==2
+    for sx in (-1,1):
+        p.el(16+sx*(9-w*.5),15,6-w*.5,8 if big else 6,'7088d8','5060a8')
+        p.el(16+sx*(8-w*.5),24,5-w*.5,5,'a8a0f0','7870c0')
+        if big: p.el(16+sx*(10-w*.5),13,2.6,2.6,'ffe890','e0c050')
+        else: p.icon(16+sx*9,14,MOON,K)
+    p.el(16,21,4,8,'ece8fa','b8b0d8'); p.el(16,12,6,5.5,'f8f4ff','c0b8e0')
+    for sx in (-1,1): p.ln([(16+sx*2,7),(16+sx*6,2)]); p.el(16+sx*6,2,1.4,1.4,'ffe890')
+    p.eyes(10,gap=3,blink=f==2); p.cheeks(14,5)
+    if big: p.icon(16,5,MOON,K)
+def cat(p,f):
+    p.ln([(23,27),(28,25),(28,18),(26-(3 if f else 0),15)],'282030',4); p.ln([(23,27),(28,25),(28,18),(26-(3 if f else 0),15)],'f09840',2)
+    p.el(16,24,8,6,'f8a850','c87830')
+    for x in (12,20): p.el(x,29,2.6,2,'fff0d8','d8c0a0')
+    p.el(16,25,4,4,'fff0d8',None,False)
+    for sx in (-1,1):
+        p.poly([(16+sx*3,8),(16+sx*9,2),(16+sx*10,12)],'f8a850','c87830'); p.poly([(16+sx*5,8),(16+sx*8,5),(16+sx*8,10)],'f8a0b8',None,False)
+    p.el(16,14,10,8,'fcb460','d08838')
+    p.ln([(14,7),(14,9)],'c87830'); p.ln([(18,7),(18,9)],'c87830'); p.ln([(16,6),(16,9)],'c87830')
+    p.icon(16,17,['ppp','.k.','k.k'],K)
+    for sx in (-1,1): p.ln([(16+sx*6,17),(16+sx*12,16)]); p.ln([(16+sx*6,19),(16+sx*11,20)])
+    if p.st<2: p.eyes(12,blink=f==2); p.cheeks(17)
+    if p.st==1: p.icon(16,22,BOW,K)
+    if p.st==2: p.icon(16,13,['kkkkkkkkkkkkk','kkwkkk.kkwkkk','kkkkk...kkkkk','.kkk.....kkk.'],K); crown(p,16,5)
+def owl(p,f):
+    for sx in (-1,1): p.poly([(16+sx*4,9),(16+sx*10,3),(16+sx*10,13)],'5e71c6','404c86')
+    for sx in (-1,1): p.el(16+sx*10,21-(2 if f else 0),3.5,7,'5e71c6','404c86')
+    p.el(16,19,10,11,'7088d8','5060a8'); p.el(16,23,6,6,'ece8fa','c0b8e0')
+    for x,y in ((14,22),(18,22),(16,25)): p.icon(x,y,['k.k','.k.'],{'k':'a8a0d0'})
+    for sx in (-1,1): p.el(16+sx*4.5,15,4.5,4.5,'ffffff','d8d4ec')
+    p.eyes(14,blink=f==2); p.icon(16,18,['yyy','.o.'],K)
+    for x in (12,20): p.icon(x,30,['yyy'],K)
+    if p.st==1: p.icon(16,23,BOW,K)
+    if p.st==2: p.icon(16,7,CAP,dict(K,g='55485f',r='e8505c'))
+def giraffe(p,f):
+    for x in (10,14,19,23): p.poly([(x-1,24),(x+1,24),(x+1,30),(x-1,30)],'ffd471','c8a040')
+    p.el(18,23,8,5,'ffd471','d8a848')
+    top=(14,11,9)[p.st]
+    p.poly([(10,top),(15,top),(17,24),(11,24)],'ffd471','d8a848')
+    for x,y in ((13,top+7),(14,21),(21,22),(17,25),(23,25)): p.el(x,y,1.5,1.5,'b86c30',None,False)
+    hy=top-1
+    for sx in (-1,1):
+        p.ln([(12+sx*2,hy-4),(12+sx*3,hy-8)],'282030',3); p.el(12+sx*3,hy-8,1.3,1.3,'b86c30')
+        p.el(12+sx*7,hy-2,2.6,1.5,'ffd471','d8a848')
+    p.el(12,hy,6,5.5,'ffdc80','d8a848'); p.el(12,hy+4,4,2.5,'fff0c0','d8c890')
+    p.dot(10,hy+3,'282030'); p.dot(14,hy+3,'282030'); p.eyes(hy-2,gap=3,cx=12,blink=f==2)
+    if p.st==1: p.icon(17,hy-4,FLOWER,K)
+    if p.st==2:
+        for x,y in ((10,19),(13,21),(16,19)): p.icon(x,y,FLOWER,K)
+        crown(p,12,hy-5)
+def eel(p,f):
+    d=1 if f else 0
+    if p.st==0:
+        for sx in (-1,1): p.el(16+sx*9,17-d*2,4,3,'ffffff','c8d8f0')
+    p.el(17,26,11,4.5,'58b8a0','388878'); p.el(27-d,22,2.5,4,'58b8a0','388878')
+    p.poly([(10+d,14),(19+d,14),(17,27),(9,27)],'68c8ac','409884')
+    p.el(14+d,13,9,8,'78d8b8','48a890'); p.el(14+d,17,6,3,'d8f8e8','a8d8c0')
+    p.ln([(11+d,17),(17+d,17)]); p.dot(12+d,18,'ffffff'); p.dot(16+d,18,'ffffff')
+    p.eyes(10,cx=14+d,blink=f==2); p.cheeks(14,7,14+d)
+    if p.st>=1: p.icon(27,10+d*2,HEART,K)
+    if p.st==2: p.icon(4,7-d*2,HEART,K); p.icon(27,3+d,MINIH,K); crown(p,14+d,4)
+def lori(p,f):
+    d=2 if f else 0
+    p.poly([(14,24),(18,24),(22,31),(18,31)],'48b060','308040')
+    for sx in (-1,1): p.el(16+sx*9,21-d,3.5,7,'48c068','309048')
+    p.el(16,22,7.5,8,'f8a838','d07820'); p.el(16,19,5,3,'e8505c',None,False)
+    p.el(16,12,8.5,7.5,'5878e0','3c50a8')
+    for x in (13,19): p.el(x,30,2,1.5,'a8a0b0')
+    for sx in (-1,1): p.el(16+sx*4,12,2.6,2.6,'7cd890',None,False)
+    p.eyes(10,gap=4,blink=f==2); p.icon(16,15,['rrrr','.rr.','.o..'],K)
+    if p.st==1: p.ln([(16,5),(13,1)],'48c068',2); p.ln([(16,5),(19,2)],'ffd942',2)
+    if p.st==2: p.icon(16,5,['g.g.....g.g','.ggg...ggg.','..ggg.ggg..'],K)
+
+DEX={'ar':[bee,camel,dog,llama,moth],'it':[cat,owl,giraffe,eel,lori]}
+
+def egg(crack):
+    def draw(p,f):
+        t=(0,-2,2)[f]                      # frames: still, tilted left, tilted right
+        def m(d):
+            pts=[]
+            for i in range(48):
+                a=i/48*2*math.pi; dx=math.cos(a); dy=math.sin(a)
+                rx=9*(1+0.12*dy); y=20+10.5*dy
+                pts.append((round(16+rx*dx+t*(30-y)/20),round(y)))
+            d.polygon(pts,fill=255)
+        p.part(p.mask(m),'faf0d4','d0c4a0')
+        for x,y in ((12,17),(20,22),(18,13),(13,25)):
+            p.el(x+t*(30-y)/20,y,1.3,1.3,'e87048',None,False)
+        if crack>=1: p.ln([(12+t,12),(15+t,15),(14+t,17),(17+t,18)])
+        if crack>=2: p.ln([(17+t,18),(20+t,16),(22+t,19),(24+t,18)]); p.ln([(14+t,17),(10+t,20),(9+t,23)])
+    return draw
+
+# Atlas: one row per form, three frames across. Rows 0-2 are the egg (by cracks), then ar species x stages, then it.
+rows=[(egg(c),2) for c in range(3)]
+for lang in ('ar','it'):
+    rows+=[(fn,st) for fn in DEX[lang] for st in range(3)]
+atlas=Image.new('RGBA',(96,32*len(rows)))
+for i,(fn,st) in enumerate(rows):
+    for f in range(3):
+        p=P(st); fn(p,f); atlas.paste(p.im,(32*f,32*i))
+out=Path(__file__).resolve().parent.parent/'public'/'pet'/'sprites.png'
+atlas.save(out)
+print(out, atlas.size)

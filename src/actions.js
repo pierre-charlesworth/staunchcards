@@ -2,6 +2,7 @@ import { S, L, WORDS, SETS, missed, setMissed, keyOf, idxsFor, newDeck, hooks } 
 import { saveMissed, saveShuffle, loadShuffle, LANG_KEY } from './store.js';
 import { scheduleSave } from './session.js';
 import { grade } from './srs.js';
+import { feedPet } from './pet.js';
 import { countCard, chooseGoal } from './goal.js';
 
 /* Every change to the app's state goes through dispatch(). It changes S, then tells the UI which parts to redraw
@@ -9,7 +10,7 @@ import { countCard, chooseGoal } from './goal.js';
 const ALL = ['card', 'strip', 'progress', 'menu'];
 
 export function dispatch(action){
-  let changed = ALL, anim = null, goalMet = false;
+  let changed = ALL, anim = null, goalMet = false, food = false;
   switch (action.type){
     case 'boot':       // first card of the first set
       S.lang = L.id; S.set = SETS[0]; S.shuffle = loadShuffle(); newDeck(idxsFor(S.set)); break;
@@ -49,6 +50,7 @@ export function dispatch(action){
       saveMissed();
       const gain = grade(k, ok, prev !== undefined);
       if (gain) S.gains[i] = gain;
+      if (gain?.up) food = feedPet(k);
       // counts once per card, and only when its answer was showing
       if (prev === undefined && (S.revealed || S.quiz)) goalMet = countCard(ok);
       if (goalMet) S.goalMet = true;
@@ -68,7 +70,7 @@ export function dispatch(action){
       S.quiz = !S.quiz; changed = ['card', 'menu']; break;
     default: return null;
   }
-  const result = { type: action.type, anim, changed, goalMet };
+  const result = { type: action.type, anim, changed, goalMet, food };
   hooks.update(result);
   scheduleSave();
   return result;
