@@ -2,6 +2,7 @@ import { $ } from '../dom.js';
 import { S, L, WORDS, missed, ui, MISSED_NOTE, DUE_NOTE, keyOf } from '../state.js';
 import { stopAudio, prefetchAudio } from '../audio.js';
 import { renderLangs, renderChips } from './menu.js';
+import { gainLines } from '../srs-core.js';
 import { today } from '../goal.js';
 import { progressOpen, renderProgressView } from './progress-view.js';
 import { DUR, EASE, reduced } from '../motion.js';
@@ -71,6 +72,9 @@ export function renderCard(){
     stopAudio(); ui.spokenKey = '';
     card.hidden = true; sum.hidden = false;
     $('sumText').textContent = okN + ' of ' + n + ' got it, ' + missN + ' missed.';
+    $('sumGains').replaceChildren(...gainLines(Object.values(S.gains), S.goalMet).map(text => {
+      const li = document.createElement('li'); li.textContent = text; return li;
+    }));
     $('reviewBtn').hidden = missN === 0;
     $('reviewBtn').textContent = 'Review missed (' + missN + ')';
     return;

@@ -32,6 +32,7 @@ export function gradeEntry(old, ok, today){
     e.b = Math.max(1, e.b - 2); e.due = addDays(today, 1); e.d = today;
   }
   e.last = today;
+  e.m = !ok;                 // was the latest answer a miss?
   return e;
 }
 
@@ -127,4 +128,26 @@ export function parseBackup(text){
     }
     return Object.keys(out).length ? out : null;
   } catch(e){ return null; }
+}
+
+/* What one graded card achieved, for the end-of-round summary. from is the record before (undefined for a new word).
+   Entering box 1 is not "moving up". Rescued: a word still in box 1 or 2, missed last time, got right now. */
+export function cardGain(from, to, ok){
+  const was = from?.b || 0;
+  return {
+    up: was >= 1 && to.b > was,
+    known: was < 5 && to.b === 5,
+    rescued: ok && !!from?.m && was >= 1 && was <= 2,
+  };
+}
+/* The summary lines for a round, leaving out anything that is zero. */
+export function gainLines(gains, goalMet){
+  const n = k => gains.filter(g => g[k]).length;
+  const words = (c, one) => c + ' ' + (c === 1 ? one : one + 's');
+  const out = [];
+  if (n('up')) out.push('↑ ' + words(n('up'), 'word') + ' moved up');
+  if (n('known')) out.push('★ ' + words(n('known'), 'word') + ' now Known');
+  if (n('rescued')) out.push('↺ ' + words(n('rescued'), 'missed word') + ' rescued');
+  if (goalMet) out.push('Daily goal done');
+  return out;
 }

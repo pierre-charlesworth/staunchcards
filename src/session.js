@@ -10,7 +10,9 @@ function snapshot(){
   if (!L || !S.order.length) return null;
   const results = {};
   for (const [i, r] of Object.entries(S.results)) if (WORDS[i]) results[WORDS[i].id] = r;
-  return { v: 1, t: Date.now(), lang: L.id, set: S.set, dir: S.dir, quiz: S.quiz, shuffle: S.shuffle,
+  const gains = {};
+  for (const [i, g] of Object.entries(S.gains)) if (WORDS[i]) gains[WORDS[i].id] = g;
+  return { gains, goalMet: S.goalMet, v: 1, t: Date.now(), lang: L.id, set: S.set, dir: S.dir, quiz: S.quiz, shuffle: S.shuffle,
     order: S.order.map(i => WORDS[i].id), pos: S.pos, revealed: S.revealed, results };
 }
 export function saveSessionNow(){
@@ -49,6 +51,8 @@ export function toState(s){
   for (const [id, r] of Object.entries(s.results || {})){
     if (idx.has(id) && (r === 'ok' || r === 'miss')) results[idx.get(id)] = r;
   }
-  return { set: s.set, dir: s.dir === 'rev' ? 'rev' : 'fwd', quiz: !!s.quiz, shuffle: !!s.shuffle,
+  const gains = {};
+  for (const [id, g] of Object.entries(s.gains || {})) if (idx.has(id) && g) gains[idx.get(id)] = g;
+  return { gains, goalMet: !!s.goalMet, set: s.set, dir: s.dir === 'rev' ? 'rev' : 'fwd', quiz: !!s.quiz, shuffle: !!s.shuffle,
     order, pos: s.pos, results, revealed: !!s.revealed && s.pos < order.length };
 }

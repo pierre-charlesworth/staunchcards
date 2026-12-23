@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gradeEntry, dayKey, addDays, dueIds, newQuota, seedFromMissed, counts, stageOf, isDue, INTERVALS, recordDay, goalDays, trimDays, heatWeeks, heatLevel, makeBackup, parseBackup } from '../../src/srs-core.js';
+import { gradeEntry, dayKey, addDays, dueIds, newQuota, seedFromMissed, counts, stageOf, isDue, INTERVALS, recordDay, goalDays, trimDays, heatWeeks, heatLevel, makeBackup, parseBackup, cardGain, gainLines } from '../../src/srs-core.js';
 
 const T = '2026-12-19';
 
@@ -114,4 +114,17 @@ test('backup: round trip keeps only app keys; other files are refused', () => {
   const file = d => JSON.stringify({ app: 'staunchcards', version: 1, data: d });
   for (const bad of ['nope', '{}', file({}), file({ evil: '1' }), file({ 'vocab-srs-v1-ar': '[1]' }), file({ 'vocab-missed-v1-ar': '{}' })])
     assert.equal(parseBackup(bad), null);
+});
+
+test('round gains: moved up, now Known, rescued, and only non-zero lines', () => {
+  const day = '2026-03-10';
+  const rec = (b, m = false) => ({ b, due: day, n: 1, ok: 0, last: day, f: day, d: null, m });
+  const run = (from, ok) => cardGain(from, gradeEntry(from, ok, day), ok);
+  assert.deepEqual(run(undefined, true), { up: false, known: false, rescued: false });
+  assert.deepEqual(run(rec(4), true), { up: true, known: true, rescued: false });
+  assert.deepEqual(run(rec(1, true), true), { up: true, known: false, rescued: true });
+  assert.equal(run(rec(2, true), false).rescued, false);
+  assert.deepEqual(gainLines([run(rec(4), true), run(rec(1, true), true)], true),
+    ['↑ 2 words moved up', '★ 1 word now Known', '↺ 1 missed word rescued', 'Daily goal done']);
+  assert.deepEqual(gainLines([run(undefined, true)], false), []);
 });

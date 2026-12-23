@@ -16,7 +16,7 @@ export function dispatch(action){
     case 'restore': {  // a saved session, already checked by session.toState
       const t = action.state;
       S.lang = L.id; S.set = t.set; S.dir = t.dir; S.quiz = t.quiz; S.shuffle = loadShuffle();
-      S.order = t.order; S.pos = t.pos; S.results = t.results; S.revealed = t.revealed; S.done = t.pos >= t.order.length;
+      S.gains = t.gains; S.goalMet = t.goalMet; S.order = t.order; S.pos = t.pos; S.results = t.results; S.revealed = t.revealed; S.done = t.pos >= t.order.length;
       break;
     }
     case 'lang':       // language loaded by switchLang
@@ -47,9 +47,11 @@ export function dispatch(action){
       S.results[i] = ok ? 'ok' : 'miss';
       if (ok){ if (S.set === '__missed' || prev === 'miss') missed.delete(k); } else missed.add(k);
       saveMissed();
-      grade(k, ok, prev !== undefined);
+      const gain = grade(k, ok, prev !== undefined);
+      if (gain) S.gains[i] = gain;
       // counts once per card, and only when its answer was showing
       if (prev === undefined && (S.revealed || S.quiz)) goalMet = countCard(ok);
+      if (goalMet) S.goalMet = true;
       const p = S.pos + 1;
       if (p >= S.order.length){ S.pos = S.order.length; S.done = true; S.revealed = false; }
       else { S.pos = p; S.revealed = S.results[S.order[p]] !== undefined; }

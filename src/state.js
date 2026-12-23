@@ -12,7 +12,7 @@ export const setMissed = v => { missed = v; };
 export const setSrs = v => { srs = v; };
 export const setGoal = v => { goal = v; };
 
-export const S = {lang:'', set:'', dir:'fwd', quiz:false, shuffle:false, order:[], pos:0, revealed:false, results:{}, done:false};
+export const S = {lang:'', set:'', dir:'fwd', quiz:false, shuffle:false, order:[], pos:0, revealed:false, results:{}, done:false, gains:{}, goalMet:false};
 /* spokenKey: which card the audio belongs to. hooks.update is filled in by main.js; dispatch() calls it after each change. */
 export const ui = {spokenKey: ''};
 export const hooks = {update: () => {}};
@@ -36,5 +36,5 @@ export function shuffled(a){
 }
 export function newDeck(idxs){
   S.order = S.shuffle ? shuffled(idxs) : idxs;
-  S.pos = 0; S.revealed = false; S.results = {}; S.done = false;
+  S.pos = 0; S.revealed = false; S.results = {}; S.done = false; S.gains = {}; S.goalMet = false;
 }

@@ -477,3 +477,23 @@ test('export then import brings progress back; a wrong file changes nothing', as
   await page.click('#importYes');
   await expect.poll(async () => Object.keys(await readSrs(page) || {}).length).toBe(3);
 });
+
+test('the round summary reports what was learned, and survives a reload', async ({ page }) => {
+  await fresh(page);
+  const ids = await wordIds(page);
+  await page.goto('./data/languages.json');
+  await page.evaluate(([key, ids]) => {
+    const r = (b, m) => ({ b, due: '2000-01-01', n: 1, ok: 0, last: '2000-01-01', f: '2000-01-01', d: null, m });
+    localStorage.clear(); localStorage.setItem('vocab-shuffle-v1', 'false'); localStorage.setItem('vocab-goal-v1', '5');
+    localStorage.setItem(key, JSON.stringify({ [ids[0]]: r(4, false), [ids[1]]: r(1, true), [ids[2]]: r(2, false), [ids[3]]: r(3, false), [ids[4]]: r(1, false) }));
+  }, [srsKey('ar'), ids]);
+  await page.goto('./');
+  await toggleMenu(page);
+  await page.locator('.chip').first().click();
+  await expect(page.locator('#where')).toContainText('Due today');
+  await markAll(page, '#okBtn');
+  const lines = ['↑ 5 words moved up', '★ 1 word now Known', '↺ 1 missed word rescued', 'Daily goal done'];
+  await expect(page.locator('#sumGains li')).toHaveText(lines);
+  await page.reload();
+  await expect(page.locator('#sumGains li')).toHaveText(lines);
+});
