@@ -2,7 +2,7 @@ import { S, L, WORDS, SETS, missed, setMissed, keyOf, idxsFor, newDeck, hooks } 
 import { saveMissed, saveShuffle, loadShuffle, LANG_KEY } from './store.js';
 import { scheduleSave } from './session.js';
 import { grade } from './srs.js';
-import { feedPet } from './pet.js';
+import { feedPet, countPetCard } from './pet.js';
 import { countCard, chooseGoal } from './goal.js';
 
 /* Every change to the app's state goes through dispatch(). It changes S, then tells the UI which parts to redraw
@@ -52,7 +52,7 @@ export function dispatch(action){
       if (gain) S.gains[i] = gain;
       if (gain?.up) food = feedPet(k);
       // counts once per card, and only when its answer was showing
-      if (prev === undefined && (S.revealed || S.quiz)) goalMet = countCard(ok);
+      if (prev === undefined && (S.revealed || S.quiz)){ goalMet = countCard(ok); countPetCard(ok); }
       if (goalMet) S.goalMet = true;
       const p = S.pos + 1;
       if (p >= S.order.length){ S.pos = S.order.length; S.done = true; S.revealed = false; }

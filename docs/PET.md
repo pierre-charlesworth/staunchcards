@@ -29,8 +29,9 @@ Sprites: `python3 tools/make_sprites.py` draws `public/pet/sprites.png`.
 1. **Done:** egg, floor, hatching, feeding, tap for the name's meaning.
 2. **Done:** meeting the daily goal fills it up. Unfed: hungry after 1 day, sad after 3, packs a bag after 7,
    runs away after 14. Meeting the goal on 2 days brings the same creature back. The egg cannot run away.
-   The daily goal is shared by both languages, so meeting it feeds both creatures. A creature hatched before
-   this stage starts counting from the first visit after the update.
+   Each creature is fed only by its own language: that many cards (the daily goal number) in that language,
+   or nothing left due in it. The app's goal ring still counts both. A creature hatched before this stage
+   starts counting from the first visit after the update.
 3. **Next:** evolve at 100 Familiar, then 200 Known, with the growing effects. No going back.
 4. **Later:** home items (below).
 

@@ -1,6 +1,7 @@
 /* The pet's rules, pure functions only (no DOM, no storage). See docs/PET.md.
    Record per language: { s: species number or null while still an egg, day: 'YYYY-MM-DD', fed: word ids that dropped food that day,
-   born: the day it hatched, which hunger counts from } */
+   born: the day it hatched, which hunger counts from,
+   days: this language's own daily-goal record, in the same shape as the app's (see recordDay) } */
 import { stageOf } from './srs-core.js';
 
 export const HATCH_AT = 10;   // words at Familiar or better
@@ -38,6 +39,7 @@ export function toRecord(raw){
     day: typeof r.day === 'string' ? r.day : '',
     fed: Array.isArray(r.fed) ? r.fed.filter(x => typeof x === 'string') : [],
     born: typeof r.born === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.born) ? r.born : '',
+    days: r.days && typeof r.days === 'object' && !Array.isArray(r.days) ? r.days : {},
   };
 }
 

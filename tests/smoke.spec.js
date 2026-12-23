@@ -584,8 +584,8 @@ test('a neglected creature runs away and two goal days bring it home', async ({ 
     await page.goto('./data/languages.json');
     await page.evaluate(ago => {
       const key = n => { const d = new Date(Date.now() - 4 * 3600e3); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-      localStorage.setItem('vocab-pet-v1-ar', JSON.stringify({ s: 0, day: '', fed: [], born: key(30) }));
-      localStorage.setItem('vocab-days-v1', JSON.stringify(Object.fromEntries(ago.map(n => [key(n), { g: 10, ok: 10, goal: true }]))));
+      const days = Object.fromEntries(ago.map(n => [key(n), { g: 10, ok: 10, goal: true }]));
+      localStorage.setItem('vocab-pet-v1-ar', JSON.stringify({ s: 0, day: '', fed: [], born: key(30), days }));
     }, metDaysAgo);
     await page.goto('./');
     await expect(page.locator('#posBig')).toHaveText('1');
@@ -595,8 +595,26 @@ test('a neglected creature runs away and two goal days bring it home', async ({ 
     await set(ago);
     await expect(floor, String(ago)).toHaveAttribute('data-mood', mood);
   }
-  await expect(page.locator('#petName')).toHaveText('Hubblet ran away · 2 goal days to bring it home');
+  await expect(page.locator('#petName')).toHaveText('Hubblet ran away · 2 Arabic goal days to bring it home');
   expect(errors).toEqual([]);
+});
+
+test('only a language\'s own cards feed its creature', async ({ page }) => {
+  await fresh(page);
+  await page.goto('./data/languages.json');
+  await page.evaluate(() => {
+    const d = new Date(Date.now() - 4 * 3600e3); d.setDate(d.getDate() - 2);
+    for (const lang of ['ar', 'it']) localStorage.setItem('vocab-pet-v1-' + lang, JSON.stringify({ s: 0, born: d.toLocaleDateString('en-CA') }));
+    localStorage.setItem('vocab-goal-v1', '5');
+  });
+  await page.goto('./');
+  const floor = page.locator('#floor');
+  await expect(floor).toHaveAttribute('data-mood', 'hungry');
+  for (let i = 0; i < 5; i++){ await reveal(page); await page.click('#okBtn'); }
+  await expect(floor).toHaveAttribute('data-mood', 'full');
+  await switchTo(page, 'Italian');
+  await expect(floor).toHaveAttribute('data-mood', 'hungry');
+  await expect(page.locator('#petName')).toHaveText('Miciao is hungry · 0/5 Italian cards today');
 });
 
 test('a word moving up drops food; a brand-new word does not', async ({ page }) => {

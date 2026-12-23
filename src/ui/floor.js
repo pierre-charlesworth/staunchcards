@@ -35,9 +35,9 @@ function reset(){ food = []; bits = []; pet.eat = 0; pet.meal = null; pet.hop = 
 function label(){
   const line = state.species === null ? null : LINES[lang][state.species];
   const name = line?.names[0], left = RETURN_DAYS - state.back;
-  const feeling = { full: name, hungry: name + ' is hungry · meet today’s goal', sad: name + ' is sad · meet today’s goal',
-    bag: name + ' is packing a bag · meet today’s goal',
-    gone: name + ' ran away · ' + left + (left === 1 ? ' more goal day' : ' goal days') + ' to bring it home' };
+  const so = ' · ' + Math.min(state.done, state.goal) + '/' + state.goal + ' ' + L.name + ' cards today';
+  const feeling = { full: name, hungry: name + ' is hungry' + so, sad: name + ' is sad' + so, bag: name + ' is packing a bag' + so,
+    gone: name + ' ran away · ' + left + ' ' + (left === 1 ? 'more ' : '') + L.name + ' goal ' + (left === 1 ? 'day' : 'days') + ' to bring it home' };
   const text = hatching > 0 ? 'Hatching…' : !line
     ? 'Egg · ' + Math.min(state.familiar, HATCH_AT) + ' of ' + HATCH_AT + ' words Familiar to hatch'
     : showWords ? line.words : feeling[state.mood];
