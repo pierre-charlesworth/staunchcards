@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LINES, HATCH_AT, familiarCount, cracks, spriteRow, toRecord, feed, hatch } from '../../src/pet-core.js';
+import { LINES, HATCH_AT, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care } from '../../src/pet-core.js';
 import { makeBackup, parseBackup } from '../../src/srs-core.js';
 
 test('five lines of three forms in each language, on their own sprite rows', () => {
@@ -39,10 +39,32 @@ test('hatches at the threshold, once, and stays hatched', () => {
 });
 
 test('a broken record becomes a fresh egg', () => {
-  for (const raw of [null, [], 'x', { s: 9 }, { s: '1', fed: 3 }]) assert.deepEqual(toRecord(raw), { s: null, day: '', fed: [] });
+  for (const raw of [null, [], 'x', { s: 9 }, { s: '1', fed: 3 }]) assert.deepEqual(toRecord(raw), { s: null, day: '', fed: [], born: '' });
 });
 
 test('the pet goes into a progress backup and comes back', () => {
   const file = makeBackup([['vocab-pet-v1-ar', JSON.stringify({ s: 1, day: '', fed: [] })]], '2026-01-01');
   assert.deepEqual(Object.keys(parseBackup(JSON.stringify(file))), ['vocab-pet-v1-ar']);
+});
+
+const met = (...keys) => Object.fromEntries(keys.map(k => [k, { goal: true }]));
+
+test('unfed, it gets hungry, then sad, packs a bag, then leaves', () => {
+  const on = day => care('2026-01-01', {}, '2026-01-' + day).mood;
+  assert.deepEqual(['01', '02', '04', '08', '14', '15'].map(on), ['full', 'hungry', 'sad', 'bag', 'bag', 'gone']);
+});
+
+test('meeting the goal fills it up again', () => {
+  assert.equal(care('2026-01-01', met('2026-01-10'), '2026-01-10').mood, 'full');
+  assert.equal(care('2026-01-01', met('2026-01-10', '2026-01-20'), '2026-01-21').mood, 'hungry');
+});
+
+test('a runaway comes home after two goal days, which need not be in a row', () => {
+  assert.deepEqual(care('2026-01-01', met('2026-02-01'), '2026-02-01'), { mood: 'gone', back: 1 });
+  assert.equal(care('2026-01-01', met('2026-02-01'), '2026-03-01').mood, 'gone');
+  assert.equal(care('2026-01-01', met('2026-02-01', '2026-03-05'), '2026-03-05').mood, 'full');
+});
+
+test('goal days from before it hatched do not count', () => {
+  assert.equal(care('2026-02-01', met('2026-01-01'), '2026-02-01').mood, 'full');
 });

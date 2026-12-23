@@ -1,5 +1,6 @@
 /* The pet's rules, pure functions only (no DOM, no storage). See docs/PET.md.
-   Record per language: { s: species number or null while still an egg, day: 'YYYY-MM-DD', fed: word ids that dropped food that day } */
+   Record per language: { s: species number or null while still an egg, day: 'YYYY-MM-DD', fed: word ids that dropped food that day,
+   born: the day it hatched, which hunger counts from } */
 import { stageOf } from './srs-core.js';
 
 export const HATCH_AT = 10;   // words at Familiar or better
@@ -36,6 +37,7 @@ export function toRecord(raw){
     s: Number.isInteger(r.s) && r.s >= 0 && r.s < 5 ? r.s : null,
     day: typeof r.day === 'string' ? r.day : '',
     fed: Array.isArray(r.fed) ? r.fed.filter(x => typeof x === 'string') : [],
+    born: typeof r.born === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.born) ? r.born : '',
   };
 }
 
@@ -50,4 +52,23 @@ export function feed(rec, id, today){
 export function hatch(rec, familiar, random = Math.random){
   if (rec.s !== null || familiar < HATCH_AT) return rec;
   return { ...rec, s: Math.floor(random() * 5) };
+}
+
+/* Days unfed before each mood. Meeting the daily goal is a feed. */
+export const HUNGRY = 1, SAD = 3, BAG = 7, GONE = 14, RETURN_DAYS = 2;
+const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+
+/* Worked out afresh from the goal days since hatching, so nothing about running away needs saving.
+   mood: full, hungry, sad, bag or gone. back: goal days met since it left. */
+export function care(born, days, today){
+  let last = born, gone = false, back = 0;
+  for (const d of Object.keys(days).filter(k => days[k]?.goal && k >= born && k <= today).sort()){
+    if (!gone && daysBetween(last, d) >= GONE){ gone = true; back = 0; }
+    if (gone && ++back >= RETURN_DAYS) gone = false;
+    last = d;
+  }
+  const gap = daysBetween(last, today);
+  if (!gone && gap >= GONE){ gone = true; back = 0; }
+  const mood = gone ? 'gone' : gap >= BAG ? 'bag' : gap >= SAD ? 'sad' : gap >= HUNGRY ? 'hungry' : 'full';
+  return { mood, back: gone ? back : 0 };
 }

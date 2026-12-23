@@ -578,6 +578,27 @@ test('a new learner starts with an egg, and ten Familiar words hatch it for good
   expect(errors).toEqual([]);
 });
 
+test('a neglected creature runs away and two goal days bring it home', async ({ page }) => {
+  const errors = await fresh(page);
+  const set = async metDaysAgo => {
+    await page.goto('./data/languages.json');
+    await page.evaluate(ago => {
+      const key = n => { const d = new Date(Date.now() - 4 * 3600e3); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+      localStorage.setItem('vocab-pet-v1-ar', JSON.stringify({ s: 0, day: '', fed: [], born: key(30) }));
+      localStorage.setItem('vocab-days-v1', JSON.stringify(Object.fromEntries(ago.map(n => [key(n), { g: 10, ok: 10, goal: true }]))));
+    }, metDaysAgo);
+    await page.goto('./');
+    await expect(page.locator('#posBig')).toHaveText('1');
+  };
+  const floor = page.locator('#floor');
+  for (const [ago, mood] of [[[20, 1], 'gone'], [[20, 10, 0], 'full'], [[25, 14, 1], 'hungry'], [[24, 14, 4], 'sad'], [[30, 20, 8], 'bag'], [[], 'gone']]){
+    await set(ago);
+    await expect(floor, String(ago)).toHaveAttribute('data-mood', mood);
+  }
+  await expect(page.locator('#petName')).toHaveText('Hubblet ran away · 2 goal days to bring it home');
+  expect(errors).toEqual([]);
+});
+
 test('a word moving up drops food; a brand-new word does not', async ({ page }) => {
   await fresh(page);
   await reveal(page); await page.click('#okBtn');

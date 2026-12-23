@@ -2,7 +2,7 @@
    With reduced motion nothing moves: the picture is redrawn only when something changes. */
 import { $ } from '../dom.js';
 import { L } from '../state.js';
-import { LINES, HATCH_AT, spriteRow } from '../pet-core.js';
+import { LINES, HATCH_AT, RETURN_DAYS, spriteRow } from '../pet-core.js';
 import { petState } from '../pet.js';
 import { reduced } from '../motion.js';
 
@@ -15,6 +15,9 @@ const ICON = {
   sun: [['y.y.y', '.ooo.', 'yooyy', '.ooo.', 'y.y.y'], { y: '#f8b838', o: '#f89828' }],
   flower: [['.p.', 'pyp', '.p.'], { p: '#f080a0', y: '#f8c030' }],
   leaf: [['..gg', '.ggg', 'ggg.', 'g...'], { g: '#48a858' }],
+  drop: [['.b.', '.b.', 'bwb', 'bbb', '.b.'], { b: '#58a8e8', w: '#fff' }],
+  bag: [['.........kk', '........kk.', '.......kk..', '..kk..kk...', '...kkkk....', '.krrrrrrk..', 'krrwrrrrrk.', 'krrrrrwrrk.', 'krrwrrrrrk.', '.krrrrrrk..', '..kkkkkk...'], { k: '#282030', r: '#d85058', w: '#fff' }],
+  sign: [['kkkkkkkkkkk', 'kwwwwwwwwwk', 'kwkkkwkkwwk', 'kwwwwwwwwwk', 'kwkkwkkkkwk', 'kwwwwwwwwwk', 'kkkkkkkkkkk', '....kok....', '....kok....', '....kok....'], { k: '#282030', w: '#fff4d8', o: '#a86830' }],
   ar: [['...k...', '..kbk..', '.kbwbk.', '.kbwbk.', '.kbbbk.', '.kbbdk.', '..kkk..'], { k: '#282030', b: '#a85828', w: '#e8a060', d: '#783818' }],
   it: [['kkkkkkkkk', 'koooooook', '.kyrryyk.', '.kyrryyk.', '..kyyrk..', '...kyk...', '....k....'], { k: '#282030', o: '#c87830', y: '#ffd942', r: '#d84050' }],
 };
@@ -31,23 +34,33 @@ function reset(){ food = []; bits = []; pet.eat = 0; pet.meal = null; pet.hop = 
 
 function label(){
   const line = state.species === null ? null : LINES[lang][state.species];
+  const name = line?.names[0], left = RETURN_DAYS - state.back;
+  const feeling = { full: name, hungry: name + ' is hungry · meet today’s goal', sad: name + ' is sad · meet today’s goal',
+    bag: name + ' is packing a bag · meet today’s goal',
+    gone: name + ' ran away · ' + left + (left === 1 ? ' more goal day' : ' goal days') + ' to bring it home' };
   const text = hatching > 0 ? 'Hatching…' : !line
     ? 'Egg · ' + Math.min(state.familiar, HATCH_AT) + ' of ' + HATCH_AT + ' words Familiar to hatch'
-    : showWords ? line.words : line.names[0];
+    : showWords ? line.words : feeling[state.mood];
+  box.dataset.mood = state.mood;
   if (caption.textContent !== text) caption.textContent = text;
   box.dataset.form = line && !(hatching > 0) ? 'creature' : 'egg';
   box.dataset.food = String(food.length);
-  canvas.setAttribute('aria-label', line ? line.names[0] + ', your ' + L.name + ' creature' : 'Your ' + L.name + ' egg');
+  canvas.setAttribute('aria-label', state.mood === 'gone' ? name + ' is away' : line ? name + ', your ' + L.name + ' creature' : 'Your ' + L.name + ' egg');
 }
 
 /* Called after every change to the app's state. res.food: a word just moved up. */
 export function renderFloor(res){
   box.hidden = !LINES[L.id];
   if (box.hidden) return;
-  if (lang !== L.id){ lang = L.id; resize(); reset(); }
-  const next = petState();
+  const switched = lang !== L.id;
+  if (switched){ lang = L.id; resize(); reset(); }
+  const next = petState(), before = switched ? null : state;
   if (next.justHatched){ showWords = false; if (!reduced()) hatching = 1.8; }
   state = next;
+  // just fed or just home: a little celebration
+  if (before && before.mood !== 'full' && next.mood === 'full' && next.species !== null && !reduced()){
+    pet.hop = .5; burst(LINES[lang][next.species].fx, 3);
+  }
   if (res?.food && food.length < MAX_FOOD){
     const item = { x: 12 + Math.random() * (W - 24), y: -4, land: 38 + Math.random() * 10, v: 0 };
     if (reduced()){ item.y = item.land; setTimeout(() => { food = food.filter(f => f !== item); label(); draw(0); }, 1500); }
@@ -65,7 +78,7 @@ window.addEventListener('resize', () => { if (state){ resize(); pet.x = Math.min
 
 canvas.addEventListener('click', () => {
   if (!state) return;
-  pet.hop = .5;
+  if (state.mood !== 'gone') pet.hop = .5;
   if (state.species !== null){ showWords = !showWords; label(); }
   draw(0);
 });
@@ -87,6 +100,7 @@ function move(dt){
     if (f.y >= f.land) continue;
     f.v += 300 * dt; f.y = Math.min(f.land, f.y + f.v * dt);
   }
+  if (state.mood === 'gone') return;           // nobody home: food just waits
   if (hatching > 0){
     hatching -= dt;
     if (hatching <= 0){ burst('spark', 6); label(); }
@@ -106,8 +120,9 @@ function move(dt){
   if (meal){ pet.tx = meal.x + (pet.x < meal.x ? -9 : 9); pet.ty = meal.land; }
   else if (state.species !== null && (pet.wait -= dt) <= 0){
     pet.tx = 16 + Math.random() * (W - 32); pet.ty = 39 + Math.random() * 9; pet.wait = 3 + Math.random() * 5;
+    if (state.mood === 'sad') burst('drop', 1);
   }
-  const dx = pet.tx - pet.x, dy = pet.ty - pet.y, d = Math.hypot(dx, dy), s = (meal ? 40 : 14) * dt;
+  const dx = pet.tx - pet.x, dy = pet.ty - pet.y, d = Math.hypot(dx, dy), s = (meal ? 40 : state.mood === 'sad' || state.mood === 'bag' ? 7 : 14) * dt;
   pet.walking = d > s;
   if (pet.walking){ pet.x += dx / d * s; pet.y += dy / d * s; pet.flip = dx > 0; }
   else if (meal){ pet.meal = meal; pet.eat = 1.2; pet.flip = meal.x > pet.x; }
@@ -132,7 +147,8 @@ function draw(t){
 
   ctx.clearRect(0, 0, W, H);
   const layers = food.map(f => ({ y: f.y, run: () => icon(lang, f.x, f.y, eating && f === pet.meal ? Math.max(.2, pet.eat / 1.2) : 1) }));
-  layers.push({ y: pet.y + .5, run: () => {
+  if (state.mood === 'gone') layers.push({ y: 46, run: () => icon('sign', W * .3, 46) });
+  else layers.push({ y: pet.y + .5, run: () => {
     ctx.fillStyle = 'rgba(0,0,0,.16)';
     ctx.beginPath(); ctx.ellipse(pet.x, pet.y, 11, 2.5, 0, 0, 7); ctx.fill();
     ctx.save();
@@ -140,6 +156,14 @@ function draw(t){
     if (pet.flip && !egg && state.species === 0 && lang === 'it') ctx.scale(-1, 1);   // only the cat has a side
     ctx.drawImage(sheet, 32 * frame, 32 * row, 32, 32, -w / 2, -h, w, h);
     ctx.restore();
+    if (state.mood === 'bag') icon('bag', pet.x + 17, pet.y + 2);
+    if (state.mood === 'sad') icon('drop', pet.x + 13, pet.y - 18 + (still ? 0 : Math.floor(t * 4) % 4));   // a tear, always
+    if (state.mood === 'hungry' && (still || t % 4 < 2)){     // thinking about food
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#282030'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(pet.x + 17, pet.y - 30, 8, 7, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillRect(pet.x + 9, pet.y - 23, 2, 2);
+      icon(lang, pet.x + 17, pet.y - 26);
+    }
   } });
   layers.sort((a, b) => a.y - b.y).forEach(l => l.run());
   for (const b of bits){ ctx.globalAlpha = Math.min(1, b.life); icon(b.name, b.x, b.y); ctx.globalAlpha = 1; }

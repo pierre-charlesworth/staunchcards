@@ -27,9 +27,11 @@ Sprites: `python3 tools/make_sprites.py` draws `public/pet/sprites.png`.
 
 ## Stages
 1. **Done:** egg, floor, hatching, feeding, tap for the name's meaning.
-2. **Next:** meeting the daily goal fills it up. Unfed: hungry after 1 day, sad after 3, packs a bag after 7,
+2. **Done:** meeting the daily goal fills it up. Unfed: hungry after 1 day, sad after 3, packs a bag after 7,
    runs away after 14. Meeting the goal on 2 days brings the same creature back. The egg cannot run away.
-3. **Later:** evolve at 100 Familiar, then 200 Known, with the growing effects. No going back.
+   The daily goal is shared by both languages, so meeting it feeds both creatures. A creature hatched before
+   this stage starts counting from the first visit after the update.
+3. **Next:** evolve at 100 Familiar, then 200 Known, with the growing effects. No going back.
 4. **Later:** home items (below).
 
 ## Home items
