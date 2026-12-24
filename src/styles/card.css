@@ -121,10 +121,17 @@
 .frame .glint{position:absolute;inset:0;border-radius:inherit;opacity:0;transition:opacity .18s;
   background:radial-gradient(180px circle at var(--gx,50%) var(--gy,50%),color-mix(in srgb,var(--m2) 55%,transparent),transparent 70%)}
 @media (prefers-reduced-motion:no-preference){
-  .card[data-tier]{transition:scale .18s,box-shadow .18s}
-  .card[data-tier]:not(.open){animation:float 4.5s ease-in-out infinite}     /* the back holds still, to be read */
-  .card.held{animation-play-state:paused;scale:1.025;box-shadow:0 26px 48px -18px rgba(0,0,0,.4)}
+  .card[data-tier]{--amp:1;transition:scale .18s,box-shadow .18s}
+  .card[data-tier].open{--amp:.4}                               /* the back drifts less, to be read */
+  .card[data-tier]:not(.held){animation:float 8s ease-in-out infinite}
+  .card.held{scale:1.025;box-shadow:0 26px 48px -18px rgba(0,0,0,.4)}
   .card.held .glint{opacity:1}
-  .card.ghost{animation:none}
+  .card.card.ghost{animation:none}
 }
-@keyframes float{50%{translate:0 -4px}}
+/* suspended in the air: a slow bob with a slight turn either way, the shadow shifting under it. It starts and ends flat. */
+@keyframes float{
+  0%,100%{transform:perspective(1100px);box-shadow:0 14px 30px -18px rgba(0,0,0,.28)}
+  25%{transform:perspective(1100px) translateY(calc(var(--amp) * -3px)) rotateX(calc(var(--amp) * 1.1deg)) rotateY(calc(var(--amp) * -1.8deg));box-shadow:calc(var(--amp) * 7px) 20px 34px -18px rgba(0,0,0,.26)}
+  50%{transform:perspective(1100px) translateY(calc(var(--amp) * -5px));box-shadow:0 24px 38px -18px rgba(0,0,0,.24)}
+  75%{transform:perspective(1100px) translateY(calc(var(--amp) * -3px)) rotateX(calc(var(--amp) * -.8deg)) rotateY(calc(var(--amp) * 1.8deg));box-shadow:calc(var(--amp) * -7px) 20px 34px -18px rgba(0,0,0,.26)}
+}

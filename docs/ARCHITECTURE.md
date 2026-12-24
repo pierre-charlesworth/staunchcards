@@ -81,7 +81,7 @@ Export and import in the menu cover all of these except the session and the old 
 The front shows the word alone; a tap, a swipe or Show answer turns it over. The frame (`.frame` in `index.html`,
 styled in `card.css`) shows the tier: bronze New, silver Learning, gold Familiar, purple Known, holographic Mastered.
 A press lifts the card, which follows the finger; a sideways swipe on the back marks it, right for got it. A hold
-over 0.3 s is not a tap. The front floats; with reduced motion nothing floats, tilts or flips.
+over 0.3 s is not a tap. The card drifts while idle, less on the back; with reduced motion nothing floats, tilts or flips.
 
 ## The pet
 One per language, on the floor at the bottom. It never turns back into an egg or an earlier form.

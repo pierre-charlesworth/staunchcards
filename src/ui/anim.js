@@ -31,7 +31,7 @@ function makeGhost(src){
   g.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
   g.setAttribute('aria-hidden', 'true'); g.setAttribute('inert', '');
   g.classList.add('ghost'); g.classList.remove('dragging', 'held');
-  g.style.cssText = `top:${src.offsetTop}px;left:${src.offsetLeft}px;width:${src.offsetWidth}px;height:${src.offsetHeight}px;translate:${getComputedStyle(src).translate};`;   // where the float had got to
+  g.style.cssText = `top:${src.offsetTop}px;left:${src.offsetLeft}px;width:${src.offsetWidth}px;height:${src.offsetHeight}px;`;
   for (const cls of ['ok', 'miss']){ const t = document.createElement('div'); t.className = 'tint ' + cls; t.hidden = true; g.appendChild(t); }
   src.parentNode.insertBefore(g, src.nextSibling);
   ghost = g;
