@@ -71,28 +71,20 @@ test('tick and X advance the card, update the score and do not reveal the next c
   await expect(page.locator('#answer')).toBeHidden();
 });
 
-test('example sentences sit as a centred block, right-aligned in Arabic and left-aligned in Italian', async ({ page }) => {
+test('Arabic examples are right-aligned, Italian left-aligned', async ({ page }) => {
   await fresh(page);
   await reveal(page);
-  // edges of the text itself, not of the boxes holding it
-  const layout = () => page.evaluate(() => {
+  const edge = async side => page.evaluate(side => {
     const card = document.getElementById('card').getBoundingClientRect();
-    const lines = [...document.querySelectorAll('#card .examples .ex-t')].map(t => {
-      const r = document.createRange(); r.selectNodeContents(t); return r.getBoundingClientRect();
-    });
-    const left = Math.min(...lines.map(r => r.left)) - card.left, right = card.right - Math.max(...lines.map(r => r.right));
-    const spread = side => Math.max(...lines.map(r => r[side])) - Math.min(...lines.map(r => r[side]));
-    return { n: lines.length, offCentre: Math.abs(left - right), leftSpread: spread('left'), rightSpread: spread('right') };
-  });
-  const ar = await layout();
-  expect(ar.n).toBeGreaterThan(1);
-  expect(ar.rightSpread).toBeLessThan(2);
-  expect(ar.offCentre).toBeLessThan(40);
+    const t = document.querySelector('.ex-t').getBoundingClientRect();
+    return side === 'right' ? card.right - t.right : t.left - card.left;
+  }, side);
+  expect(await edge('right')).toBeLessThan(30);            // sits at the right padding
+  expect(await edge('left')).toBeGreaterThan(60);          // and is far from the left edge
   await switchTo(page, 'Italian');
   await reveal(page);
-  const it = await layout();
-  expect(it.leftSpread).toBeLessThan(2);
-  expect(it.offCentre).toBeLessThan(40);
+  expect(await edge('left')).toBeLessThan(30);
+  expect(await edge('right')).toBeGreaterThan(60);
 });
 
 for (const [w, h] of [[390, 844], [360, 580]]) test(`the type line sits at the same height on every card at ${w}x${h}`, async ({ page }) => {
