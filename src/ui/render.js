@@ -1,9 +1,9 @@
 import { $ } from '../dom.js';
-import { S, L, WORDS, missed, ui, MISSED_NOTE, DUE_NOTE, keyOf } from '../state.js';
+import { S, L, WORDS, srs, missed, ui, MISSED_NOTE, DUE_NOTE, keyOf } from '../state.js';
 import { stopAudio, prefetchAudio } from '../audio.js';
 import { renderLangs, renderChips } from './menu.js';
 import { claimAwards } from '../awards.js';
-import { gainLines } from '../srs-core.js';
+import { gainLines, stageOf } from '../srs-core.js';
 import { today } from '../goal.js';
 import { progressOpen, renderProgressView } from './progress-view.js';
 import { DUR, EASE, reduced } from '../motion.js';
@@ -65,6 +65,7 @@ export function renderCard(){
   const card = $('card'), sum = $('summary');
   if (!n){
     stopAudio(); ui.spokenKey = '';
+    delete card.dataset.tier; $('tier').hidden = true;
     $('cardbar').hidden = true;
     sum.hidden = true; card.hidden = false; $('award').hidden = true;
     $('prompt').className = 'prompt en'; $('prompt').textContent = 'Nothing here yet'; card.classList.remove('open');
@@ -89,6 +90,10 @@ export function renderCard(){
   }
   sum.hidden = true; card.hidden = false; $('cardbar').hidden = false;
   const w = WORDS[S.order[S.pos]];
+  // the card is coloured by how well the word is known, in the usual rarity colours
+  const tier = stageOf(srs[w.id]);
+  card.dataset.tier = tier;
+  $('tier').hidden = false; $('tier').textContent = tier;
   const show = S.revealed || S.quiz;
   const script = L.rtl ? 'script-ar' : 'script-lat';
   const p = $('prompt'), a1 = $('a1'), a2 = $('a2');

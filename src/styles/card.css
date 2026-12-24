@@ -73,3 +73,11 @@
 .card.tighter .prompt{min-height:34px}
 .card.tighter .answer-in{row-gap:0}
 .card.tighter .examples.one .ex.show .ex-e::after{content:" · tap for more";opacity:.7}
+
+/* Mastery, in the classic rarity colours: grey, green, blue, purple. Drawn inside the card, so nothing moves. */
+.card[data-tier]{--tier:#9aa0a6;box-shadow:inset 0 0 0 3px var(--tier),inset 0 0 36px -16px var(--tier),var(--shadow)}
+.card[data-tier=learning]{--tier:#2e9e57}
+.card[data-tier=familiar]{--tier:#2f7de1}
+.card[data-tier=known]{--tier:#9b4dde}
+.tier{position:absolute;top:-8px;left:50%;transform:translateX(-50%);padding:0 10px;border-radius:9px;background:var(--tier);color:#fff;
+  font-size:10px;font-weight:700;line-height:18px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
