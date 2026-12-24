@@ -30,8 +30,8 @@ function makeGhost(src){
   g.removeAttribute('id'); g.removeAttribute('aria-live'); g.removeAttribute('hidden');
   g.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
   g.setAttribute('aria-hidden', 'true'); g.setAttribute('inert', '');
-  g.classList.add('ghost'); g.classList.remove('dragging');
-  g.style.cssText = `top:${src.offsetTop}px;left:${src.offsetLeft}px;width:${src.offsetWidth}px;height:${src.offsetHeight}px;`;
+  g.classList.add('ghost'); g.classList.remove('dragging', 'held');
+  g.style.cssText = `top:${src.offsetTop}px;left:${src.offsetLeft}px;width:${src.offsetWidth}px;height:${src.offsetHeight}px;translate:${getComputedStyle(src).translate};`;   // where the float had got to
   for (const cls of ['ok', 'miss']){ const t = document.createElement('div'); t.className = 'tint ' + cls; t.hidden = true; g.appendChild(t); }
   src.parentNode.insertBefore(g, src.nextSibling);
   ghost = g;
@@ -40,26 +40,23 @@ function makeGhost(src){
 
 const MOVES = new Set(['advance', 'back', 'mark-ok', 'mark-miss', 'set-change']);
 
-/* Where the word is and how big, so the reveal can glide it from there to its new place. */
-const spot = () => { const el = $('prompt'), r = el.getBoundingClientRect(); return { y: r.top + r.height / 2, size: parseFloat(getComputedStyle(el).fontSize) }; };
-
 export function beforeUpdate(res){
   finishAll();
-  if (!reduced() && res.anim === 'reveal') return { word: spot() };
-  if (reduced() || !res.anim || !MOVES.has(res.anim)) return null;
+  if (reduced() || !res.anim || (res.anim !== 'reveal' && !MOVES.has(res.anim))) return null;
   return { ghost: makeGhost(visibleBlock()) };
 }
 
 export function afterUpdate(res, ctx){
-  const swipe = gesture.dx; gesture.dx = 0;
+  const swipe = gesture.dx, lift = gesture.dy; gesture.dx = gesture.dy = 0;
+  const side = gesture.side; gesture.side = 1;
   if (reduced() || !res.anim) return;
   const incoming = visibleBlock();
   const w = incoming ? incoming.offsetWidth : 360;
   const enter = { duration: DUR.base, easing: EASE.enter, fill: 'backwards' };
 
-  if (res.anim === 'reveal') return playReveal(ctx.word);
   if (!ctx || !ctx.ghost || !incoming) return finishUp(res);
   const g = ctx.ghost;
+  if (res.anim === 'reveal') return playFlip(g, side);
 
   if (res.anim === 'advance' || res.anim === 'back'){
     const dir = res.anim === 'advance' ? -1 : 1;           // advance: old card leaves left, new one arrives from the right
@@ -71,37 +68,15 @@ export function afterUpdate(res, ctx){
     const ok = res.anim === 'mark-ok';
     buzz();
     const tint = g.querySelector('.tint.' + (ok ? 'ok' : 'miss')); tint.hidden = false;
-    let lead = 0, total;
-    if (swipe){
-      // The card was already being dragged: carry on in the same direction.
-      const s = swipe > 0 ? 1 : -1;
-      total = DUR.base;
-      run(g, [{ transform: `translateX(${swipe}px) rotate(${Math.max(-8, Math.min(8, swipe / 16))}deg)`, opacity: 1 },
-              { transform: `translateX(${s * 1.15 * w}px) rotate(${s * 12}deg)`, opacity: 0 }],
-        { duration: total, easing: EASE.exit, fill: 'forwards' }).finished.then(() => g.remove(), () => {});
-      tint.style.opacity = '0.18';
-      run(incoming, [{ transform: `translateX(${-s * 0.15 * w}px) scale(.97)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
-        { ...enter, delay: 40 });
-    } else {
-      lead = 200; total = lead + DUR.base;
-      const f = lead / total;
-      const frames = ok
-        ? [{ offset: 0, transform: 'translate(0,0)', opacity: 1 },
-           { offset: f, transform: 'translate(0,-6px)', opacity: 1, easing: EASE.exit },
-           { offset: 1, transform: `translate(${-0.3 * w}px,-6px)`, opacity: 0 }]
-        : [{ offset: 0, transform: 'translate(0,0)', opacity: 1 },
-           { offset: f * .15, transform: 'translate(-6px,0)', opacity: 1 },
-           { offset: f * .4, transform: 'translate(6px,0)', opacity: 1 },
-           { offset: f * .65, transform: 'translate(-6px,0)', opacity: 1 },
-           { offset: f * .85, transform: 'translate(6px,0)', opacity: 1 },
-           { offset: f, transform: 'translate(0,0)', opacity: 1, easing: EASE.exit },
-           { offset: 1, transform: `translate(${-0.3 * w}px,0)`, opacity: 0 }];
-      run(g, frames, { duration: total, easing: 'linear', fill: 'forwards' }).finished.then(() => g.remove(), () => {});
-      run(tint, [{ opacity: 0 }, { opacity: .2, offset: .25 }, { opacity: .2, offset: f }, { opacity: 0 }],
-        { duration: total, easing: 'linear', fill: 'forwards' });
-      run(incoming, [{ transform: `translateX(${0.3 * w}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { ...enter, delay: lead });
-    }
-    slideStrip(1, lead);
+    // The card flies off the way it was swiped, or right for got it and left for missed, and the next one rises from behind.
+    const s = ok ? 1 : -1, total = swipe ? DUR.base : DUR.slow;
+    run(g, [{ transform: `translate(${swipe}px,${lift}px) rotate(${Math.max(-8, Math.min(8, swipe / 16))}deg)`, opacity: 1 },
+            { transform: `translate(${s * 1.15 * w}px,${lift - 20}px) rotate(${s * 16}deg)`, opacity: 0 }],
+      { duration: total, easing: EASE.exit, fill: 'forwards' }).finished.then(() => g.remove(), () => {});
+    tint.style.opacity = '0.18';
+    run(incoming, [{ transform: 'translateY(16px) scale(.92)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+      { ...enter, duration: DUR.slow, delay: 60 });
+    slideStrip(1, 0);
   } else if (res.anim === 'set-change'){
     run(g, [{ opacity: 1 }, { opacity: 0 }], { duration: DUR.fast, easing: EASE.exit, fill: 'forwards' })
       .finished.then(() => g.remove(), () => {});
@@ -120,17 +95,16 @@ function slideStrip(dir, delay){
   }
 }
 
-/* The word glides up and shrinks, then the meaning and each example fade in, and the buttons pop. */
-function playReveal(from){
-  const to = spot();
-  run($('prompt'), [{ transform: `translateY(${from.y - to.y}px) scale(${from.size / to.size})` }, { transform: 'none' }],
-    { duration: DUR.slow, easing: EASE.enter });
-  const rise = (el, delay) => run(el, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
-    { duration: DUR.slow, easing: EASE.enter, delay, fill: 'backwards' });
-  [$('a1'), $('a2'), ...$('examples').children].forEach((el, i) => rise(el, 90 + 70 * Math.max(0, i - 1)));
-  const pop = (el, delay) => run(el, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1)' }],
-    { duration: DUR.base, easing: EASE.enter, delay, fill: 'backwards' });
-  pop($('speakBtn'), 200); pop($('missBtn'), 250); pop($('okBtn'), 300);
+/* The card turns over: the front (a copy) turns until it is edge on, then the back carries on round from the other edge.
+   side is 1 to push the right edge away, -1 the left. */
+function playFlip(front, side){
+  const at = deg => ({ transform: `perspective(1100px) rotateY(${deg}deg)` });
+  const half = DUR.slow * .75;
+  run(front, [at(0), at(90 * side)], { duration: half, easing: EASE.exit, fill: 'forwards' })
+    .finished.then(() => front.remove(), () => {});
+  // The back waits out the first half unseen but not turned, so a quick swipe or tap still lands on it.
+  run($('card'), [{ ...at(0), opacity: 0 }, { ...at(0), opacity: 0, offset: .5 }, { ...at(-90 * side), opacity: 1, offset: .5, easing: EASE.enter }, { ...at(0), opacity: 1 }],
+    { duration: half * 2 });
 }
 
 /* Round finished: the numbers count up, and a perfect round gets a small burst. */

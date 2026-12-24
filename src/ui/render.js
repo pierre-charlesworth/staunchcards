@@ -3,7 +3,7 @@ import { S, L, WORDS, srs, missed, ui, MISSED_NOTE, DUE_NOTE, keyOf } from '../s
 import { stopAudio, prefetchAudio } from '../audio.js';
 import { renderLangs, renderChips } from './menu.js';
 import { claimAwards } from '../awards.js';
-import { gainLines, stageOf } from '../srs-core.js';
+import { gainLines, tierOf } from '../srs-core.js';
 import { today } from '../goal.js';
 import { progressOpen, renderProgressView } from './progress-view.js';
 import { DUR, EASE, reduced } from '../motion.js';
@@ -90,8 +90,8 @@ export function renderCard(){
   }
   sum.hidden = true; card.hidden = false; $('cardbar').hidden = false;
   const w = WORDS[S.order[S.pos]];
-  // the card is coloured by how well the word is known, in the usual rarity colours
-  const tier = stageOf(srs[w.id]);
+  // the card's frame shows how well the word is known
+  const tier = tierOf(srs[w.id]);
   card.dataset.tier = tier;
   $('tier').hidden = false; $('tier').textContent = tier;
   const show = S.revealed || S.quiz;

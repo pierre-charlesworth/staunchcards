@@ -54,6 +54,14 @@
   <div class="strip" id="strip" aria-hidden="true"></div>
 
   <div class="card" id="card" aria-live="polite">
+    <div class="frame" aria-hidden="true">
+      <i class="ring"></i><i class="line"></i><i class="foil"></i><i class="glint"></i>
+      <b class="corner c1"><svg viewBox="0 0 40 40"><path d="M3 37V16C3 8 8 3 16 3h21c-7 1-11 3-13 6-4-2-9-1-12 2s-4 8-2 12c-3 2-6 7-7 14z"/><circle cx="12" cy="12" r="3.2"/></svg></b>
+      <b class="corner c2"><svg viewBox="0 0 40 40"><path d="M3 37V16C3 8 8 3 16 3h21c-7 1-11 3-13 6-4-2-9-1-12 2s-4 8-2 12c-3 2-6 7-7 14z"/><circle cx="12" cy="12" r="3.2"/></svg></b>
+      <b class="corner c3"><svg viewBox="0 0 40 40"><path d="M3 37V16C3 8 8 3 16 3h21c-7 1-11 3-13 6-4-2-9-1-12 2s-4 8-2 12c-3 2-6 7-7 14z"/><circle cx="12" cy="12" r="3.2"/></svg></b>
+      <b class="corner c4"><svg viewBox="0 0 40 40"><path d="M3 37V16C3 8 8 3 16 3h21c-7 1-11 3-13 6-4-2-9-1-12 2s-4 8-2 12c-3 2-6 7-7 14z"/><circle cx="12" cy="12" r="3.2"/></svg></b>
+      <i class="gem"></i>
+    </div>
     <span class="tier" id="tier" hidden></span>
     <div class="card-body" id="cardBody">
     <div class="prompt" id="prompt"></div>
@@ -77,7 +85,7 @@
       <button class="circ miss" id="missBtn" type="button" aria-label="Missed" title="Missed">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
-      <button class="circ speak" id="revealBtn" type="button" aria-label="Show answer" title="Show answer">
+      <button class="circ speak reveal" id="revealBtn" type="button" aria-label="Show answer" title="Show answer">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
       </button>
       <button class="circ speak" id="speakBtn" type="button" aria-label="Play pronunciation" aria-pressed="false">

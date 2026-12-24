@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gradeEntry, dayKey, addDays, dueIds, newQuota, seedFromMissed, counts, stageOf, isDue, INTERVALS, recordDay, goalDays, trimDays, heatWeeks, heatLevel, makeBackup, parseBackup, AWARDS, awardKey, satisfied, cardGain, gainLines } from '../../src/srs-core.js';
+import { gradeEntry, tierOf, dayKey, addDays, dueIds, newQuota, seedFromMissed, counts, stageOf, isDue, INTERVALS, recordDay, goalDays, trimDays, heatWeeks, heatLevel, makeBackup, parseBackup, AWARDS, awardKey, satisfied, cardGain, gainLines } from '../../src/srs-core.js';
 
 const T = '2026-12-19';
 
@@ -153,4 +153,19 @@ test('milestones: each unlocks on its own condition', () => {
   assert.deepEqual(got({}, Object.fromEntries([0, 1, 2, 3, 6].map(i => [addDays(day, -i), { goal: true }]))), ['week']);
   assert.equal(awardKey(AWARDS[0], 'ar'), 'familiar10:ar');
   assert.equal(awardKey(AWARDS[6], 'ar'), 'week');
+});
+
+test('mastered: two due reviews got right after becoming Known, lost on a miss', () => {
+  let e = { b: 4, due: '2026-01-01', n: 4, ok: 4, last: null, f: '2025-12-01', d: null };
+  e = gradeEntry(e, true, '2026-01-01');
+  assert.equal(tierOf(e), 'known');
+  e = gradeEntry(e, true, '2026-01-02');                 // early practice does not count
+  e = gradeEntry(e, true, e.due);
+  assert.equal(tierOf(e), 'known');
+  e = gradeEntry(e, true, e.due);
+  assert.equal(tierOf(e), 'mastered');
+  assert.equal(stageOf(e), 'known');
+  e = gradeEntry(e, false, e.due);
+  assert.equal(tierOf(e), 'familiar');
+  assert.equal(e.r, undefined);
 });

@@ -33,7 +33,7 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/session.js` | Remembers your place for 7 days |
 | `src/prefs.js` | Theme and romanisation settings |
 | `src/audio.js` | Plays MP3s, falls back to the browser voice |
-| `src/input.js` | Swipe and keyboard shortcuts |
+| `src/input.js` | Grab, swipe and keyboard shortcuts |
 | `src/motion.js` | Timings, easing, reduced-motion check |
 | `src/pet-core.js` | Pure rules: hatching, feeding, moods, evolution, items, speech |
 | `src/pet.js` | Loads and saves the creature |
@@ -42,7 +42,7 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/ui/strip.js` | Neighbouring words above the card |
 | `src/ui/menu.js` | Slide-out menu |
 | `src/ui/progress-view.js` | Progress section, export and import |
-| `src/ui/anim.js` | Card, strip, reveal and end-of-round animations |
+| `src/ui/anim.js` | Card flip and fly-off, strip and end-of-round animations |
 | `src/ui/floor.js` | Draws the floor, creature, food, items and speech bubble |
 | `src/styles/` | CSS, one file per area; colours are in `tokens.css` |
 | `tools/validate.py` | Checks the word lists |
@@ -58,7 +58,7 @@ Each language has 500 words in 11 sets. Line order is the order new words are in
 ## Saved data
 | `localStorage` key | Holds |
 |---|---|
-| `vocab-srs-v1-<lang>` | Review record per word id |
+| `vocab-srs-v1-<lang>` | Review record per word id; `r` counts due reviews got right since Known |
 | `vocab-missed-v1-<lang>` | Missed word ids |
 | `vocab-pet-v1-<lang>` | Creature: species, form, birth day, its own goal days, food given today, items |
 | `vocab-days-v1`, `vocab-goal-v1` | Cards per day, chosen goal (both languages together) |
@@ -74,7 +74,14 @@ Export and import in the menu cover all of these except the session and the old 
 - A word is New, then in box 1 to 5, due 1, 3, 7, 16 or 35 days after entering the box. Boxes 1 and 2 are Learning, 3 and 4 Familiar, 5 Known.
 - A first grade enters box 1. Got it when due moves up one. Early review is practice. A miss drops two boxes, once a day.
 - Due holds the words due now, oldest first, plus new words up to the daily goal (5, 10 or 20).
+- A Known word got right on 2 more due reviews is Mastered (`tierOf`); a miss clears that. Counts and milestones treat it as Known.
 - Re-marking a card replaces its grade, unless the page was reloaded in between.
+
+## The card
+The front shows the word alone; a tap, a swipe or Show answer turns it over. The frame (`.frame` in `index.html`,
+styled in `card.css`) shows the tier: bronze New, silver Learning, gold Familiar, purple Known, holographic Mastered.
+A press lifts the card, which follows the finger; a sideways swipe on the back marks it, right for got it. A hold
+over 0.3 s is not a tap. The front floats; with reduced motion nothing floats, tilts or flips.
 
 ## The pet
 One per language, on the floor at the bottom. It never turns back into an egg or an earlier form.

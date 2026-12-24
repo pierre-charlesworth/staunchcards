@@ -279,6 +279,8 @@ test('Due deck survives a reload mid-round', async ({ page }) => {
 
 test.describe('with animations on', () => {
   test.use({ reducedMotion: 'no-preference' });
+  // a floating card is never "stable" enough for a test click, so the float alone is switched off
+  const still = page => page.addStyleTag({ content: '.card{animation:none!important}' });
 
   test('menu slide animation finishes open and closed', async ({ page }) => {
     const errors = await fresh(page);
@@ -297,6 +299,7 @@ test.describe('with animations on', () => {
   });
   test('swipe, keyboard and quick taps never skip or double-mark a card', async ({ page: p }) => {
   const errors = await fresh(p);
+  await still(p);
   // two quick taps on the tick
   await reveal(p); await p.click('#okBtn'); await reveal(p); await p.click('#okBtn');
   expect(await pos(p)).toBe(3);
@@ -323,6 +326,23 @@ test.describe('with animations on', () => {
   await p.waitForTimeout(600);
   await expect(p.locator('.ghost')).toHaveCount(0);
   expect(errors).toEqual([]);
+  });
+  test('holding or moving the card up and down neither turns nor marks it', async ({ page: p }) => {
+    const errors = await fresh(p);
+  await still(p);
+    await p.waitForTimeout(400);
+    const box = await p.locator('#card').boundingBox();
+    const x = box.x + box.width / 2, y = box.y + 120;
+    await p.mouse.move(x, y); await p.mouse.down();
+    await expect(p.locator('#card')).toHaveClass(/held/);
+    await p.waitForTimeout(450); await p.mouse.up();
+    await expect(p.locator('#answer')).toBeHidden();
+    await p.mouse.down(); await p.mouse.move(x + 10, y + 140, { steps: 6 }); await p.mouse.up();
+    await expect(p.locator('#answer')).toBeHidden();
+    await expect(p.locator('#card')).not.toHaveClass(/held|dragging/);
+    await p.mouse.click(x, y);                                        // a quick tap still turns it
+    await expect(p.locator('#answer')).toBeVisible();
+    expect(errors).toEqual([]);
   });
 });
 

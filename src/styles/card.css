@@ -27,7 +27,7 @@
 .circ svg{width:26px;height:26px}
 .circ.speak{background:var(--bright);box-shadow:0 10px 18px -8px var(--bright)}
 .circ.speak svg{fill:currentColor}
-#revealBtn svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.circ.reveal svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .cardbar .off{visibility:hidden;pointer-events:none}
 .circ.speak[aria-pressed="true"]{box-shadow:0 0 0 5px color-mix(in srgb,var(--bright) 30%,transparent)}
 .circ.miss,.circ.ok{box-shadow:0 10px 18px -10px rgba(0,0,0,.5)}
@@ -74,10 +74,57 @@
 .card.tighter .answer-in{row-gap:0}
 .card.tighter .examples.one .ex.show .ex-e::after{content:" · tap for more";opacity:.7}
 
-/* Mastery, in the classic rarity colours: grey, green, blue, purple. Drawn inside the card, so nothing moves. */
-.card[data-tier]{--tier:#9aa0a6;box-shadow:inset 0 0 0 3px var(--tier),inset 0 0 36px -16px var(--tier),var(--shadow)}
-.card[data-tier=learning]{--tier:#2e9e57}
-.card[data-tier=familiar]{--tier:#2f7de1}
-.card[data-tier=known]{--tier:#9b4dde}
-.tier{position:absolute;top:-8px;left:50%;transform:translateX(-50%);padding:0 10px;border-radius:9px;background:var(--tier);color:#fff;
-  font-size:10px;font-weight:700;line-height:18px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
+/* Collectible frames, one metal per tier. All drawn on top of the card, so the words keep their room. */
+.frame{position:absolute;inset:0;border-radius:inherit;pointer-events:none;display:none}
+.card[data-tier] .frame{display:block}
+.card[data-tier]{--m1:#8a4b24;--m2:#efb987;--m3:#a9622f;--tier:#a9622f}                 /* new: bronze */
+.card[data-tier=learning]{--m1:#737c87;--m2:#f4f7fa;--m3:#98a2ad;--tier:#7f8995}       /* silver */
+.card[data-tier=familiar]{--m1:#96690a;--m2:#ffeda6;--m3:#cd9b1c;--tier:#b98a12}       /* gold */
+.card[data-tier=known]{--m1:#4b1d82;--m2:#d3b2ff;--m3:#8445d6;--tier:#8445d6}          /* purple */
+.card[data-tier=mastered]{--m1:#b23b92;--m2:#ffe08a;--m3:#3fb6d8;--tier:#8a5be0}       /* holographic */
+.card[data-tier]{--metal:linear-gradient(135deg,var(--m1),var(--m2) 18%,var(--m3) 34%,var(--m1) 50%,var(--m2) 66%,var(--m3) 82%,var(--m1))}
+.card[data-tier=mastered]{--metal:linear-gradient(135deg,#ff6fc4,#ffd36e 17%,#7dffb8 34%,#62d0ff 50%,#b48cff 67%,#ff6fc4 84%,#ffd36e)}
+.card[data-tier]{background:radial-gradient(120% 80% at 50% 40%,color-mix(in srgb,var(--tier) 9%,var(--card)),var(--card) 70%)}
+.frame .ring,.frame .line{position:absolute;border-radius:inherit}
+.frame .ring{inset:0;padding:8px;background:var(--metal);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.frame .line{inset:11px;border-radius:18px;border:1px solid color-mix(in srgb,var(--tier) 55%,transparent)}
+.frame .corner{position:absolute;width:38px;height:38px;color:var(--m3)}
+.frame .corner svg{display:block;width:100%;height:100%;fill:currentColor;stroke:var(--m2);stroke-width:1.2}
+.frame .c1{top:3px;left:3px}.frame .c2{top:3px;right:3px;transform:scaleX(-1)}
+.frame .c3{bottom:3px;left:3px;transform:scaleY(-1)}.frame .c4{bottom:3px;right:3px;transform:scale(-1)}
+.frame .gem{position:absolute;left:50%;top:-7px;width:24px;height:24px;margin-left:-12px;background:var(--metal);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.frame .gem::after{content:"";position:absolute;inset:5px;background:linear-gradient(135deg,#fff 0 28%,var(--tier) 52%,var(--m1));clip-path:inherit}
+/* a light that sweeps across the two top tiers */
+.frame .foil{position:absolute;inset:0;border-radius:inherit;overflow:hidden;display:none}
+.card[data-tier=known] .foil,.card[data-tier=mastered] .foil{display:block}
+.frame .foil::before{content:"";position:absolute;inset:-20% -60%;transform:translateX(-18%);
+  background:linear-gradient(115deg,transparent 40%,color-mix(in srgb,var(--m2) 45%,transparent) 50%,transparent 60%);animation:foil 4.5s ease-in-out infinite}
+.card[data-tier=mastered] .foil::before{inset:0;transform:none;opacity:.2;
+  background:linear-gradient(115deg,transparent 8%,#ff6fc4 22%,#ffd36e 36%,#7dffb8 50%,#62d0ff 64%,#b48cff 78%,transparent 92%);background-size:220% 100%;animation:holo 6s linear infinite alternate}
+.card[data-tier=mastered] .frame::after{content:"✦";position:absolute;right:30px;top:74px;color:var(--m2);font-size:20px;
+  text-shadow:-290px 150px 0 var(--m3),-40px 250px 0 var(--m1),-270px -28px 0 var(--m1);animation:twinkle 2.4s ease-in-out infinite}
+@keyframes foil{0%,20%{transform:translateX(-45%)}80%,100%{transform:translateX(45%)}}
+@keyframes holo{from{background-position:0 0}to{background-position:100% 0}}
+@keyframes twinkle{50%{opacity:.25}}
+
+.tier{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);color:var(--tier);font-size:11px;font-weight:700;
+  letter-spacing:.22em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
+.card.open .tier{display:none}
+.card[data-tier] .step{top:18px}
+.card[data-tier] .step.prev{left:18px}.card[data-tier] .step.next{right:18px}
+/* the front shows the word alone, in the middle: tapping the card turns it */
+.card[data-tier]:not(.open){padding-bottom:16px}
+.card[data-tier]:not(.open) .hint,.card[data-tier]:not(.open) .reveal{opacity:0}
+
+/* Motion: the card floats, lifts when held, and catches the light where the finger is. base.css stops it all for reduced motion. */
+.frame .glint{position:absolute;inset:0;border-radius:inherit;opacity:0;transition:opacity .18s;
+  background:radial-gradient(180px circle at var(--gx,50%) var(--gy,50%),color-mix(in srgb,var(--m2) 55%,transparent),transparent 70%)}
+@media (prefers-reduced-motion:no-preference){
+  .card[data-tier]{transition:scale .18s,box-shadow .18s}
+  .card[data-tier]:not(.open){animation:float 4.5s ease-in-out infinite}     /* the back holds still, to be read */
+  .card.held{animation-play-state:paused;scale:1.025;box-shadow:0 26px 48px -18px rgba(0,0,0,.4)}
+  .card.held .glint{opacity:1}
+  .card.ghost{animation:none}
+}
+@keyframes float{50%{translate:0 -4px}}

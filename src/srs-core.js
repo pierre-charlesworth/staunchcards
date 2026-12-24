@@ -27,9 +27,11 @@ export function gradeEntry(old, ok, today){
     e.b = 1; e.due = addDays(today, INTERVALS[1]);
     if (!ok) e.d = today;
   } else if (ok){
+    if (wasDue && e.b === 5) e.r = (e.r || 0) + 1;       // held on to since becoming Known
     if (wasDue){ e.b = Math.min(5, e.b + 1); e.due = addDays(today, INTERVALS[e.b]); }   // early review is practice only
   } else if (e.d !== today){                                                              // drops once a day
     e.b = Math.max(1, e.b - 2); e.due = addDays(today, 1); e.d = today;
+    delete e.r;
   }
   e.last = today;
   e.m = !ok;                 // was the latest answer a miss?
@@ -37,6 +39,10 @@ export function gradeEntry(old, ok, today){
 }
 
 export const stageOf = e => !e || e.b === 0 ? 'new' : e.b <= 2 ? 'learning' : e.b <= 4 ? 'familiar' : 'known';
+
+export const MASTERED_AFTER = 2;   // due reviews got right after becoming Known
+/* The card's tier: the stage, plus Mastered for a Known word that has lasted. Counts and milestones still use stageOf. */
+export const tierOf = e => stageOf(e) === 'known' && (e.r || 0) >= MASTERED_AFTER ? 'mastered' : stageOf(e);
 
 /* Ids that are due, oldest due date first, then lower box first. */
 export function dueIds(srs, today){

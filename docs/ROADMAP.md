@@ -4,6 +4,8 @@
 Nothing in progress.
 
 ## To check
+- On a real phone: how the card lifts, tilts, flips and flies off.
+- The progress dots in the menu still use the old orange shades, not the frame metals.
 - On a real phone: the creature's moods, evolution, home items and speech bubbles. So far they are checked by tests and local screenshots.
 - A fluent speaker should spot-check the words, romanisation and sentences, which were machine-written for the most part.
   `npm run validate` also lists sentences that don't contain the word as written; inflected forms are expected there.
@@ -34,4 +36,5 @@ Ask the owner before building any of these.
 - Spaced review, daily goal, progress view, export and import, milestones.
 - 500 words per language with sentences and audio.
 - Fixed-height card that fits any word without scrolling.
+- Collectible card frames by mastery, with a Mastered tier; the card flips, floats, can be picked up and swiped away.
 - Pet: hatching and feeding, hunger and running away, evolution, home items, speech bubbles.
