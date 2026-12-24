@@ -10,6 +10,15 @@ Nothing in progress.
 
 ## Ideas, not agreed
 Ask the owner before building any of these.
+- **Creature sanctuary.** After 30 fed days (days that language's goal was met) a creature can be retired, by choice.
+  Retired creatures wander a sanctuary screen in the menu and never get hungry or run away. A new egg takes the floor.
+  The new creature needs to grow on food it eats itself (starting guess: hatch 10, middle 100, final 300), because
+  today's total-word rules would hatch and evolve it at once. Current creatures keep today's rules.
+- **Breeding,** after the sanctuary: the new egg can be bred from two retired creatures, including an Arabic and an
+  Italian one (body from one, colours from the other, a pun name).
+- **Quirks:** a word missed 4 times gives the creature an odd mark; getting it to Known makes it a permanent trait
+  that can be inherited. Would replace the next idea.
+- **Friend links:** breed with a friend's creature through a link that carries its traits, with no server.
 - A "leech bug" that sits on the creature when a word keeps being missed.
 - A reaction from the creature when a card is missed.
 - Speech bubbles for hunger and greetings (needs new, checked phrases).
