@@ -1,4 +1,4 @@
-/* The pet's rules, pure functions only (no DOM, no storage). See docs/PET.md.
+/* The pet's rules, pure functions only (no DOM, no storage). See docs/ARCHITECTURE.md.
    Record per language: { s: species number or null while still an egg, day: 'YYYY-MM-DD', fed: word ids that dropped food that day,
    born: the day it hatched, which hunger counts from,
    f: form, 0 baby, 1 middle, 2 final,

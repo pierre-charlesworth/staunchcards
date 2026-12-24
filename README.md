@@ -19,13 +19,11 @@ The workflow in `.github/workflows/deploy.yml` builds the site and publishes it 
 
 One-time setup: on GitHub open the repo, Settings, Pages, Source, and choose "GitHub Actions". The site appears at `https://<user>.github.io/<repo>/`. If you rename the repo, change `base` in `vite.config.js` to match.
 
-## Folders
+## Find your way around
 
-- `src/`: the app. `main.js` wires everything up, `state.js` holds shared state, `actions.js` moves through a deck, `store.js` handles saved data, `audio.js` plays sound, `ui/` draws the screen, `styles/` holds the CSS.
-- `public/data/`: the word lists. `public/audio/`: the MP3s. Both are copied to the site as they are, so a word's `audio` field is `audio/<lang>/<hash>.mp3`.
-- `tools/`: scripts for making audio.
-- `tests/reference/`: screenshots of the site used to check that a change did not alter how it looks.
-- `docs/PLAN.md`: the plan for further work.
+- [AGENTS.md](AGENTS.md): rules, commands and how to ship. Start here to change anything.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how it works and where things live.
+- [docs/ROADMAP.md](docs/ROADMAP.md): what's next and what's done.
 
 ## Add a language
 
@@ -39,7 +37,8 @@ One-time setup: on GitHub open the repo, Settings, Pages, Source, and choose "Gi
        {"id": "es", "name": "Spanish", "native": "Español", "rtl": false, "rom": false, "file": "data/es.json", "notes": {}}
 
    Set `"rtl": true` for a right-to-left script. `notes` is an optional text shown under a set's chips, keyed by set name.
-3. Keep set names consistent across languages if you want them to line up. They do not have to match.
+3. Creatures exist only for Arabic and Italian. A new language has no floor until `LINES` in `src/pet-core.js` and the sprites are extended.
+4. Keep set names consistent across languages if you want them to line up. They do not have to match.
 
 ## Example sentences
 
@@ -60,5 +59,5 @@ It skips files that already exist, so you can re-run it to resume. Then commit t
 
 ## Notes
 
-- Missed words and the last language chosen are saved in the browser (`localStorage`), per language. They do not sync between devices.
+- Progress is saved in the browser (`localStorage`). It does not sync between devices; export and import in the menu move it by hand.
 - The word lists were written from general knowledge, not from a frequency corpus. Order within a set is approximate. Have a native speaker check them.
