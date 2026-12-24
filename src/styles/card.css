@@ -39,7 +39,7 @@
 .card:not(.open) .art{display:contents}
 .card:not(.open) .meaning{display:none}
 .card.open .card-body{justify-content:flex-start;gap:0}
-.card.open .art{flex:0 0 52%;align-self:center;width:min(176px,66%);min-height:0;overflow:hidden;box-sizing:border-box;margin-top:4px;padding:8px;
+.card.open .art{flex:0 0 52%;min-height:0;overflow:hidden;box-sizing:border-box;padding:8px;
   display:flex;flex-direction:column;justify-content:safe center;gap:4px;text-align:center;
   background:color-mix(in srgb,var(--m2,var(--soft)) 24%,var(--card));box-shadow:inset 0 0 0 3px var(--px),inset 0 0 0 7px var(--m3,var(--line))}
 .card.open .prompt{min-height:0;flex:none;display:block;overflow:hidden}
@@ -53,10 +53,13 @@
 .card .a1.script-ar{font-size:48px;line-height:1.35}
 .card .a1.script-lat{font-size:34px}
 .a2{font-size:16px}
-.typeline{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding:4px 8px;
-  box-shadow:inset 0 0 0 2px var(--px);background:color-mix(in srgb,var(--m2,var(--soft)) 24%,var(--card))}
-.typeline span{font-family:var(--font-px);font-size:13px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.typeline .pxi{flex:none;width:18px;height:18px;color:var(--tier,var(--muted))}
+/* joined to the window above: icon, set in the middle, language on the right. Its height never changes; a long name wraps. */
+.typeline{flex:none;height:32px;margin-top:-3px;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px;padding:0 9px;
+  box-shadow:inset 0 0 0 3px var(--px);background:color-mix(in srgb,var(--m2,var(--soft)) 24%,var(--card));
+  font-family:var(--font-px);font-size:12px;line-height:1.05;letter-spacing:.04em;text-transform:uppercase}
+.set-name{text-align:center;font-size:13px}
+.set-lang{text-align:right;color:var(--muted);letter-spacing:0}
+.typeline .pxi{width:18px;height:18px;color:var(--tier,var(--muted))}
 /* the sentences make one centred block in the room below; inside it they keep their own left or right edge */
 .examples{flex:1 0 auto;display:grid;grid-template-columns:minmax(0,max-content);place-content:center;text-align:left;margin-top:0;padding:8px 0 2px;gap:12px}
 .ex{gap:0}
@@ -78,8 +81,8 @@
 @media (max-height:700px){
   .card.open{padding:18px 24px 80px}
   .card.open .cardbar{bottom:20px}
-  .card.open .art{flex-basis:44%;width:min(200px,70%);padding:5px;margin-top:0;gap:0}
-  .typeline{margin-top:4px;padding:2px 8px}
+  .card.open .art{flex-basis:44%;padding:5px;gap:0}
+  .typeline{height:26px}
 }
 
 /* Collectible frames, one metal per tier. All drawn on top of the card, so the words keep their room. */
@@ -116,8 +119,6 @@
 .tier{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);color:var(--tier);font-size:11px;font-weight:700;
   letter-spacing:.22em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
 .card.open .tier{display:none}
-.card[data-tier] .step{top:26px}
-.card[data-tier] .step.prev{left:26px}.card[data-tier] .step.next{right:26px}
 /* the front shows the word alone, in the middle: tapping the card turns it */
 .card[data-tier]:not(.open){padding-bottom:16px}
 .card[data-tier]:not(.open) .hint,.card[data-tier]:not(.open) .reveal{opacity:0}

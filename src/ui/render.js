@@ -48,7 +48,8 @@ export function renderProgress(){
   const n = S.order.length;
   const { okN, missN, marked } = tally();
   const prevMark = !S.done && n ? S.results[S.order[S.pos]] : undefined;
-  $('where').textContent = L.name + ' · ' + (S.set === '__missed' ? 'Missed words' : S.set === '__due' ? 'Due today' : S.set);
+  $('where').textContent = S.set === '__missed' ? 'Missed words' : S.set === '__due' ? 'Due today' : S.set;
+  $('where').dataset.lang = L.name;                  // shown on the back of the card, not here
   $('fill').style.width = n ? (100 * S.pos / n) + '%' : '0';
   $('posBig').textContent = n ? Math.min(S.pos + 1, n) : '';
   $('posOf').textContent = n ? '/' + n : '';
@@ -111,6 +112,7 @@ export function renderCard(){
   }
   a2.hidden = !a2.textContent;
   $('setName').textContent = w.set;
+  $('setLang').textContent = L.name;
   $('setIcon').setAttribute('d', setIconPath(w.set));
   renderExamples(w);
   const wordKey = L.id + '|' + S.pos + '|' + keyOf(w);

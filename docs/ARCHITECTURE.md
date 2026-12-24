@@ -88,9 +88,10 @@ over 0.3 s is not a tap. The card drifts while idle, less on the back; with redu
 Pixel art: square corners, hard shadows, round pixel buttons and pixel icons (`pixel.css`), with Handjet for headings
 and buttons. Words and sentences keep Source Sans 3 and Noto Naskh Arabic, which read better when small.
 
-The back of a card is laid out like a trading card: a portrait window with the word and meaning, a type line with the
-set's name and icon, then the sentences. The window is a fixed share of the card, so the type line never moves from
-card to card; long words shrink to fit the window (`fitCard()`).
+The back of a card is laid out like a trading card: a window with the word and meaning, joined to a type line with the
+set's icon, its name and the language, then the sentences. The window is a fixed share of the card, so the type line never moves from
+card to card; long words shrink to fit the window (`fitCard()`). Back and forward sit outside the card, either side of
+the word strip.
 
 ## The pet
 One per language, on the floor at the bottom. It never turns back into an egg or an earlier form.

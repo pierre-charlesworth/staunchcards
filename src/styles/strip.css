@@ -6,3 +6,7 @@
 .strip span.cur::after{content:"";position:absolute;left:50%;bottom:-12px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--ink)}
 .strip .script-ar{font-family:var(--font-ar);font-size:22px}
 
+
+/* back and forward sit either side of the strip, level with its words */
+.nav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px}
+.nav .step{margin:-4px 0 10px}                  /* no taller than the strip */

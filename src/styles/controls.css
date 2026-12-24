@@ -6,9 +6,7 @@
 .btn{flex:1;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:16px;font-size:19px;font-weight:700;cursor:pointer}
 .btn:disabled{opacity:.4;cursor:default}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.step{position:absolute;top:14px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-.step.prev{left:14px}
-.step.next{right:14px}
+.step{position:relative;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .step:disabled{opacity:.3;cursor:default}
 #summary{background:var(--card);border-radius:28px;padding:26px 22px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow)}
 #summary h2{margin:0;font-size:24px}

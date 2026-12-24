@@ -25,7 +25,7 @@ async function switchTo(page, name) {
   await toggleMenu(page);
   await page.locator('.lang', { hasText: name }).click();
   await toggleMenu(page);
-  await expect(page.locator('#where')).toContainText(name);
+  await expect(page.locator('#where')).toHaveAttribute('data-lang', name);
 }
 const reveal = page => page.click('#revealBtn');
 const pos = async page => Number(await page.locator('#posBig').innerText());
@@ -153,7 +153,7 @@ test('a reload restores the session: same card, score, direction', async ({ page
   const before = await page.evaluate(() => ({ pos: posBig.textContent, score: score.textContent, where: where.textContent, prompt: prompt.textContent }));
   await page.waitForTimeout(500);                         // the session is saved about 300 ms after each change
   await page.reload();
-  await expect(page.locator('#where')).toContainText('Italian');
+  await expect(page.locator('#where')).toHaveAttribute('data-lang', 'Italian');
   const after = await page.evaluate(() => ({ pos: posBig.textContent, score: score.textContent, where: where.textContent, prompt: prompt.textContent }));
   expect(after).toEqual(before);
   await expect(page.locator('#answer')).toBeVisible();
