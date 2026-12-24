@@ -95,6 +95,21 @@ test('example sentences sit as a centred block, right-aligned in Arabic and left
   expect(it.offCentre).toBeLessThan(40);
 });
 
+for (const [w, h] of [[390, 844], [360, 580]]) test(`the type line sits at the same height on every card at ${w}x${h}`, async ({ page }) => {
+  await page.setViewportSize({ width: w, height: h });
+  await fresh(page);
+  const tops = [];
+  for (const lang of ['Arabic', 'Italian']) {
+    if (lang === 'Italian') await switchTo(page, lang);
+    for (let i = 0; i < 4; i++) {
+      await reveal(page);
+      tops.push(await page.evaluate(() => document.querySelector('#card .typeline').offsetTop));
+      await page.locator('#okBtn').click();
+    }
+  }
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2);    // the two languages' headers differ by a pixel
+});
+
 test('each language keeps its own missed list', async ({ page }) => {
   await fresh(page);
   await reveal(page); await page.click('#missBtn');
@@ -746,13 +761,10 @@ for (const lang of ['ar', 'it']) test(`every ${lang} word and example fits on a 
       });
       for (const shown of [0, 1]) {
         rows.forEach((r, i) => r.classList.toggle('show', i === shown));
-        card.classList.remove('tight', 'tighter'); examples.classList.remove('one');
-        const wide = el => el.scrollWidth > el.clientWidth + 1;
-        const over = () => body.scrollHeight > body.clientHeight + 1 || wide(p) || wide(body);
-        if (over()) examples.classList.add('one');          // the same steps as fitCard()
-        if (over()) card.classList.add('tight');
-        if (over()) card.classList.add('tighter');
-        if (over()) out.push(w.term + ' ' + (body.scrollHeight - body.clientHeight));
+        window.dispatchEvent(new Event('resize'));           // runs fitCard()
+        const art = document.querySelector('#card .art'), wide = el => el.scrollWidth > el.clientWidth + 1;
+        if (body.scrollHeight > body.clientHeight + 1 || art.scrollHeight > art.clientHeight + 1 || wide(p) || wide($('meaning')) || wide(body))
+          out.push(w.term + ' ' + (body.scrollHeight - body.clientHeight));
       }
     }
     return out;

@@ -34,46 +34,53 @@
 .card-body{flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:safe center;gap:10px}
 .prompt{min-height:0}
 
-/* Answer showing: the sentences take only the height they need, and the word and meaning sit in the middle of all the rest */
-.card.open .card-body{justify-content:flex-start;gap:6px}
-.card.open .prompt{padding:0 40px;min-height:64px;margin-top:auto;flex:none}
+/* Answer showing: laid out like a trading card. A portrait window with the word and meaning, a type line naming the set,
+   then the sentences. The window is a fixed share of the card, so the type line sits at the same height on every card. */
+.card:not(.open) .art{display:contents}
+.card:not(.open) .meaning{display:none}
+.card.open .card-body{justify-content:flex-start;gap:0}
+.card.open .art{flex:0 0 52%;align-self:center;width:min(176px,66%);min-height:0;overflow:hidden;box-sizing:border-box;margin-top:4px;padding:8px;
+  display:flex;flex-direction:column;justify-content:safe center;gap:4px;text-align:center;
+  background:color-mix(in srgb,var(--m2,var(--soft)) 24%,var(--card));box-shadow:inset 0 0 0 3px var(--px),inset 0 0 0 7px var(--m3,var(--line))}
+.card.open .prompt{min-height:0;flex:none;display:block;overflow:hidden}
 .card.open .prompt.script-ar{font-size:clamp(52px,17vw,72px);line-height:1.3}
-.card.open .prompt.script-lat{font-size:clamp(40px,12vw,52px)}
-.card.open .prompt.en{font-size:36px}
-.card.open .answer,.card.open .answer-in{display:contents}            /* so the word, meaning and sentences share one column */
-.meaning{margin-bottom:auto;flex:none;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:10px;text-align:center}
-.card .a1.en{font-size:32px}
-.card .a1.script-ar{font-size:52px;line-height:1.35}
-.card .a1.script-lat{font-size:40px}
-.a2{font-size:17px}
-.tag{display:none}
-/* the sentences make one centred block; inside it they keep their own left or right edge */
-.examples{flex:none;display:grid;grid-template-columns:minmax(0,max-content);justify-content:center;text-align:left;margin-top:14px;padding:14px 0 6px;gap:16px;border-top:2px solid var(--line)}
+.card.open .prompt.script-lat{font-size:clamp(34px,11vw,44px)}
+.card.open .prompt.en{font-size:30px}
+.card.open .answer,.card.open .answer-in{display:contents}            /* so the type line and sentences follow the window */
+.meaning{flex:none;display:flex;flex-direction:column;align-items:center;min-width:0;overflow:hidden}
+.meaning p{margin:0;max-width:100%}
+.card .a1.en{font-size:28px}
+.card .a1.script-ar{font-size:48px;line-height:1.35}
+.card .a1.script-lat{font-size:34px}
+.a2{font-size:16px}
+.typeline{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding:4px 8px;
+  box-shadow:inset 0 0 0 2px var(--px);background:color-mix(in srgb,var(--m2,var(--soft)) 24%,var(--card))}
+.typeline span{font-family:var(--font-px);font-size:13px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.typeline .pxi{flex:none;width:18px;height:18px;color:var(--tier,var(--muted))}
+/* the sentences make one centred block in the room below; inside it they keep their own left or right edge */
+.examples{flex:1 0 auto;display:grid;grid-template-columns:minmax(0,max-content);place-content:center;text-align:left;margin-top:0;padding:8px 0 2px;gap:12px}
 .ex{gap:0}
 .ex-t,.ex-r,.ex-e{line-height:1.3}
 .examples.one .ex:not(.show){display:none}
 .examples.one{cursor:pointer}
 .examples.one::after{content:"Tap for the other example";font-size:11px;color:var(--muted);text-align:center;opacity:.8}
-.card.tight .prompt.script-ar{font-size:36px}
-.card.tight .prompt.script-lat,.card.tight .a1.en{font-size:25px}
-.card.tight .prompt{min-height:40px}
-.card.tight .a1.script-ar{font-size:34px}
-.card.tight .examples{margin-top:4px;padding-top:6px;gap:10px}
+.card.tight .examples{padding-top:4px;gap:8px}
 .card.tighter .ex-t{font-size:14px}
 .card.tighter .ex-t.script-ar{font-size:17px;line-height:1.35}
 .card.tighter .examples::after{display:none}
-.card.tighter .prompt.en,.card.tighter .a1.en{font-size:20px;line-height:1.25}
-.card.tighter .prompt{min-height:34px}
-.card.tighter .answer-in{row-gap:0}
 .card.tighter .examples.one .ex.show .ex-e::after{content:" · tap for more";opacity:.7}
 
-/* the last resort, for the longest words on a short phone */
-.card.tighter{padding:20px 24px 82px}
-.card.tighter .cardbar{bottom:22px}
-.card.tighter .examples{margin-top:2px;padding:4px 0 0}
-.card.tighter .prompt.script-ar,.card.tighter .a1.script-ar{font-size:30px;line-height:1.25}
-.card.tighter .prompt.script-lat,.card.tighter .a1.script-lat{font-size:22px}
+/* the last resort, for the longest sentences */
+.card.tighter .examples{padding:2px 0 0}
 .card.tighter .ex-r,.card.tighter .ex-e{font-size:11px;line-height:1.2}
+/* Short phones get less padding and a wider, shallower window. This goes by the screen, never by the card's own words,
+   so the type line stays put. */
+@media (max-height:700px){
+  .card.open{padding:18px 24px 80px}
+  .card.open .cardbar{bottom:20px}
+  .card.open .art{flex-basis:44%;width:min(200px,70%);padding:5px;margin-top:0;gap:0}
+  .typeline{margin-top:4px;padding:2px 8px}
+}
 
 /* Collectible frames, one metal per tier. All drawn on top of the card, so the words keep their room. */
 .frame{position:absolute;inset:0;border-radius:inherit;pointer-events:none;display:none}

@@ -9,6 +9,7 @@ import { progressOpen, renderProgressView } from './progress-view.js';
 import { DUR, EASE, reduced } from '../motion.js';
 import { renderStrip } from './strip.js';
 import { renderExamples, fitCard } from './card.js';
+import { setIconPath } from './set-icons.js';
 import { beforeUpdate, afterUpdate } from './anim.js';
 import { renderFloor } from './floor.js';
 
@@ -109,7 +110,8 @@ export function renderCard(){
     if (L.rom) setPlain(a2, 'a2 rom', w.rom); else setPlain(a2, 'a2', '');
   }
   a2.hidden = !a2.textContent;
-  $('tag').textContent = w.set;
+  $('setName').textContent = w.set;
+  $('setIcon').setAttribute('d', setIconPath(w.set));
   renderExamples(w);
   const wordKey = L.id + '|' + S.pos + '|' + keyOf(w);
   if (wordKey !== ui.spokenKey){ stopAudio(); ui.spokenKey = wordKey; }
