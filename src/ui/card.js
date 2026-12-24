@@ -22,7 +22,8 @@ export function fitCard(){
   const card = $('card'), body = $('cardBody'), examples = $('examples');
   card.classList.remove('tight', 'tighter'); examples.classList.remove('one');
   if (!card.classList.contains('open') || !body.clientHeight) return;
-  const over = () => body.scrollHeight > body.clientHeight + 1;
+  const wide = el => el.scrollWidth > el.clientWidth + 1;                       // one long word cannot wrap
+  const over = () => body.scrollHeight > body.clientHeight + 1 || wide($('prompt')) || wide(body);
   if (over() && examples.children.length > 1){
     examples.classList.add('one');
     if (!examples.querySelector('.show')) examples.firstElementChild.classList.add('show');

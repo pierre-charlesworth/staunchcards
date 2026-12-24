@@ -10,6 +10,7 @@ import './styles/controls.css';
 import './styles/motion.css';
 import './styles/toast.css';
 import './styles/floor.css';
+import './styles/pixel.css';
 
 import { $ } from './dom.js';
 import { S, L, LANGS, setLangs, hooks } from './state.js';

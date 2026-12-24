@@ -527,9 +527,9 @@ test('theme and romanisation choices apply at once and survive a reload', async 
   await toggleMenu(page);
   await page.locator('[data-theme-pick="dark"]').click();
   await expect(root).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(34, 34, 34)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(29, 26, 40)');
   await page.locator('[data-theme-pick="light"]').click();
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(241, 241, 241)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(233, 228, 212)');
   await page.locator('#romBtn').click();
   await expect(page.locator('#a2')).toBeHidden();
   await expect(page.locator('.ex-r').first()).toBeHidden();
@@ -739,7 +739,8 @@ for (const lang of ['ar', 'it']) test(`every ${lang} word and example fits on a 
       for (const shown of [0, 1]) {
         rows.forEach((r, i) => r.classList.toggle('show', i === shown));
         card.classList.remove('tight', 'tighter'); examples.classList.remove('one');
-        const over = () => body.scrollHeight > body.clientHeight + 1;
+        const wide = el => el.scrollWidth > el.clientWidth + 1;
+        const over = () => body.scrollHeight > body.clientHeight + 1 || wide(p) || wide(body);
         if (over()) examples.classList.add('one');          // the same steps as fitCard()
         if (over()) card.classList.add('tight');
         if (over()) card.classList.add('tighter');

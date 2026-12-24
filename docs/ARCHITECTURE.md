@@ -83,6 +83,10 @@ styled in `card.css`) shows the tier: bronze New, silver Learning, gold Familiar
 A press lifts the card, which follows the finger; a sideways swipe on the back marks it, right for got it. A hold
 over 0.3 s is not a tap. The card drifts while idle, less on the back; with reduced motion nothing floats, tilts or flips.
 
+## The look
+Pixel art: square corners, hard shadows, round pixel buttons and pixel icons (`pixel.css`), with Handjet for headings
+and buttons. Words and sentences keep Source Sans 3 and Noto Naskh Arabic, which read better when small.
+
 ## The pet
 One per language, on the floor at the bottom. It never turns back into an egg or an earlier form.
 

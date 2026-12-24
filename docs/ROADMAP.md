@@ -36,5 +36,6 @@ Ask the owner before building any of these.
 - Spaced review, daily goal, progress view, export and import, milestones.
 - 500 words per language with sentences and audio.
 - Fixed-height card that fits any word without scrolling.
+- Pixel style across the app.
 - Collectible card frames by mastery, with a Mastered tier; the card flips, floats, can be picked up and swiped away.
 - Pet: hatching and feeding, hunger and running away, evolution, home items, speech bubbles.
