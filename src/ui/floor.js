@@ -252,7 +252,7 @@ canvas.addEventListener('click', e => {
   clearTimeout(namedTimer); named = null;
   const tell = (text, ms) => { named = { text }; namedTimer = setTimeout(() => { named = null; label(); }, ms); };
   if (hit === 'bug'){
-    const { word, hidden } = leechToName(bugs, S.revealed || S.quiz ? null : onScreen());
+    const { word, hidden } = leechToName(bugs, S.revealed || S.quiz || S.checks[S.order[S.pos]] ? null : onScreen());
     tell(hidden ? 'The bug’s word is the one on your card' : '\u2068' + word.term + '\u2069 · ' + word.en, 3500);
   } else if (item){
     tell(item.id + ' · ' + item.group, 2500);

@@ -26,6 +26,7 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/data.js` | Loads and caches word lists, switches language |
 | `src/dom.js` | `$()` shorthand |
 | `src/srs-core.js` | Pure rules: review boxes, daily goal, milestones, backup format |
+| `src/match.js` | Pure rules for the typed check: matching answers, the four choices |
 | `src/srs.js` | Loads, grades and saves review records |
 | `src/goal.js` | Daily goal and days practised |
 | `src/awards.js` | Milestones earned |
@@ -41,6 +42,7 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/ui/render.js` | Redraws the card, progress and menu |
 | `src/ui/card.js` | Example sentences, and fitting text to the fixed card |
 | `src/ui/set-icons.js` | The pixel icon for each word set |
+| `src/ui/check.js` | The typed check on the card |
 | `src/ui/strip.js` | Neighbouring words above the card |
 | `src/ui/menu.js` | Slide-out menu |
 | `src/ui/progress-view.js` | Progress section, export and import |
@@ -65,8 +67,9 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 
 ## Words
 `public/data/languages.json` lists the languages (a new one also needs egg designs, see **The pet**). Each `public/data/<id>.json` holds one word per line:
-`{id, set, term, rom?, en, audio, ex: [{t, rom?, en}, {t, rom?, en}]}`. Arabic is right to left and has romanisation.
+`{id, set, term, rom?, en, accept, audio, ex: [{t, rom?, en}, {t, rom?, en}]}`. Arabic is right to left and has romanisation.
 Each language has 500 words in 11 sets. Line order is the order new words are introduced.
+`accept` lists other right answers to the typed check, beyond the parts of `en`.
 
 ## Saved data
 | `localStorage` key | Holds |
@@ -77,6 +80,7 @@ Each language has 500 words in 11 sets. Line order is the order new words are in
 | `vocab-days-v1`, `vocab-goal-v1` | Cards per day, chosen goal (both languages together) |
 | `vocab-awards-v1` | Milestones and their dates |
 | `vocab-session-v1` | Current deck and position, the study day (`day`) and last named set (`lastSet`); older records lack the last two |
+| `vocab-accepted-v1` | Answers accepted by hand: `{day, lang, id, typed}`, to improve the `accept` lists |
 | `vocab-tips-v1` | Set at the first card flip |
 | `vocab-language-v1`, `vocab-shuffle-v1`, `vocab-theme-v1`, `vocab-rom-v1` | Settings |
 | `vocab-missed-legacy-<lang>`, `arabic-core-missed-v1` | Old formats, read for migration |
@@ -92,6 +96,18 @@ Export and import in the menu cover all of these except the session, the tips fl
   the chosen cards are shuffled. A finished Due round with more waiting offers **Keep going**.
 - A Known word got right on 2 more due reviews is Mastered (`tierOf`); a miss clears that. Counts and milestones treat it as Known.
 - Re-marking a card replaces its grade, unless the page was reloaded in between.
+
+## Typed check
+A card whose right answer would move the word into box 3 or 5 (`needsCheck`: due, in box 2 or 4) can't be turned over or
+marked. Foreign to English asks for the meaning to be typed; English to foreign offers four words, from the same set
+where it can and never sharing a meaning (`choices`). Right moves it up, wrong is a miss and shows the answer. **Skip**
+keeps the box, makes it due tomorrow and counts towards nothing. Quizzer view has no check.
+
+Matching (`match.js`) ignores capitals, punctuation, brackets and a leading to/a/an/the. A right answer is any part of
+`en` or anything in `accept`. Answers of 5 or more letters allow one typo (swapped neighbours count as one), unless what
+was typed is an answer to another word. **Accept my answer** turns a typed miss into a right answer, once a day over
+both languages, and only until the page is reloaded. A checked card can't be marked again. The saved session keeps
+`checks` and a `skip` result; older sessions lack both.
 
 ## What opens
 A new user, and the first visit of each study day, start on Due; with nothing due, on the last named set used (else the

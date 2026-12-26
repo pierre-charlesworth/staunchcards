@@ -6,6 +6,7 @@ import './styles/top.css';
 import './styles/menu.css';
 import './styles/strip.css';
 import './styles/card.css';
+import './styles/check.css';
 import './styles/controls.css';
 import './styles/motion.css';
 import './styles/toast.css';

@@ -38,3 +38,10 @@ export function saveShuffle(on){ try { localStorage.setItem(SHUFFLE_KEY, String(
 export const TIPS_KEY = 'vocab-tips-v1';
 export function hasFlipped(){ try { return localStorage.getItem(TIPS_KEY) !== null; } catch(e){ return true; } }
 export function saveFlipped(){ try { localStorage.setItem(TIPS_KEY, 'flipped'); } catch(e){} }
+
+/* The typed answers accepted by hand, kept so the accept lists can be improved. Export progress carries them. */
+export const ACCEPTED_KEY = 'vocab-accepted-v1';
+export function loadAccepted(){
+  try { const a = JSON.parse(localStorage.getItem(ACCEPTED_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; }
+}
+export function saveAccepted(list){ try { localStorage.setItem(ACCEPTED_KEY, JSON.stringify(list)); } catch(e){} }

@@ -32,9 +32,20 @@ const pos = async page => Number(await page.locator('#posBig').innerText());
 async function markAll(page, key) {
   const n = Number((await page.locator('#posOf').innerText()).replace('/', ''));
   for (let i = 0; i < n; i++) {
+    if (await page.locator('#check').isVisible()) { await passCheck(page); continue; }   // earned, not marked
     if (await page.locator('#revealBtn').isVisible()) await reveal(page);
     await page.click(key);
   }
+}
+/* Answers the typed check on screen (foreign to English) with the word's own meaning, and moves on. */
+async function passCheck(page) {
+  const term = await page.locator('#checkWord').innerText();
+  const lang = await page.locator('#where').getAttribute('data-lang');
+  const meaning = await page.evaluate(async ([file, term]) => (await (await fetch(file)).json()).find(w => w.term === term).en,
+    [lang === 'Italian' ? 'data/it.json' : 'data/ar.json', term]);
+  await page.fill('#checkInput', meaning);
+  await page.press('#checkInput', 'Enter');
+  await page.click('#checkNext');
 }
 
 test('back is disabled on the first card, next until it is marked', async ({ page }) => {
@@ -1182,10 +1193,11 @@ test('a word missed four times puts a bug on the creature until it is learned', 
   const x = Math.round(Math.round(c.width / 2) * .3);             // where the creature starts
   await page.mouse.click(c.x + (x - 12) * scale, c.y + 29 * 2);
   await expect(page.locator('#petName')).toHaveText('The bug’s word is the one on your card');
-  await reveal(page);
+  await page.fill('#checkInput', 'wrong');                        // a box 2 word: the answer has to be typed
+  await page.press('#checkInput', 'Enter');
   await page.mouse.click(c.x + (x - 12) * scale, c.y + 29 * 2);
   await expect(page.locator('#petName')).toContainText('in');     // في · in
-  await page.click('#okBtn');                                     // up to box 3: Familiar
+  await page.click('#checkAccept');                               // counted right after all, so up to box 3: Familiar
   await expect(floor).toHaveAttribute('data-bug', '');
   expect(errors).toEqual([]);
 });
@@ -1233,4 +1245,97 @@ test('the book names the forms met in both languages and keeps the rest as silho
   await expect(page.locator('#book figure.met figcaption')).toHaveText(['Jamal', 'Jameel', 'Hilalarva ★', 'Qamoth ★', 'Badr Moth ★']);
   await expect(page.locator('#book figure.unmet figcaption').first()).toHaveText('?');
   expect(errors).toEqual([]);
+});
+
+/* The typed check: words seeded due in a box whose next step is 3 or 5. */
+async function seeded(page, { lang = 'ar', boxes = [2, 4], dir = 'fwd' } = {}) {
+  const errors = await fresh(page);
+  const file = await page.evaluate(async l => (await fetch('data/' + l + '.json')).json(), lang);
+  await page.goto('./data/languages.json');
+  await page.evaluate(([lang, ids, boxes]) => {
+    localStorage.clear(); localStorage.setItem('vocab-shuffle-v1', 'false'); localStorage.setItem('vocab-goal-v1', '5');
+    localStorage.setItem('vocab-language-v1', lang);
+    localStorage.setItem('vocab-srs-v1-' + lang, JSON.stringify(Object.fromEntries(boxes.map((b, i) =>
+      [ids[i], { b, due: '2000-01-01', n: 1, ok: 1, last: '2000-01-01', f: '2000-01-01', d: null }]))));
+  }, [lang, file.map(w => w.id), boxes]);
+  await page.goto('./');
+  await expect(page.locator('#where')).toContainText('Due today');
+  if (dir === 'rev') { await toggleMenu(page); await page.click('#dirBtn'); await toggleMenu(page); }
+  return { errors, words: file };
+}
+const record = (page, id, lang = 'ar') => page.evaluate(([k, id]) => JSON.parse(localStorage.getItem(k))[id], ['vocab-srs-v1-' + lang, id]);
+const answer = async (page, text) => { await page.fill('#checkInput', text); await page.press('#checkInput', 'Enter'); };
+
+test('typed check: it can only be earned, and a right answer levels the word up', async ({ page }) => {
+  const { errors, words } = await seeded(page);
+  await expect(page.locator('#check')).toBeVisible();
+  await expect(page.locator('#cardbar')).toBeHidden();
+  await page.locator('#checkWord').click();                       // neither a tap nor the keys turn or mark it
+  await page.locator('#posBig').click();
+  for (const k of [' ', '2', '1']) await page.keyboard.press(k);
+  await expect(page.locator('#posBig')).toHaveText('1');
+  expect((await record(page, words[0].id)).b).toBe(2);
+  await answer(page, 'In.');
+  await expect(page.locator('#checkVerdict')).toHaveText('✓ Correct');
+  expect((await record(page, words[0].id)).b).toBe(3);
+  await page.reload();                                            // the result survives, and can't be marked again
+  await expect(page.locator('#checkVerdict')).toHaveText('✓ Correct');
+  await expect(page.locator('#okBtn')).toBeHidden();
+  await page.click('#checkNext');
+  await expect(page.locator('#posBig')).toHaveText('2');
+  expect(errors).toEqual([]);
+});
+
+test('typed check: a wrong answer is a miss, and can be accepted once a day', async ({ page }) => {
+  const { errors, words } = await seeded(page);
+  await answer(page, 'inner part');
+  await expect(page.locator('#checkVerdict')).toHaveText('✗ Missed');
+  await expect(page.locator('#checkAnswer')).toHaveText(words[0].en);
+  expect((await record(page, words[0].id)).b).toBe(1);
+  await page.click('#checkAccept');
+  await expect(page.locator('#checkVerdict')).toHaveText('✓ Accepted');
+  expect((await record(page, words[0].id)).b).toBe(3);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vocab-missed-v1-ar')))).toEqual([]);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vocab-accepted-v1')))).toMatchObject([{ lang: 'ar', id: words[0].id, typed: 'inner part' }]);
+  await page.click('#checkNext');
+  await answer(page, 'nonsense');
+  await expect(page.locator('#checkVerdict')).toHaveText('✗ Missed');
+  await expect(page.locator('#checkAccept')).toBeHidden();        // used up for today
+  expect(errors).toEqual([]);
+});
+
+test('typed check: Skip keeps the box, due tomorrow', async ({ page }) => {
+  const { errors, words } = await seeded(page);
+  await page.click('#checkSkip');
+  await expect(page.locator('#posBig')).toHaveText('2');
+  const e = await record(page, words[0].id);
+  const tomorrow = new Date(Date.now() - 4 * 3600e3 + 86400e3).toLocaleDateString('en-CA');
+  expect([e.b, e.due, e.n]).toEqual([2, tomorrow, 1]);
+  await page.click('#checkSkip');
+  while (await page.locator('#summary').isHidden()) { await reveal(page); await page.click('#okBtn'); }   // the rest are new words
+  await expect(page.locator('#sumText')).toContainText('2 skipped.');
+  expect(errors).toEqual([]);
+});
+
+for (const lang of ['ar', 'it']) test(`typed check: English to ${lang} picks from four`, async ({ page }) => {
+  const { errors, words } = await seeded(page, { lang, dir: 'rev' });
+  await expect(page.locator('#checkWord')).toHaveText(words[0].en);
+  await expect(page.locator('#checkChoices button')).toHaveCount(4);
+  await expect(page.locator('#checkInput')).toBeHidden();
+  await page.locator('#checkChoices button').getByText(words[0].term, { exact: true }).click();
+  await expect(page.locator('#checkVerdict')).toHaveText('✓ Correct');
+  await expect(page.locator('#checkAnswer')).toHaveText(words[0].term);
+  expect((await record(page, words[0].id, lang)).b).toBe(3);
+  expect(errors).toEqual([]);
+});
+
+/* A phone keyboard can't be opened here; it takes roughly the bottom 400px of 844, so both must end above that. */
+for (const lang of ['ar', 'it']) test(`typed check: the ${lang} word and the box stay above the keyboard`, async ({ page }) => {
+  await seeded(page, { lang });
+  await page.click('#checkInput');
+  for (const id of ['#checkWord', '#checkInput']) {
+    const b = await page.locator(id).boundingBox();
+    expect(b.y).toBeGreaterThanOrEqual(0);
+    expect(b.y + b.height).toBeLessThanOrEqual(440);
+  }
 });

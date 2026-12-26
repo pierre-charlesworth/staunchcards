@@ -113,18 +113,19 @@ function finishUp(res){
   if (!S.done || $('summary').hidden) return;
   const n = S.order.length;
   const results = Object.values(S.results);
-  const okN = results.filter(r => r === 'ok').length, missN = results.length - okN;
+  const okN = results.filter(r => r === 'ok').length, missN = results.filter(r => r === 'miss').length;
+  const skipN = results.length - okN - missN, skipped = skipN ? ' ' + skipN + ' skipped.' : '';
   const t = ++countToken, start = performance.now(), D = 700;
   const el = $('sumText');
-  el.textContent = '0 of ' + n + ' got it, 0 missed.';
+  el.textContent = '0 of ' + n + ' got it, 0 missed.' + skipped;
   const tick = now => {
     if (t !== countToken) return;
     const p = Math.min(1, (now - start) / D), e = 1 - Math.pow(1 - p, 3);
-    el.textContent = Math.round(okN * e) + ' of ' + n + ' got it, ' + Math.round(missN * e) + ' missed.';
+    el.textContent = Math.round(okN * e) + ' of ' + n + ' got it, ' + Math.round(missN * e) + ' missed.' + skipped;
     if (p < 1) requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
-  if (missN === 0 && n > 0) confetti();
+  if (missN === 0 && skipN === 0 && n > 0) confetti();
 }
 function confetti(){
   const box = document.createElement('div'); box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');

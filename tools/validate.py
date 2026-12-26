@@ -90,6 +90,9 @@ def check_language(lang: dict) -> int:
             err(lid, f"{where}: duplicate id")
         seen_ids[w["id"]] = n
 
+        accept = w.get("accept")
+        if not isinstance(accept, list) or not all(isinstance(a, str) and a.strip() for a in accept):
+            err(lid, f"{where}: needs 'accept', a list of other right answers")
         if lang.get("rom") and not w.get("rom"):
             err(lid, f"{where}: needs 'rom' (romanisation)")
         ex = w.get("ex")

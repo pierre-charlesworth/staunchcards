@@ -1,6 +1,6 @@
 /* Spaced repetition state for the current language: loading, saving and grading. The rules are in srs-core.js. */
 import { L, srs, setSrs, missed } from './state.js';
-import { gradeEntry, cardGain, seedFromMissed, dayKey } from './srs-core.js';
+import { gradeEntry, skipEntry, cardGain, seedFromMissed, dayKey } from './srs-core.js';
 
 export const SRS_PREFIX = 'vocab-srs-v1-';
 
@@ -30,4 +30,10 @@ export function grade(id, ok, remark){
   srs[id] = gradeEntry(from, ok, today);
   saveSrs();
   return cardGain(from, srs[id], ok);
+}
+/* False once the page has been reloaded: the grade can no longer be replaced. */
+export const canRegrade = id => before.has(id);
+export function skip(id){
+  srs[id] = skipEntry(srs[id], dayKey());
+  saveSrs();
 }
