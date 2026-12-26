@@ -168,7 +168,7 @@ test('Hilalarva glows only after dark', () => {
   assert.ok(COMMON.includes(pickIdle('ar', 4, { dark: false }, () => 0)));
 });
 
-const moved = p => p.x || p.lift || p.sx !== 1 || p.sy !== 1 || p.lean || p.frame || p.glow || p.neck || p.head || p.muzzle;
+const moved = p => p.x || p.lift || p.sx !== 1 || p.sy !== 1 || p.lean || p.frame || p.glow || p.neck || p.turn || p.head || p.muzzle;
 
 test('every move changes the creature along the way, and ends where it can stand', () => {
   for (const [name, idle] of Object.entries(IDLES)){
@@ -189,4 +189,11 @@ test('with reduced motion every move has a still pose of its own that goes nowhe
     assert.ok(moved(still) || IDLES[name].mark, name);
     assert.ok(!still.x, name);
   }
+});
+
+test('the owl turns its head all the way round, pausing with its back to you', () => {
+  const turn = p => idlePose('spin', p).turn;
+  assert.deepEqual([0, .15, .5, .85, 1].map(turn), [0, 0, .5, 1, 1]);
+  for (let i = 1; i <= 100; i++) assert.ok(turn(i / 100) >= turn((i - 1) / 100));
+  assert.equal(stillPose('spin').turn, .5);
 });

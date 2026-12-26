@@ -31,7 +31,9 @@ export const LINES = {
 export const familiarCount = (srs, ids) => ids.filter(id => { const s = stageOf(srs[id]); return s === 'familiar' || s === 'known'; }).length;
 export const cracks = (n, at) => n >= .7 * at ? 2 : n >= .3 * at ? 1 : 0;
 
-/* The sprite sheet row: three egg rows, then 5 lines x 3 forms for Arabic, then the same for Italian. */
+/* The sprite sheet row: three egg rows, then 5 lines x 3 forms for Arabic, then the same for Italian.
+   After those come three rows, one per form, for the owl turning its head: its back, its face alone, and no face. */
+export const OWL_TURN_ROW = 33;
 export const spriteRow = (lang, species, form, answered = 0, at = 10) =>
   species === null ? cracks(answered, at) : 3 + (lang === 'it' ? 15 : 0) + species * 3 + form;
 
@@ -173,7 +175,7 @@ export const IDLES = {
   dash: { dur: 5.5, travel: true, puffs: [[.1, 'z', 9, -20], [.3, 'z', 9, -20], [.5, 'z', 9, -20], [.7, 'puff', -8, -2], [.85, 'puff', 8, -2]], still: { frame: 2, sy: .92 }, mark: ['z', 11, -22] },
   glow: { dur: 6, puffs: [[.25, 'moon', -13, -18], [.6, 'moon', 13, -20]], still: { glow: .8 } },
   pounce: { dur: 4.5, travel: true, puffs: [[.93, 'puff', 0, -2]], still: { frame: 2, sx: 1.1, sy: .82 } },
-  spin: { dur: 3, puffs: [], still: { head: { dx: 0, dy: 0, sx: .45 } } },
+  spin: { dur: 3.4, puffs: [], still: { turn: .5 } },
   stretch: { dur: 3.8, puffs: [], still: { neck: 7 } },
   hover: { dur: 4.5, puffs: [[.3, 'spark', -10, -6], [.55, 'spark', 10, -6], [.8, 'heart', 0, -4]], still: { lift: 8 } },
   bob: { dur: 3, puffs: [[.1, 'note', 10, -22], [.55, 'note', -10, -22]], still: { head: { dx: 0, dy: 2, sx: 1 } } },
@@ -188,7 +190,7 @@ export function pickIdle(lang, species, { dark = false } = {}, random = Math.ran
   return COMMON[Math.floor(random() * COMMON.length)];
 }
 
-const REST = { x: 0, lift: 0, sx: 1, sy: 1, lean: 0, frame: 0, glow: 0, neck: 0, head: null, muzzle: null };
+const REST = { x: 0, lift: 0, sx: 1, sy: 1, lean: 0, frame: 0, glow: 0, neck: 0, turn: 0, head: null, muzzle: null };
 const clamp01 = v => Math.max(0, Math.min(1, v));
 const span = (p, from, to) => clamp01((p - from) / (to - from));
 const wave = (p, times) => Math.sin(p * times * 2 * Math.PI);
@@ -216,7 +218,8 @@ const POSES = {
     const q = span(p, .76, .93);
     return q < 1 ? { x: Math.round(18 * q), lift: Math.round(11 * Math.sin(Math.PI * q)), sy: 1.08 } : { x: 18, sy: .9 };
   },
-  spin: p => { const c = Math.cos(2 * Math.PI * span(p, .15, .85)); return { head: { dx: 0, dy: 0, sx: (c < 0 ? -1 : 1) * Math.max(.15, Math.abs(c)) } }; },
+  // round to the back, a pause there, and on round to the front
+  spin: p => ({ turn: (span(p, .15, .42) + span(p, .58, .85)) / 2 }),
   stretch: p => ({ neck: Math.round(7 * hold(p, .3)) }),
   hover: p => ({ lift: Math.round(hold(p, .2) * (8 + 2 * wave(p, 3))), frame: Math.floor(p * 36) % 2 }),
   bob: p => { const down = p < .96 && Math.floor(p * 10) % 2; return { head: { dx: 0, dy: down ? 2 : 0, sx: 1 }, frame: p > .7 ? 2 : 0 }; },

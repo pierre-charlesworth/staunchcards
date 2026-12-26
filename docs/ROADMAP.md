@@ -7,7 +7,6 @@ Nothing in progress.
 - On a real phone: how the card lifts, tilts, flips and flies off.
 - The progress dots in the menu still use the old orange shades, not the frame metals.
 - On a real phone: the idle moves, especially how readable the slow chew is at phone size.
-- Whether to draw a back-of-head frame for Gufino's head turn; for now the face is mirrored as it spins. Ask the owner first.
 - On a real phone: the creature's moods, evolution, home items and speech bubbles. So far they are checked by tests and local screenshots.
 - A fluent speaker should spot-check the words, romanisation and sentences, which were machine-written for the most part.
   `npm run validate` also lists sentences that don't contain the word as written; inflected forms are expected there.

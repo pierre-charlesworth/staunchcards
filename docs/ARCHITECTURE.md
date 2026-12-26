@@ -128,7 +128,8 @@ The first bubble comes after 8 to 14 seconds, then every 30 to 60, each for 5. B
 
 A creature at home and stood still (full or only hungry, with no food, visit or bubble) now and then does an idle move:
 all of them nap, yawn and look around, and each line has one of its own, kept through its forms (`LINES[..].move`, the
-choreography in `IDLES` and `idlePose()`). A tap wakes it. The moves shift, squash and slice the existing sprite.
+choreography in `IDLES` and `idlePose()`). A tap wakes it. The moves shift, squash and slice the existing sprite;
+only Gufino's head turn has drawings of its own (the last three rows of `sprites.png`).
 
 | Line | Move | Line | Move |
 |---|---|---|---|

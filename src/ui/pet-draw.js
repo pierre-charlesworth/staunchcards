@@ -1,5 +1,8 @@
-/* Puts a creature's sprite together for one pose, on a small canvas of its own. Nothing is redrawn by hand: a pose that moves
-   one part copies that part of the sprite somewhere else. Where the parts are was read off public/pet/sprites.png. */
+/* Puts a creature's sprite together for one pose, on a small canvas of its own. A pose that moves one part copies that part
+   of the sprite somewhere else; only the owl's head turn has pictures of its own. Where the parts are was read off
+   public/pet/sprites.png. */
+import { OWL_TURN_ROW } from '../pet-core.js';
+
 export const PAD = 8;       // room above the 32px sprite for a stretched neck
 
 /* By language, line and form, as [x, y, w, h] in the sprite. HEADS: the pieces that move as the head, the first one
@@ -33,6 +36,20 @@ export function composeSprite(sheet, { lang, species, form, frame, row, pose }){
     ctx.translate(mid + dx, 0); ctx.scale(turn, 1);
     for (const [x, y, w, h] of head) part(x, y, w, h, x - mid, y + dy);
     ctx.restore();
+  }
+  if (lang === 'it' && species === 1 && pose?.turn > 0 && pose.turn < 1){
+    // a head going round: the face slides off one side, the back of the head shows, and it comes on again from the other
+    const angle = pose.turn * 2 * Math.PI, near = Math.cos(angle), [[x, y, w, h]] = head, mid = x + w / 2;
+    const cell = (column) => [32 * column + x, 32 * (OWL_TURN_ROW + form) + y, w, h];
+    ctx.clearRect(x, y + PAD, w, h);
+    ctx.drawImage(sheet, ...cell(near < -.5 ? 0 : 2), x, y + PAD, w, h);
+    if (near > -.5){
+      const wide = Math.max(.35, near);
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-atop';                 // the face stays on the head
+      ctx.drawImage(sheet, ...cell(1), Math.round(mid + Math.sin(angle) * w * .42 - w * wide / 2), y + PAD, Math.round(w * wide), h);
+      ctx.restore();
+    }
   }
   if (head && neck && pose?.neck){
     const up = pose.neck, [other, x, y, w] = neck.from;
