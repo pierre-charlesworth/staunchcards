@@ -695,7 +695,7 @@ function eel(st){
     cheeks(b, 14, 13, 6, 6.8, head.inner);
   } else {
     wings = wingPair(b, 6, 14, -7, (p, s) => {
-      for (const [tx, ty] of [[26, -5], [28, 3], [26, 11]]) b.rod([16 + s * 8, 13, -7, 3], [16 + s * tx, ty, -7, .6], ...PINK, p);
+      for (const [tx, ty] of [[24.5, -5], [26.5, 3], [24.5, 11]]) b.rod([16 + s * 8, 13, -7, 3], [16 + s * tx, ty, -7, .6], ...PINK, p);
       b.ball(16 + s * 15, 8, -7.5, 8, 6, 1, 'ffd0dc', 'f8a0b8', p);
     });
     b.ball(18, 26.5, -2, 16, 4.2, 9, ...deep, body.inner);
@@ -777,6 +777,24 @@ function lori(st){
 
 const MAKERS = { ar: [bee, camel, dog, llama, moth], it: [cat, owl, giraffe, eel, lori] };
 
+/* Lays each face detail on the surface under it, so it goes round with the head instead of floating ahead of it and
+   sliding past the edge. It also takes the surface's own direction, to know when it has turned out of sight. */
+function pin(m){
+  m.b.root.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster(), at = new THREE.Vector3(), from = new THREE.Vector3();
+  for (const s of m.b.stamps){
+    const part = s.anchor.parent;
+    if (!s.facing || part === m.b.root) continue;
+    const front = Math.sign(s.facing.z) || 1;
+    s.anchor.getWorldPosition(at);
+    ray.set(from.copy(at).setZ(at.z + 30 * front), new THREE.Vector3(0, 0, -front));
+    const hit = ray.intersectObjects(part.children.filter(o => o.isMesh && o.geometry !== QUAD), false)[0];
+    if (!hit || Math.abs(hit.point.z - at.z) > 7) continue;
+    s.facing = hit.face.normal.clone().applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(hit.object.matrix));
+    s.anchor.position.copy(part.worldToLocal(hit.point.clone()));
+  }
+}
+
 export function makeModel(id){
   const f = FORMS.find(x => x.id === id);
   const m = { wings: [], legs: [], feet: [], tails: [], kind: 'front', move: 'step', mid: 16, ...MAKERS[f.lang][f.species](f.form) };
@@ -786,6 +804,7 @@ export function makeModel(id){
   const holder = new THREE.Group(); holder.add(turn);
   for (const s of m.b.stamps) holder.add(s.quad);
   for (const foot of m.feet) foot.userData.y = foot.position.y;
+  pin(m);
   // a model drawn off centre is shifted so that it stands, and turns, in the middle of its picture
   turn.position.x = 0;
   return { ...m, ...f, holder, turn, headHome: m.head.position.y };
@@ -809,8 +828,8 @@ export function pose(m, clip, p){
   if (walking){
     // Those drawn side on lead with their heads, on their left: half a turn to go right. Their heads then turn back
     // far enough to keep the face in view.
-    if (m.kind === 'front') t.rotation.y = dir * .6;
-    else { t.rotation.y = dir < 0 ? -.2 : Math.PI + .2; m.head.rotation.y = dir * .5 - t.rotation.y; }
+    if (m.kind === 'front') t.rotation.y = dir * .45;
+    else { t.rotation.y = dir < 0 ? -.2 : Math.PI + .2; m.head.rotation.y = dir * .35 - t.rotation.y; }
     if (m.move === 'fly') r.position.y = Math.round(1.5 + 1.5 * wave(1));
     if (m.move === 'hop') r.position.y = Math.round(3 * Math.abs(wave(1)));
     if (m.move === 'step' && m.kind !== 'crawl') r.position.y = Math.abs(wave(1)) > .7 ? 1 : 0;

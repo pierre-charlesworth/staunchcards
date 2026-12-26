@@ -48,15 +48,22 @@ export function makeRenderer(){
   const full = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material); full.frustumCulled = false; screen.add(full);
 
   const v = new THREE.Vector3(), n = new THREE.Vector3(), head = new THREE.Vector3(), q = new THREE.Quaternion();
-  const body = new Uint8Array(CELL * CELL * 4);
-  const solid = (x, y) => x >= 0 && x < CELL && y >= 0 && y < CELL && body[4 * (y * CELL + x) + 3] > 0;
-  /* Whether every pixel of a stamp, with its bottom left corner at (x, y), has model under it and beside it. */
-  const inside = (s, x, y) => {
+  const whole = new Uint8Array(CELL * CELL * 4);
+  const id = (mask, x, y) => x >= 0 && x < CELL && y >= 0 && y < CELL ? mask[4 * (y * CELL + x) + 3] : 0;
+  const read = into => {
+    renderer.setRenderTarget(target); renderer.render(scene, camera);
+    renderer.readRenderTargetPixels(target, 0, 0, CELL, CELL, into);
+    return into;
+  };
+  /* Whether a stamp with its bottom left corner at (x, y) lies wholly on its own part: nothing in front of it,
+     and the part carrying on beside it, so that it never touches the outline. */
+  const fits = (s, own, x, y) => {
     const { data, width } = s.quad.material.uniforms.map.value.image, left = x + CELL / 2, low = y + FEET;
     for (let i = 0; i < data.length / 4; i++){
       if (!data[4 * i + 3]) continue;
       const px = left + i % width, py = low + Math.floor(i / width);
-      if (![[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => solid(px + dx, py + dy))) return false;
+      if (id(whole, px, py) !== id(own, px, py)) return false;
+      if (![[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => id(own, px + dx, py + dy))) return false;
     }
     return true;
   };
@@ -66,26 +73,36 @@ export function makeRenderer(){
     draw(model){
       scene.clear(); scene.add(model.holder);
       model.holder.updateMatrixWorld(true);
-      // the model alone first, to know its silhouette
+      // the model without its details first, then each part that carries any, on its own
+      const meshes = [];
+      model.turn.traverse(o => { if (o.isMesh) meshes.push(o); });
       for (const s of model.b.stamps) s.quad.visible = false;
-      renderer.setRenderTarget(target); renderer.render(scene, camera);
-      renderer.readRenderTargetPixels(target, 0, 0, CELL, CELL, body);
+      read(whole);
+      const parts = new Map();
+      for (const s of model.b.stamps){
+        const part = s.anchor.parent;
+        if (!s.facing || parts.has(part)) continue;
+        for (const o of meshes) o.visible = o.parent === part;
+        parts.set(part, read(new Uint8Array(CELL * CELL * 4)));
+      }
+      for (const o of meshes) o.visible = true;
       model.head.getWorldPosition(head);
       for (const s of model.b.stamps){
         s.anchor.getWorldPosition(v);
         const towards = s.facing ? n.copy(s.facing).applyQuaternion(s.anchor.getWorldQuaternion(q)).z : 1;
-        s.quad.visible = !s.hidden && towards > .2;
+        s.quad.visible = !s.hidden && towards > .4;
         // whole pixels, whatever the size: an odd width centres on a half pixel
-        let x = Math.round(v.x - s.w / 2);
+        let x = Math.round(v.x - s.w / 2), z = v.z + 1;
         const y = Math.round(v.y - s.h / 2);
-        // A detail on a surface never pokes past the outline, where it would clot into a black lump: it slides in
-        // towards the head, and is dropped if it still doesn't fit. Seen nearly head on, it stays where it is.
-        if (s.facing && s.quad.visible && towards < .9){
-          const way = Math.sign(head.x - v.x) || 1, fit = [0, 1, 2, 3, 4].find(d => inside(s, x + way * d, y));
-          if (fit === undefined) s.quad.visible = false;
-          else x += way * fit;
+        // A detail on a surface is shown whole or not at all: it may slide a little towards the head to fit.
+        if (s.facing && s.quad.visible){
+          const way = Math.sign(head.x - v.x) || 1, own = parts.get(s.anchor.parent);
+          const slide = [0, 1, 2, 3].find(d => fits(s, own, x + way * d, y));
+          if (slide !== undefined){ x += way * slide; z = 90; }
+          // mostly facing us (as when walking), it stays put, and hides behind what is in front; sunglasses hold on longer
+          else if (towards < (s.w > 6 ? .6 : .72)) s.quad.visible = false;
         }
-        s.quad.position.set(x + s.w / 2, y + s.h / 2, v.z + (s.facing ? 4 : 1));
+        s.quad.position.set(x + s.w / 2, y + s.h / 2, z);
       }
       renderer.setRenderTarget(target); renderer.render(scene, camera);
       renderer.setRenderTarget(null); renderer.render(screen, flat);
