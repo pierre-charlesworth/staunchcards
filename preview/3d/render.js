@@ -90,7 +90,9 @@ export function makeRenderer(){
       for (const s of model.b.stamps){
         s.anchor.getWorldPosition(v);
         const towards = s.facing ? n.copy(s.facing).applyQuaternion(s.anchor.getWorldQuaternion(q)).z : 1;
-        s.quad.visible = !s.hidden && towards > .4;
+        let shown = true;                                        // a detail goes when its part is put away
+        for (let o = s.anchor; o; o = o.parent) shown &&= o.visible;
+        s.quad.visible = shown && !s.hidden && towards > .4;
         // whole pixels, whatever the size: an odd width centres on a half pixel
         let x = Math.round(v.x - s.w / 2), z = v.z + 1;
         let y = Math.round(v.y - s.h / 2);

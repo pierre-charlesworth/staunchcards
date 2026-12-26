@@ -387,10 +387,11 @@ function hound(st){
   run(curve, pale, tail.inner);                                              // no line where it leaves the rump
   const full = st === 2 ? 1 : .7;
   run([[37, 15.5, -1.2, 1.4 * full], [41, 15.5, -1.2, 2.8 * full], [44.5, 12, -1.2, 3 * full], [46.5, 7.5, -1.2, 2.3 * full], [46.5, 3.5, -1.2, 1]], silk, tail.inner, 202);
-  run([[17, 12, 0, 4.4], [13.4, 5, .5, 2.5], [10, -4, .8, 2.4]], coat, undefined);
-  run([[14.8, 12, 3, 2], [12.6, 5, 2.4, 1.3]], silk, undefined);
+  const neck = b.group(22, 30, 0).inner;
+  run([[17, 12, 0, 4.4], [13.4, 5, .5, 2.5], [10, -4, .8, 2.4]], coat, neck);
+  run([[14.8, 12, 3, 2], [12.6, 5, 2.4, 1.3]], silk, neck);
   // the collar, high on the long neck
-  b.rod(at([13, 3.6, .5, 3.4]), at([12.4, 1.4, .6, 3.3]), ...(st === 2 ? GOLD : RED));
+  b.rod(at([13, 3.6, .5, 3.4]), at([12.4, 1.4, .6, 3.3]), ...(st === 2 ? GOLD : RED), neck);
 
   // the head is turned three-quarters (see yaw), so the long muzzle reads: a narrow skull, the muzzle coming
   // straight forward to a black nose, a mouth line under it, and a long silky ear each side
@@ -408,7 +409,24 @@ function hound(st){
   const [ex, ey] = up([11, -2.4, 0, 0]);
   const e = eyes(b, ex, ey, 3.1 * h, 7, head.inner);
   if (st === 2){ const [x, y] = up([11, -6.8, 0, 0]); crown(b, x, y, 1, 2.6, head.inner); }
-  return { b, head, body, legs: l, tails: [tail], eyes: e, kind: 'lead', yaw: .75, mid: st === 2 ? 23 : 22.5 };
+  // asleep it is a different shape altogether: curled round, chin on the ground, the tail wrapped round to its nose
+  const curl = b.group(22, 30, 0), c = curl.inner;
+  run([[14, 23, -2, 5.5], [21, 19.5, -3, 7], [28, 21, -2, 7]], coat, c);                       // the rounded back
+  run([[15, 19.5, 1, 2.6], [21, 15.5, 1, 3], [28, 16.5, 1, 3]], pale, c);
+  ball([29, 23, 3], 6.4, 6, 4.5, coat, c, 216);                                               // the folded haunch
+  ball([28, 21, 5.5], 3.6, 3, 2.6, pale, c, 216);
+  ball([24, 28.6, 7], 3.4, 1.5, 2, silk, c, 215);                                             // a hind paw poking out
+  run([[35, 23, 1, 1.6], [34, 28, 5, 1.7], [28, 29.2, 7, 1.7]], pale, c, 218);
+  run([[34, 28.5, 5, 1.6], [29, 29, 8, 2.2], [27, 29.4, 8, 1.1]], tan, c, 217);             // the plume, along the front
+  ball([12, 22.5, 9], 5, 4.8, 4, coat, c, 210);                                             // the head, laid down
+  run([[13.5, 23.5, 11, 3], [17.5, 26, 12, 2.2], [21, 27.2, 12.5, 1.7]], silk, c, 210);
+  ball([22.6, 26.6, 14.5], 2.1, 1.8, 1.8, [INK, INK], c, 255);
+  run([[10, 19, 10, 1.8], [6.8, 22, 10.5, 2.3], [6, 26, 10.5, 2.2], [7, 29, 10.5, 1.2]], tan, c, 207);             // an ear draped beside it
+  const [sx, sy] = at([14, 22.5, 0, 0]);
+  b.stamp('shut' + st, sx, sy, 17 * f, c, null);
+  if (st === 2){ const [x, y] = at([12, 18.5, 0, 0]); crown(b, x, y, 9 * f, 2.4, c); }
+  curl.visible = false;
+  return { b, head, body, curl, legs: l, tails: [tail], eyes: e, kind: 'lead', yaw: .75, mid: st === 2 ? 23 : 22.5 };
 }
 
 function llama(st){
@@ -860,6 +878,8 @@ export function pose(m, clip, p){
   r.scale.set(1, 1, 1); r.position.y = 0; t.rotation.set(0, 0, 0);
   m.head.position.y = m.headHome; m.head.rotation.set(0, 0, 0);
   const shut = asleep || (clip === 'idle' && p > .9 && p < .95);
+  const curled = asleep && !!m.curl;
+  if (m.curl) for (const part of r.children) part.visible = (part === m.curl) === curled;
 
   if (clip === 'idle'){
     r.scale.y = 1 + .035 * wave(2);
@@ -888,7 +908,7 @@ export function pose(m, clip, p){
     leg.rotation.z = walking ? .45 * wave(1, i % 2 ? .5 : 0) * (dir < 0 ? 1 : -1) : 0;
     leg.scale.y = asleep ? 1 - Math.min(4, leg.position.y * .55) / leg.position.y : 1;
   });
-  if (m.legs.length && asleep) r.position.y = -Math.min(4, .55 * m.legs[0].position.y);   // down onto its folded legs
+  if (m.legs.length && asleep && !curled) r.position.y = -Math.min(4, .55 * m.legs[0].position.y);   // down onto its folded legs
   m.feet.forEach((foot, i) => { foot.position.y = foot.userData.y + (walking && wave(1, (i % 2) / 2) > .5 ? 1 : 0); });
   m.segs?.forEach((seg, i) => { seg.position.y = m.b.Y(30) + (walking ? Math.max(0, Math.round(2 * wave(1, -i * .28))) : 0); });
   for (const tail of m.tails) tail.rotation.z = asleep ? 0 : .18 * wave(walking ? 1 : 4);
