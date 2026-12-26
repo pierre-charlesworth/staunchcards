@@ -554,15 +554,29 @@ function moth(st){
 
 function cat(st){
   const b = builder(st), fur = ['f8a850', 'c87830'], light = ['fcb460', 'd08838'], stripe = ['f09840', 'c87830'], cream = ['fff0d8', 'd8c0a0'];
-  const body = b.group(16, 29), tail = b.group(st === 0 ? 20 : st === 1 ? 21 : 23, 27, -4), head = b.group(16, [24, 17, 9][st], 1);
-  const ears = (base, tip, dx, out, r) => { for (const s of sides){
-    b.rod([16 + s * dx, base, 1, r], [16 + s * out, tip, 1, .2], ...fur, head.inner);
-    b.rod([16 + s * dx, base - 1, 1 + r, r * .45], [16 + s * (out - .8), tip + 2.5, 1 + r * .7, .2], 'f8a0b8', 'f8a0b8', head.inner, 255);
+  const body = b.group(16, 29), head = b.group(16, [24, 17, 9][st], 1);
+  const ears = (base, tip, dx, out, r, cx = 16, on = head.inner) => { for (const s of sides){
+    b.rod([cx + s * dx, base, 1, r], [cx + s * out, tip, 1, .2], ...fur, on);
+    b.rod([cx + s * dx, base - 1, 1 + r, r * .45], [cx + s * (out - .8), tip + 2.5, 1 + r * .7, .2], 'f8a0b8', 'f8a0b8', on, 255);
   } };
-  const whiskers = (y, dx, z) => { for (const s of sides) b.stamp('whisker', 16 + s * dx, y, z, head.inner, [s * .4, 0, 1]); };
-  let feet, e = [];
+  const whiskers = (y, dx, z, cx = 16, on = head.inner) => { for (const s of sides) b.stamp('whisker', cx + s * dx, y, z, on, [s * .4, 0, 1]); };
+  /* A tail in segments, each turning on the one before it, so that it can wave and curl by itself. */
+  const waggy = (points, parent, tip) => {
+    const segs = [];
+    let on = parent;
+    for (let i = 1; i < points.length; i++){
+      const [x, y, z] = points[i - 1], g = b.group(x, y, z, on);
+      b.rod(points[i - 1], points[i], ...(i % 2 ? stripe : fur), g.inner, 222);
+      const [nx, ny, nz, r] = points[i];
+      b.ball(nx, ny, nz, r, r, r, ...(i % 2 ? stripe : fur), g.inner, 222);
+      if (tip && i === points.length - 1) b.ball(nx, ny, nz, tip, tip, tip, ...cream, g.inner, 223);
+      segs.push(g); on = g.inner;
+    }
+    return segs;
+  };
+  let feet, e = [], chains;
   if (st === 0){
-    chain(b, [[20, 27, -3, 1.4], [23.5, 25, -4, 1.2], [23, 22, -4, 1]], ...stripe, tail.inner);
+    chains = [waggy([[20, 27, -3, 1], [23.5, 25, -4, .9], [23, 22, -4, .8]], body.inner)];
     b.ball(16, 26.5, -1, 5, 3.6, 4, ...fur, body.inner);
     feet = paws(b, [[13, 3], [19, 3]], 29.2, 2, 1.4, 2.2, ...cream);
     ears(17.5, 12.5, 4.5, 6.5, 2.6);
@@ -571,8 +585,7 @@ function cat(st){
     e = eyes(b, 16, 20, 3.2, 7.5, head.inner);
     cheeks(b, 16, 23.5, 5, 6, head.inner);
   } else if (st === 1){
-    chain(b, [[21, 27, -4, 1.9], [27, 26, -5, 1.9], [28.5, 19, -5, 1.8], [25, 14, -5, 1.7]], ...stripe, tail.inner);
-    b.ball(25, 13.5, -5, 2.3, 2.3, 2.3, ...cream, tail.inner);
+    chains = [waggy([[21, 27, -4, 1.3], [25.5, 27, -5, 1.2], [28.5, 23, -5, 1.2], [28.5, 18, -5, 1.1], [26.5, 14.5, -5, 1.1], [27.5, 11.5, -5, 1.1]], b.root, 1.5)];
     b.ball(16, 23, -1.5, 6.8, 7, 5.5, ...fur, body.inner);
     b.ball(16, 22.5, 2.5, 3.8, 5, 2.8, ...cream, body.inner, 255);
     for (const s of sides) b.rod([16 + s * 3, 29, 3.5, 1.7], [16 + s * 3, 22, 2.5, 1.9], ...fur, body.inner);
@@ -587,8 +600,7 @@ function cat(st){
     e = eyes(b, 16, 10.5, 3.8, 8.3, head.inner);
     cheeks(b, 16, 14, 6, 6.5, head.inner);
   } else {
-    chain(b, [[22, 27, -6, 3.2], [33, 26, -7, 3.8], [37, 16, -7, 4], [34, 6, -7, 3.6], [29, 3, -7, 3]], ...stripe, tail.inner);
-    b.ball(28, 3, -7, 3.6, 3.6, 3.6, ...cream, tail.inner);
+    chains = [waggy([[23, 27, -6, 1.9], [29, 27.5, -7, 1.8], [33, 24, -7, 1.7], [34.5, 18, -7, 1.7], [33, 12, -7, 1.6], [32, 7, -7, 1.6], [34.5, 3, -7, 1.5]], b.root, 2.4)];
     cloak(b, 16, 9, 30, 9, 16, -8, 'a878d8', '8058b0', body.inner);
     b.ball(16, 20.5, -2, 9, 9.5, 7, ...fur, body.inner);
     for (const s of sides){
@@ -608,7 +620,62 @@ function cat(st){
     b.stamp('shades', 16, 2.5, 10, head.inner);
     crown(b, 16, -3.5, 1.5, 3.8, head.inner);
   }
-  return { b, head, body, feet, tails: [tail], eyes: e, move: 'hop' };
+  return { b, head, body, feet, eyes: e, move: 'hop', chains, stage: st, walk: walker() };
+
+  /* Walking, it is on all fours: side on and heading left, its face turned to us, its tail up. */
+  function walker(){
+    const g = b.group(16, 30), on = g.inner, face = b.group([12, 11, 10][st], [21, 15, 10][st], 4, on), h = face.inner;
+    const leg = (x, hip, z, r) => {
+      const l = b.group(x, hip, z, on), id = z < 0 ? 214 : HIDE;
+      b.rod([x, hip - 1, z, r * 1.35], [x, hip + (29 - hip) * .45, z, r], fur[0], fur[0], l.inner);
+      b.rod([x, hip + (29 - hip) * .45, z, r], [x, 29, z, r], ...fur, l.inner, id);
+      b.ball(x - .6, 29, z, r * 1.35, r * .8, r * 1.2, ...cream, l.inner, z < 0 ? 215 : 201);
+      return l;
+    };
+    const legs = spots => spots.map(([x, hip, z, r]) => leg(x, hip, z, r));
+    const eye = (cx, y, gap, z) => { for (const s of eyes(b, cx, y, gap, z, h)) s.shut.hidden = true; };
+    let l, tail;
+    if (st === 0){
+      l = legs([[12.5, 26, 2.5, 1.2], [15, 26, -2.5, 1.2], [19, 26, 2.5, 1.2], [21.5, 26, -2.5, 1.2]]);
+      chain(b, [[13.5, 25, -.5, 3.4], [20, 25, -.5, 3.3]], ...fur, on, HIDE);
+      tail = waggy([[21.5, 24, -1, 1], [24, 22, -1, .9], [24, 18.5, -1, .9]], on);
+      ears(18, 13, 4, 6, 2.4, 12, h);
+      b.ball(12, 21, 4, 6.4, 5.4, 5, ...light, h);
+      b.stamp('catnose', 12, 23.5, 10, h);
+      eye(12, 20.5, 2.9, 10);
+    } else if (st === 1){
+      l = legs([[13, 23, 3, 1.6], [16, 23, -3, 1.6], [24, 23, 3, 1.6], [27, 23, -3, 1.6]]);
+      chain(b, [[14, 22, -.5, 4.6], [20, 22.5, -.5, 4], [26, 22, -.5, 4.3]], ...fur, on, HIDE);
+      b.ball(13, 23, 0, 3, 4, 5, ...cream, on, 255);
+      tail = waggy([[28, 20, -1, 1.3], [31.5, 18, -1, 1.2], [32.5, 14, -1, 1.1], [31.5, 10, -1, 1.1], [31.5, 6.5, -1, 1.1], [34, 4.5, -1, 1.1]], on, 1.5);
+      ears(11, 4, 5, 8, 3.2, 11, h);
+      b.ball(11, 14.5, 4, 7.8, 6.4, 5.6, ...light, h);
+      for (const s of sides) b.rod([11 + s * 5.6, 16.5, 5, 2.8], [11 + s * 10.8, 18.5, 5, .2], ...light, h);
+      b.stamp('stripes', 11, 10, 11, h);
+      b.stamp('catnose', 11, 17.5, 11, h);
+      whiskers(18, 6, 10.5, 11, h);
+      eye(11, 14, 3.6, 11);
+      b.rod([13.6, 21.5, 0, 4.4], [12.4, 19.8, .5, 4.2], ...RED, on, 226);
+    } else {
+      l = legs([[14, 22, 4.5, 2.4], [18, 22, -4.5, 2.4], [28, 22, 4.5, 2.4], [32, 22, -4.5, 2.4]]);
+      chain(b, [[16, 19.5, -.5, 7], [23, 20, -.5, 6], [30, 19.5, -.5, 6.5]], ...fur, on, HIDE);
+      tail = waggy([[34, 16, -1, 1.9], [37.5, 14, -1, 1.8], [38.5, 9, -1, 1.7], [37, 4, -1, 1.6], [37, -1, -1, 1.6], [39, -4, -1, 1.5]], on, 2.4);
+      // the royal cape, over its back and down behind, hemmed in gold
+      chain(b, [[19, 15.5, 1, 5.2], [26, 15.5, 1, 5.6], [32, 17, 1, 5]], 'a878d8', '8058b0', on, 224);
+      b.rod([32, 16, 2, 4], [35.5, 24.5, 2, 3.6], 'a878d8', '8058b0', on, 224);
+      for (const z of [6, -6]) chain(b, [[18, 19.5, z, 1.1], [27, 20.5, z * 1.1, 1.1], [32, 22, z, 1.1], [35.5, 25.5, z * .8, 1.6]], ...GOLD, on, 225);
+      for (const [x, y, r] of [[13.5, 18, 4.6], [17, 16.5, 4], [15.5, 21.5, 3.8]]) b.ball(x, y, 0, r, r, 8, ...cream, on, 205);
+      b.ball(9.5, 22, 0, 2.2, 2.2, 8.6, ...GOLD, on);
+      ears(3, -5, 5.5, 9.5, 3.6, 10, h);
+      b.ball(10, 8, 4, 8.6, 7, 6, ...light, h);
+      for (const s of sides) for (const dy of [0, 3]) b.rod([10 + s * 6.6, 9 + dy, 5, 2.4], [10 + s * 13, 8 + dy * 2, 4, .2], ...light, h);
+      b.stamp('catnose', 10, 12, 12, h);
+      whiskers(12.5, 7, 11.5, 10, h);
+      b.stamp('shades', 10, 7.5, 12, h);
+      crown(b, 10, 1.5, 4, 3.6, h);
+    }
+    return { g, head: face, legs: l, tail };
+  }
 }
 
 function owl(st){
@@ -863,6 +930,7 @@ export function makeModel(id){
   const holder = new THREE.Group(); holder.add(turn);
   for (const s of m.b.stamps) holder.add(s.quad);
   for (const foot of m.feet) foot.userData.y = foot.position.y;
+  for (const leg of m.walk?.legs ?? []) leg.userData.y = leg.position.y;
   // a model drawn off centre is shifted so that it stands, and turns, in the middle of its picture
   turn.position.x = 0;
   return { ...m, ...f, holder, turn, headHome: m.head.position.y };
@@ -880,12 +948,15 @@ export function pose(m, clip, p){
   const shut = asleep || (clip === 'idle' && p > .9 && p < .95);
   const curled = asleep && !!m.curl;
   if (m.curl) for (const part of r.children) part.visible = (part === m.curl) === curled;
+  // some change shape to walk: a cat gets up off its haunches
+  const afoot = walking && !!m.walk;
+  if (m.walk) for (const part of r.children) part.visible = (part === m.walk.g) === afoot;
 
   if (clip === 'idle'){
     r.scale.y = 1 + .035 * wave(2);
     m.head.rotation.y = (m.kind === 'lead' || m.kind === 'crawl' ? .25 : .2) * wave(1);
   }
-  if (walking){
+  if (walking && !m.walk){
     // Those drawn side on lead with their heads, on their left: half a turn to go right. Their heads then turn back
     // far enough to keep the face in view.
     if (m.kind === 'front') t.rotation.y = dir * .45;
@@ -894,6 +965,27 @@ export function pose(m, clip, p){
     if (m.move === 'hop') r.position.y = Math.round(3 * Math.abs(wave(1)));
     if (m.move === 'step' && m.kind !== 'crawl') r.position.y = Math.abs(wave(1)) > .7 ? 1 : 0;
     if (m.move === 'wiggle') t.rotation.z = .12 * wave(1);
+  }
+  if (afoot){
+    const w = m.walk;
+    t.rotation.y = dir < 0 ? -.2 : Math.PI + .2;
+    w.head.rotation.y = dir * .2 - t.rotation.y;
+    r.position.y = Math.abs(wave(1)) > .7 ? 1 : 0;
+    w.legs.forEach((leg, i) => {
+      const beat = [0, .5, .5, 0][i];                                       // corner to corner
+      leg.rotation.z = .42 * wave(1, beat) * (dir < 0 ? 1 : -1);
+      leg.position.y = leg.userData.y + (Math.cos((p + beat) * Math.PI * 2) > .5 ? 1.5 : 0);
+    });
+  }
+  // a tail in segments: a slow wave runs out to the tip, which flicks now and then
+  for (const segs of [...(m.chains ?? []), ...(m.walk ? [m.walk.tail] : [])]){
+    const own = m.stage > 0;
+    segs.forEach((seg, i) => {
+      const tip = i >= segs.length - 2;
+      seg.rotation.z = !own ? (i || asleep ? 0 : .18 * wave(walking ? 1 : 4))
+        : asleep ? (tip && p > .5 && p < .75 ? .2 : 0)
+        : (walking ? .09 : .1) * wave(1, -i * .14) + (tip && clip === 'idle' && p > .55 && p < .8 ? .35 * Math.sin((p - .55) * 4 * Math.PI * 2) : 0);
+    });
   }
   if (asleep){
     r.scale.y = .9 + .03 * wave(1);
