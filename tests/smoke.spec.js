@@ -635,13 +635,13 @@ test('a neglected creature falls asleep, keeps its items and wakes after two goa
     await page.evaluate(ago => {
       const key = n => { const d = new Date(Date.now() - 4 * 3600e3); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
       const days = Object.fromEntries(ago.map(n => [key(n), { g: 10, ok: 10, goal: true }]));
-      localStorage.setItem('vocab-pet-v1-ar', JSON.stringify({ s: 0, day: '', fed: [], born: key(30), days }));
+      localStorage.setItem('vocab-pet-v1-ar', JSON.stringify({ s: 0, day: '', fed: [], born: key(30), days, seen: Date.now() }));
     }, metDaysAgo);
     await page.goto('./');
     await expect(page.locator('#posBig')).toHaveText('1');
   };
   const floor = page.locator('#floor');
-  for (const [ago, mood] of [[[20, 1], 'asleep'], [[20, 10, 0], 'full'], [[25, 14, 1], 'hungry'], [[24, 14, 4], 'sad'], [[30, 20, 8], 'bag'], [[], 'asleep']]){
+  for (const [ago, mood] of [[[20, 1], 'asleep'], [[20, 10, 0], 'full'], [[25, 14, 2], 'hungry'], [[24, 14, 4], 'sad'], [[30, 20, 8], 'bag'], [[], 'asleep']]){
     await set(ago);
     await expect(floor, String(ago)).toHaveAttribute('data-mood', mood);
   }
@@ -985,7 +985,7 @@ for (const motion of ['no-preference', 'reduce']) test(`each line does its own m
   page.on('pageerror', e => errors.push(String(e)));
   await page.emulateMedia({ reducedMotion: motion });
   for (const lang of ['ar', 'it']) for (let species = 0; species < 5; species++) {
-    await idler(page, { species, lang, hour: 22 });
+    await idler(page, { species, lang, hour: 20 });
     expect(await nextIdle(page)).toBe(MOVES[lang][species]);
     await page.clock.runFor(7000);
     await expect(page.locator('#floor')).toHaveAttribute('data-idle', '');
@@ -1338,4 +1338,143 @@ for (const lang of ['ar', 'it']) test(`typed check: the ${lang} word and the box
     expect(b.y).toBeGreaterThanOrEqual(0);
     expect(b.y + b.height).toBeLessThanOrEqual(440);
   }
+});
+
+/* A livelier creature. The clock is set, and a creature of a known temperament put on the floor. */
+async function lively(page, { hour = 12, motion = 'no-preference', pet = {}, sound, language = 'ar' } = {}) {
+  await page.emulateMedia({ reducedMotion: motion });
+  await page.clock.install({ time: new Date(2026, 2, 10, hour, 0) });
+  await page.goto('./data/languages.json');
+  await page.evaluate(([pet, sound, language]) => {
+    localStorage.clear(); localStorage.setItem('vocab-shuffle-v1', 'false'); localStorage.setItem('vocab-language-v1', language);
+    if (sound) localStorage.setItem('vocab-sound-v1', 'true');
+    const ago = n => Date.now() - n * 3600e3;
+    const record = { s: 0, born: '2026-03-10', greeted: '2026-03-10', temper: 'busy', ...pet };
+    if (record.hoursAway) record.seen = ago(record.hoursAway);
+    localStorage.setItem('vocab-pet-v1-' + language, JSON.stringify(record));
+  }, [pet, sound, language]);
+  await page.goto('./');
+  await expect(page.locator('#posBig')).toHaveText('1');
+  return page.locator('#floor');
+}
+/* Where the creature starts, in page pixels. */
+async function petAt(page) {
+  const c = await page.locator('#petCanvas').boundingBox(), w = Math.round(c.width / 2);
+  return { x: c.x + Math.round(w * .3) * c.width / w, y: c.y + 36 * 2 };
+}
+const shot = page => page.locator('#petCanvas').screenshot();
+
+test('curled and shaded at night, groggy in the morning, and a tap stirs it for a while', async ({ page }) => {
+  const floor = await lively(page, { hour: 23 });
+  await expect(floor).toHaveAttribute('data-curled', 'yes');
+  await expect(floor).toHaveAttribute('data-mood', 'full');                  // not the 14-day sleep
+  await expect(page.locator('#petName')).toHaveText('Hubblet is curled up for the night');
+  const at = await petAt(page);
+  await page.mouse.click(at.x, at.y);
+  await expect(floor).toHaveAttribute('data-curled', '');
+  await page.clock.runFor(8000);
+  await expect(floor).toHaveAttribute('data-curled', 'yes');
+  await page.clock.setSystemTime(new Date(2026, 2, 11, 6, 0));
+  await page.clock.runFor(1000);
+  await expect(floor).toHaveAttribute('data-time', 'groggy');
+  await expect(floor).toHaveAttribute('data-curled', '');
+});
+
+test('an older creature is given a temperament, which stays', async ({ page }) => {
+  const floor = await lively(page, { pet: { temper: undefined } });
+  const given = await floor.getAttribute('data-temper');
+  expect(['early', 'owl', 'sleepy', 'busy']).toContain(given);
+  await page.reload();
+  await expect(floor).toHaveAttribute('data-temper', given);
+});
+
+for (const motion of ['no-preference', 'reduce']) test(`five quick taps turn its back, and stroking brings hearts, with motion ${motion}`, async ({ page }) => {
+  const floor = await lively(page, { motion });
+  const at = await petAt(page);
+  await page.mouse.click(at.x, at.y);
+  await expect(floor).toHaveAttribute('data-act', 'tap');
+  for (let i = 0; i < 4; i++) await page.mouse.click(at.x, at.y);
+  await expect(floor).toHaveAttribute('data-act', 'back');
+  await expect(page.locator('#petName')).toHaveText('Hubblet has turned its back');
+  await page.clock.runFor(6000);
+  await expect(floor).toHaveAttribute('data-act', '');
+  await page.mouse.move(at.x - 16, at.y);
+  await page.mouse.down();
+  for (let i = 0; i < 6; i++) await page.mouse.move(at.x + (i % 2 ? -16 : 16), at.y);
+  await page.mouse.up();
+  await expect(floor).toHaveAttribute('data-act', 'hearts');
+});
+
+test('a tilted head after 15 s on a card, a scratch on a miss, and one of them in any 20 s', async ({ page }) => {
+  const floor = await lively(page, { motion: 'reduce' });                  // the floating card never holds still for a click
+  await page.clock.runFor(13000);
+  await expect(floor).toHaveAttribute('data-act', '');
+  for (let i = 0; i < 20 && await floor.getAttribute('data-act') !== 'tilt'; i++) await page.clock.runFor(250);
+  await expect(floor).toHaveAttribute('data-act', 'tilt');
+  await page.clock.runFor(4000);
+  await reveal(page); await page.click('#missBtn');                        // within 20 s of the tilt: nothing
+  await expect(floor).toHaveAttribute('data-act', '');
+  await page.clock.runFor(10000);                                          // a fresh card, so no tilt falls due
+  await reveal(page); await page.click('#okBtn');
+  await page.clock.runFor(8000);
+  await reveal(page); await page.click('#missBtn');
+  await expect(floor).toHaveAttribute('data-act', 'scratch');
+});
+
+test('back after some hours it has been up to something, and after 30 fed days may bring a find', async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => .1; });
+  const days = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [new Date(Date.UTC(2026, 1, 9 + i)).toISOString().slice(0, 10), { g: 10, ok: 10, goal: true }]));
+  const floor = await lively(page, { pet: { born: '2026-02-09', days, hoursAway: 7 } });
+  await expect(floor).toHaveAttribute('data-away', 'leaf');
+  await expect(page.locator('#petName')).toHaveText('While you were away, Hubblet was chasing a leaf and brought you back a smooth pebble.');
+  await expect(floor).toHaveAttribute('data-find', 'pebble');
+  await page.clock.runFor(10000);
+  await expect(floor).toHaveAttribute('data-away', '');
+  await page.reload();
+  await expect(floor).toHaveAttribute('data-find', 'pebble');              // there for the rest of the day
+  await expect(floor).toHaveAttribute('data-away', '');
+});
+
+test('welcomed back after missed days, with no tear and no packed bag', async ({ page }) => {
+  const floor = await lively(page, { pet: { born: '2026-03-01', days: { '2026-03-01': { g: 10, ok: 10, goal: true } } } });
+  await expect(page.locator('#petName')).toHaveText('Welcome back! Hubblet is glad to see you.');
+  await expect(floor).toHaveAttribute('data-mood', 'hungry');
+});
+
+test('chirps are off until switched on in the menu', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.notes = 0;
+    const param = { setValueAtTime() {}, exponentialRampToValueAtTime() {} };
+    window.AudioContext = class {
+      state = 'running'; currentTime = 0; destination = {};
+      resume() { return Promise.resolve(); }
+      createGain() { return { gain: param, connect: x => x }; }
+      createOscillator() { window.notes++; return { frequency: param, connect: x => x, start() {}, stop() {} }; }
+    };
+  });
+  await lively(page);
+  const at = await petAt(page);
+  await page.mouse.click(at.x, at.y);
+  expect(await page.evaluate(() => window.notes)).toBe(0);
+  await toggleMenu(page);
+  await expect(page.locator('#soundBtn')).toHaveAttribute('aria-pressed', 'false');
+  await page.click('#soundBtn');
+  await expect(page.locator('#soundBtn')).toHaveAttribute('aria-pressed', 'true');
+  await toggleMenu(page);
+  const before = await page.evaluate(() => window.notes);
+  await page.clock.runFor(2000);
+  await page.mouse.click(at.x, at.y);
+  expect(await page.evaluate(() => window.notes)).toBeGreaterThan(before);
+});
+
+test('with reduced motion the new poses are pictures that hold still', async ({ page }) => {
+  const floor = await lively(page, { motion: 'reduce' });
+  const rest = await shot(page);
+  const at = await petAt(page);
+  for (let i = 0; i < 5; i++) await page.mouse.click(at.x, at.y);
+  await expect(floor).toHaveAttribute('data-act', 'back');
+  const turned = await shot(page);
+  expect(turned.equals(rest)).toBe(false);
+  await page.clock.runFor(1500);
+  expect((await shot(page)).equals(turned)).toBe(true);
 });

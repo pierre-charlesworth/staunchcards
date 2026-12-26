@@ -1,4 +1,5 @@
-import { applyPrefs, chooseTheme, toggleRom } from './prefs.js';
+import { applyPrefs, chooseTheme, toggleRom, toggleSound } from './prefs.js';
+import { unlock, chirp } from './chirp.js';
 import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/base.css';
@@ -34,6 +35,7 @@ $('awardClose').addEventListener('click', () => { $('award').hidden = true; });
 applyPrefs();
 $('tipClose').addEventListener('click', () => { $('tip').hidden = true; });
 $('romBtn').addEventListener('click', toggleRom);
+$('soundBtn').addEventListener('click', () => { toggleSound(); unlock(); chirp('hearts', L.id, null); });    // silent when off
 for (const b of document.querySelectorAll('[data-theme-pick]')) b.addEventListener('click', () => chooseTheme(b.dataset.themePick));
 $('menuBtn').addEventListener('click', () => setMenu(!isMenuOpen()));
 $('card').addEventListener('click', () => dispatch({ type: 'reveal' }));

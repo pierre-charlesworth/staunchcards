@@ -9,8 +9,10 @@
    nick: this creature's nickname, if it has one. naming: true from hatching until the nickname prompt is answered,
    greeted: the study day of its last hello. cheerDay, cheered: the day and the word ids it has jumped for,
    retired: the creatures gone to the sanctuary, each { s, f, born, on: the day it retired, nick, rare },
+   temper, seen, find, back: see pet-life.js,
    answers: cards graded since this egg arrived, ate: food this creature has had. Both only matter once one has retired } */
 import { stageOf } from './srs-core.js';
+import { TEMPERS, FINDS } from './pet-life.js';
 
 /* Words answered, right or wrong, before the egg hatches: low enough to happen in the first session. */
 export const hatchAt = goal => goal === 5 ? 5 : 10;
@@ -99,6 +101,10 @@ export function toRecord(raw){
     ...(r.egg === 0 || r.egg === 1 ? { egg: r.egg } : {}),
     ...named(r),
     ...colour(r),
+    ...(Object.hasOwn(TEMPERS, r.temper) ? { temper: r.temper } : {}),
+    ...(Number.isFinite(r.seen) && r.seen > 0 ? { seen: r.seen } : {}),
+    ...(r.find && Object.hasOwn(FINDS, r.find.id) && day(r.find.on) ? { find: { id: r.find.id, on: r.find.on } } : {}),
+    ...(day(r.back) ? { back: r.back } : {}),
     ...(r.naming === true ? { naming: true } : {}),
     ...(day(r.greeted) ? { greeted: r.greeted } : {}),
     ...(day(r.cheerDay) && Array.isArray(r.cheered) ? { cheerDay: r.cheerDay, cheered: r.cheered.filter(x => typeof x === 'string') } : {}),
@@ -132,7 +138,7 @@ export const canRetire = (rec, today) => fedDays(rec, today) >= RETIRE_AFTER;
 /* The creature goes to the sanctuary and a new egg takes the floor. The goal days, the items and today's food stay. */
 export function retire(rec, today){
   if (!canRetire(rec, today)) return rec;
-  const { nick, naming, rare, egg, ...rest } = rec;
+  const { nick, naming, rare, egg, temper, find, ...rest } = rec;
   return { ...rest, s: null, f: 0, born: '', answers: 0, ate: 0,
     retired: [...rec.retired, { s: rec.s, f: rec.f, born: rec.born, on: today, ...(nick ? { nick } : {}), ...(rare ? { rare } : {}) }] };
 }
@@ -183,26 +189,29 @@ export function evolve(rec, familiar, known){
   return f === rec.f ? rec : { ...rec, f };
 }
 
-/* Days unfed before each mood. Meeting the daily goal is a feed. */
-export const HUNGRY = 1, SAD = 3, BAG = 7, ASLEEP = 14, WAKE_DAYS = 2;
+/* Days unfed before each mood. Meeting the daily goal is a feed. A lazy day, LAZY_CARDS cards or more without
+   meeting it, isn't counted: it gets no hungrier. */
+export const HUNGRY = 2, SAD = 3, BAG = 7, ASLEEP = 14, WAKE_DAYS = 2, LAZY_CARDS = 2;
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 
 /* Worked out afresh from the goal days since hatching, so nothing about falling asleep needs saving.
    mood: full, hungry, sad, bag or asleep. woken: goal days met since it dozed off. */
 export function care(born, days, today){
   let last = born, asleep = false, woken = 0;
+  const lazy = Object.keys(days).filter(k => !days[k]?.goal && days[k]?.g >= LAZY_CARDS);
+  const unfed = to => daysBetween(last, to) - lazy.filter(k => k > last && k <= to).length;
   for (const d of Object.keys(days).filter(k => days[k]?.goal && k >= born && k <= today).sort()){
-    if (!asleep && daysBetween(last, d) >= ASLEEP){ asleep = true; woken = 0; }
+    if (!asleep && unfed(d) >= ASLEEP){ asleep = true; woken = 0; }
     if (asleep && ++woken >= WAKE_DAYS) asleep = false;
     last = d;
   }
-  const gap = daysBetween(last, today);
+  const gap = unfed(today);
   if (!asleep && gap >= ASLEEP){ asleep = true; woken = 0; }
   const mood = asleep ? 'asleep' : gap >= BAG ? 'bag' : gap >= SAD ? 'sad' : gap >= HUNGRY ? 'hungry' : 'full';
   return { mood, woken: asleep ? woken : 0 };
 }
 
-/* Reactions. Neither happens while asleep, and nothing happens on a miss. */
+/* The hello and the cheer. Neither happens while asleep. */
 export const GREETINGS = { ar: { text: 'مرحبًا', help: 'hello' }, it: { text: 'Ciao!', help: 'hi' } };
 const asleep = (rec, today) => rec.s === null || care(rec.born || today, rec.days, today).mood === 'asleep';
 /* The first visit of a study day, per language. The day is used up even with nobody to say it (an egg, or asleep),

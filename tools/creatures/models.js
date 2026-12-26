@@ -26,6 +26,10 @@ const STAMPS = {
   shut0: [['...', '...', 'kkk', '...'], { k: INK }],
   shut1: [['..', 'kk', '..'], { k: INK }],
   shut2: [['...', 'kkk', '...'], { k: INK }],
+  // heavy lids
+  half0: [['...', 'kkk', 'wkk', 'kkk'], { w: 'ffffff', k: INK }],
+  half1: [['..', 'kk', 'kk'], { k: INK }],
+  half2: [['...', 'kkk', 'wkk'], { w: 'ffffff', k: INK }],
   cheek: [['pp'], { p: 'f08080' }],
   smile: [['k...k', '.kkk.'], { k: INK }],
   dot: [['k'], { k: INK }],
@@ -148,7 +152,8 @@ function eyes(b, cx, y, gap, z, parent){
   return [-1, 1].map(side => {
     const facing = [side * .3, 0, 1], adult = b.stage === 2;
     return { open: b.stamp(adult ? (side < 0 ? 'eye2L' : 'eye2R') : 'eye' + b.stage, cx + side * gap, y, z, parent, facing),
-      shut: b.stamp('shut' + b.stage, cx + side * gap, y, z, parent, facing) };
+      shut: b.stamp('shut' + b.stage, cx + side * gap, y, z, parent, facing),
+      half: Object.assign(b.stamp('half' + b.stage, cx + side * gap, y, z, parent, facing), { hidden: true }) };
   });
 }
 function cheeks(b, cx, y, gap, z, parent){
@@ -930,6 +935,7 @@ export function makeModel(id, rare = false){
   swaps = rare ? swapsFor(f.lang, f.species) : {};
   const m = { wings: [], legs: [], feet: [], tails: [], kind: 'front', move: 'step', mid: 16, ...MAKERS[f.lang][f.species](f.form) };
   pin(m);                                             // before anything is moved: it measures the model as drawn
+  m.paw = scratcher(m);
   const turn = new THREE.Group();                     // spins about the middle of the body, not the nose
   const mid = m.b.X(m.mid);
   turn.position.x = mid; m.b.root.position.x = -mid; turn.add(m.b.root);
@@ -939,7 +945,42 @@ export function makeModel(id, rare = false){
   for (const leg of m.walk?.legs ?? []) leg.userData.y = leg.position.y;
   // a model drawn off centre is shifted so that it stands, and turns, in the middle of its picture
   turn.position.x = 0;
-  return { ...m, ...f, holder, turn, headHome: m.head.position.y };
+  return { ...m, ...f, holder, turn, rootX: m.b.root.position.x, headHome: m.head.position.y };
+}
+
+/* A small paw (or wingtip, or fin) that comes up to scratch the side of the head, in the head's own colours. Only the
+   scratch clip shows it. */
+function scratcher(m){
+  m.b.root.updateMatrixWorld(true);
+  const head = new THREE.Box3();
+  let skin = null, most = 0;
+  const measure = part => part.traverse(o => {
+    if (!o.isMesh || o.geometry === QUAD) return;
+    for (let p = o; p; p = p.parent) if (!p.visible) return;
+    head.expandByObject(o);
+    const size = o.scale.x * o.scale.y * o.scale.z;
+    if (o.geometry === SPHERE && size > most){ most = size; skin = o.material; }
+  });
+  measure(m.head);
+  const r = m.stage === 0 ? 2 : m.stage === 1 ? 2.4 : 2.8;
+  const side = m.kind === 'front' ? 1 : -1;            // those drawn side on lead with the left of the head
+  const mid = head.getCenter(new THREE.Vector3()), size = head.getSize(new THREE.Vector3());
+  const tip = new THREE.Vector3(mid.x + side * size.x * .4, mid.y, head.max.z - 1);
+  const root = new THREE.Vector3(tip.x + side * r * 1.6, Math.max(tip.y - r * 3.2, 2), tip.z - 2);
+  const paw = new THREE.Group(), way = tip.clone().sub(root);
+  const material = id => {
+    const c = skin ? skin.clone() : toneMaterial('fff0d0', 'd8c098', id);
+    if (skin) c.uniforms = THREE.UniformsUtils.clone(skin.uniforms);
+    c.uniforms.id.value = id / 255;
+    return c;
+  };
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(r * .65, r * .75, way.length(), 10), material(251));
+  arm.position.copy(root).addScaledVector(way, .5);
+  arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), way.clone().normalize());
+  const hand = new THREE.Mesh(SPHERE, material(252)); hand.position.copy(tip); hand.scale.set(r, r, r);
+  paw.add(arm, hand); paw.visible = false; m.b.root.add(paw);
+  paw.userData.side = side;
+  return paw;
 }
 
 /* ---- animation ------------------------------------------------------------------------------------------------- */
@@ -949,14 +990,16 @@ export function pose(m, clip, p){
   const wave = (n = 1, off = 0) => Math.sin((p * n + off) * Math.PI * 2);
   const walking = clip === 'walkR' || clip === 'walkL', asleep = clip === 'sleep', dir = clip === 'walkL' ? -1 : 1;
   const r = m.b.root, t = m.turn, k = m.b.k;
-  r.scale.set(1, 1, 1); r.position.y = 0; t.rotation.set(0, 0, 0);
+  r.scale.set(1, 1, 1); r.position.x = m.rootX; r.position.y = 0; t.rotation.set(0, 0, 0);
   m.head.position.y = m.headHome; m.head.rotation.set(0, 0, 0);
   const shut = asleep || (clip === 'idle' && p > .9 && p < .95);
-  const curled = asleep && !!m.curl;
+  const night = clip === 'curl', tilt = clip === 'tilt', scratch = clip === 'scratch', groggy = clip === 'groggy', back = clip === 'back';
+  const curled = (asleep || night) && !!m.curl;
   if (m.curl) for (const part of r.children) part.visible = (part === m.curl) === curled;
   // some change shape to walk: a cat gets up off its haunches
   const afoot = walking && !!m.walk;
   if (m.walk) for (const part of r.children) part.visible = (part === m.walk.g) === afoot;
+  m.paw.visible = scratch;
 
   if (clip === 'idle'){
     r.scale.y = 1 + .035 * wave(2);
@@ -999,22 +1042,57 @@ export function pose(m, clip, p){
     m.head.rotation.z = m.kind === 'lead' ? .22 : .12;
   }
   if (clip === 'turn') t.rotation.y = p * Math.PI * 2;
+  const lead = m.kind === 'lead';
+  // nodding off where it stands: the head sinks slowly and catches itself
+  if (groggy){
+    const nod = p < .7 ? p / .7 : p < .8 ? 1 - (p - .7) * 10 : 0;
+    r.scale.y = .96 + .02 * wave(1);
+    m.head.position.y -= k * Math.round((lead ? 3 : 2) * nod);
+    m.head.rotation.z = (lead ? .16 : .1) * nod;
+  }
+  // curled for the night: lower than sleep, head tucked down and round to one side
+  if (night){
+    r.scale.set(1.04, .8 + .02 * wave(1), 1.04);
+    m.head.position.y -= k * (lead ? 7 : 3.5);
+    m.head.rotation.set(.2, lead ? .5 : .45, lead ? .45 : .24);
+  }
+  // head on one side, and stays there a moment
+  if (tilt){
+    const q = Math.min(1, p / .25, (1 - p) / .2);
+    m.head.rotation.z = -(lead ? .3 : .34) * q;
+    m.head.position.y += k * Math.round(q);
+  }
+  if (scratch){
+    m.head.rotation.z = (lead ? -.14 : .17) * m.paw.userData.side;
+    m.head.rotation.y = 0;
+    m.paw.position.set(0, Math.round(1.5 * wave(4)), 0);
+    r.position.x += Math.round(.6 * wave(4, .25));
+  }
+  // its back to us
+  if (back){
+    t.rotation.y = lead ? -Math.PI / 2 + .15 : Math.PI + .12;
+    m.head.rotation.set(0, m.yaw ? -Math.PI / 2 : lead ? 0 : -.1, 0);      // a turned head (yaw) is drawn facing us
+    r.scale.y = 1 + .025 * wave(1);
+  }
   // a head held three-quarters on: it looks to its left, or the way it is walking
-  if (m.yaw) m.head.rotation.y = walking ? dir * m.yaw - t.rotation.y : -m.yaw + (clip === 'idle' ? .2 * wave(1) : 0);
+  if (m.yaw && !back && !night) m.head.rotation.y = walking ? dir * m.yaw - t.rotation.y : -m.yaw + (clip === 'idle' ? .2 * wave(1) : 0);
 
   m.legs.forEach((leg, i) => {
     leg.rotation.z = walking ? .45 * wave(1, i % 2 ? .5 : 0) * (dir < 0 ? 1 : -1) : 0;
-    leg.scale.y = asleep ? 1 - Math.min(4, leg.position.y * .55) / leg.position.y : 1;
+    leg.scale.y = asleep || night ? 1 - Math.min(4, leg.position.y * .55) / leg.position.y : 1;
   });
-  if (m.legs.length && asleep && !curled) r.position.y = -Math.min(4, .55 * m.legs[0].position.y);   // down onto its folded legs
+  if (m.legs.length && (asleep || night) && !curled) r.position.y = -Math.min(4, .55 * m.legs[0].position.y);   // down onto its folded legs
   m.feet.forEach((foot, i) => { foot.position.y = foot.userData.y + (walking && wave(1, (i % 2) / 2) > .5 ? 1 : 0); });
   m.segs?.forEach((seg, i) => { seg.position.y = m.b.Y(30) + (walking ? Math.max(0, Math.round(2 * wave(1, -i * .28))) : 0); });
-  for (const tail of m.tails) tail.rotation.z = asleep ? 0 : .18 * wave(walking ? 1 : 4);
+  for (const tail of m.tails) tail.rotation.z = asleep || night ? 0 : .18 * wave(walking ? 1 : back ? 2 : 4);
   // a bee hovers, its wings up one frame and down and forward the next
   const stroke = Math.floor(p * clipsFor(m)[clip].frames + 1e-6) % 2;
-  if (m.buzz && !asleep && !walking) r.position.y = Math.round(2 + wave(2));
+  if (m.buzz && !asleep && !night && !walking) r.position.y = Math.round(2 + wave(2));
   for (const w of m.wings){
-    if (m.buzz){
+    if (night){
+      w.g.rotation.y = w.side * (m.buzz ? .9 : w.fold ? 1.15 : 0);
+      w.g.rotation.z = w.side * (m.buzz ? -.45 : w.fold ? -.45 : -.25);
+    } else if (m.buzz){
       w.g.rotation.z = w.side * (asleep ? -.35 : stroke ? .5 : -.3);
       w.g.rotation.y = w.side * (asleep ? .8 : stroke ? .1 : -.35);
     } else if (w.fold){
@@ -1024,5 +1102,6 @@ export function pose(m, clip, p){
       w.g.rotation.z = w.side * (walking ? .25 + .35 * wave(2) : asleep ? -.15 : clip === 'idle' ? .1 * wave(2) : 0);
     }
   }
-  for (const e of m.eyes){ e.open.hidden = shut; e.shut.hidden = !shut; }
+  const closed = shut || night || (groggy && p > .55 && p < .75), heavy = !closed && groggy;
+  for (const e of m.eyes){ e.open.hidden = closed || heavy; e.shut.hidden = !closed; e.half.hidden = !heavy; }
 }

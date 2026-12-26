@@ -9,13 +9,26 @@ export const CLIPS = {
   walkR: { dur: .8, frames: 8 }, walkL: { dur: .8, frames: 8 },
   sleep: { dur: 3, frames: 8 },
   turn: { dur: 2.4, frames: 16 },
+  // the clips after turn belong to the floor's creature: waking, curled up for the night, its study reactions, sulking
+  groggy: { dur: 5, frames: 16 },
+  curl: { dur: 4, frames: 8 },
+  tilt: { dur: 2.4, frames: 8 },
+  scratch: { dur: 2.4, frames: 12 },
+  back: { dur: 3, frames: 8 },
 };
+/* The frame each of those holds with reduced motion, as a share of its loop: the one that says most. */
+export const STILL_AT = { groggy: .5, curl: 0, tilt: .5, scratch: .5, back: 0 };
 /* The bees' wings change every frame, so they need many more of them to buzz. */
 const BUZZ = {
   idle: { dur: 2, frames: 32 },
   walkR: { dur: .8, frames: 12 }, walkL: { dur: .8, frames: 12 },
   sleep: CLIPS.sleep,
   turn: { dur: 2.4, frames: 32 },
+  groggy: { dur: 5, frames: 16 },
+  curl: CLIPS.curl,
+  tilt: { dur: 2.4, frames: 16 },
+  scratch: { dur: 2.4, frames: 12 },
+  back: { dur: 2, frames: 16 },
 };
 export const clipsFor = ({ lang, species }) => lang === 'ar' && species === 0 ? BUZZ : CLIPS;
 export const artId = (lang, species, form, rare) => lang + '-' + species + '-' + form + (rare ? '-rare' : '');
@@ -24,15 +37,17 @@ const loop = (clip, t) => ((Math.floor(t / clip.dur * clip.frames) % clip.frames
 const at = (clip, p) => loop(clip, p * clip.dur);
 const shut = clip => Math.round(.92 * clip.frames);        // the idle frame caught mid-blink
 
-/* Which frame to show, and how to push it about. t: seconds. walking, right: on the move, and which way.
+/* Which frame to show, and how to push it about. t: seconds. act: one of the clips of STILL_AT, instead of standing
+   or walking. walking, right: on the move, and which way.
    idle: { move, p, dir, travel } while an idle move is under way, with pose from idlePose() or stillPose().
    still: reduced motion. eyes: 'shut' or 'asleep' when something else closes them.
    Returns { clip, col, sx, sy, lean, x, lift }: x is forwards, in pixels. */
-export function frameFor(creature, { t = 0, walking = false, right = false, idle = null, pose = null, still = false, eyes = '' } = {}){
+export function frameFor(creature, { t = 0, walking = false, right = false, idle = null, pose = null, still = false, eyes = '', act = '' } = {}){
   const clips = clipsFor(creature);
   const show = (clip, col, how = {}) => ({ clip, col, sx: 1, sy: 1, lean: 0, x: 0, lift: 0, ...how });
   const walk = way => { const clip = way ? 'walkR' : 'walkL'; return { clip, col: still ? 0 : loop(clips[clip], t) }; };
 
+  if (act) return show(act, still ? Math.floor(STILL_AT[act] * clips[act].frames) : loop(clips[act], t));
   if (!pose){
     if (eyes === 'asleep') return show('sleep', still ? 0 : loop(clips.sleep, t));
     if (eyes === 'shut') return show('idle', shut(clips.idle));

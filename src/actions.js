@@ -27,7 +27,7 @@ function score(i, ok){
   // counts once per card, and only when its answer was showing (a check always is)
   if (prev === undefined && (S.revealed || S.quiz || S.checks[i])){ goalMet = countCard(ok); countPetCard(ok); }
   if (goalMet) S.goalMet = true;
-  return { food, jump, goalMet };
+  return { food, jump, goalMet, miss: !ok };
 }
 function moveOn(){
   const p = S.pos + 1;
@@ -36,7 +36,7 @@ function moveOn(){
 }
 
 export function dispatch(action){
-  let changed = ALL, anim = null, goalMet = false, food = false, jump = false, firstFlip = false;
+  let changed = ALL, anim = null, goalMet = false, food = false, jump = false, miss = false, firstFlip = false;
   switch (action.type){
     case 'open-day':   // first visit of a study day: Due, or the last set used when nothing is due
       S.lang = L.id; S.day = dayKey(); S.shuffle = loadShuffle();
@@ -75,7 +75,7 @@ export function dispatch(action){
     }
     case 'mark': {
       if (S.done || !S.order.length || isCheck(S.order[S.pos])) return null;
-      ({ food, jump, goalMet } = score(S.order[S.pos], action.ok));
+      ({ food, jump, goalMet, miss } = score(S.order[S.pos], action.ok));
       moveOn();
       changed = ['card', 'strip', 'progress', 'menu'];   // menu: the Due count changes with every grade
       anim = action.ok ? 'mark-ok' : 'mark-miss'; break;
@@ -85,7 +85,7 @@ export function dispatch(action){
       if (S.done || !S.order.length || S.checks[i] || !checkDue(i) || typed === '') return null;
       const ok = typed === undefined ? action.pick === WORDS[i].id : isCorrect(typed, WORDS[i], vocab());
       S.checks[i] = { r: ok ? 'ok' : 'miss', typed, wasMissed: missed.has(keyOf(WORDS[i])) };
-      ({ food, jump, goalMet } = score(i, ok));
+      ({ food, jump, goalMet, miss } = score(i, ok));
       break;
     }
     case 'skip': {
@@ -127,7 +127,7 @@ export function dispatch(action){
     default: return null;
   }
   if (SETS.includes(S.set)) S.lastSet = S.set;
-  const result = { type: action.type, lang: action.lang, anim, changed, goalMet, food, jump, firstFlip };
+  const result = { type: action.type, lang: action.lang, anim, changed, goalMet, food, jump, miss, firstFlip };
   hooks.update(result);
   scheduleSave();
   return result;

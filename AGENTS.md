@@ -10,6 +10,7 @@ hosted on GitHub Pages at https://pierre-charlesworth.github.io/staunchcards/. N
 
 ## Rules
 - **This repo is public.** No personal or private information in any file or commit message.
+- **The pet must need no chores, shop or currency.**
 - **Don't change the look** of the logo, card, strip or round buttons without the owner's approval. Test at 390 x 844 first.
 - **Never regenerate, rename or delete an MP3** in `public/audio/`. A word's `id` and audio name are `sha1(term)[:12]`,
   so editing a `term` orphans its audio and the learner's progress.

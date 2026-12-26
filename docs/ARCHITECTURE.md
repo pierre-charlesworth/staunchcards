@@ -37,6 +37,8 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/input.js` | Grab, swipe and keyboard shortcuts |
 | `src/motion.js` | Timings, easing, reduced-motion check |
 | `src/pet-core.js` | Pure rules: hatching, feeding, moods, evolution, items, speech |
+| `src/pet-life.js` | Pure rules: time of day, temperament, touch, study reactions, coming back, chirp notes |
+| `src/chirp.js` | Plays the creature's chirps with WebAudio |
 | `src/pet.js` | Loads and saves the creature |
 | `src/pet-sheets.js` | Pure: the sprite sheets' clips, and which frame to show |
 | `src/ui/render.js` | Redraws the card, progress and menu |
@@ -76,13 +78,13 @@ Each language has 500 words in 11 sets. Line order is the order new words are in
 |---|---|
 | `vocab-srs-v1-<lang>` | Review record per word id; `r` counts due reviews got right since Known |
 | `vocab-missed-v1-<lang>` | Missed word ids |
-| `vocab-pet-v1-<lang>` | Creature: species, form, birth day, its own goal days, food given today, items, nickname, last hello, today's cheered words, `rare`, `egg` |
+| `vocab-pet-v1-<lang>` | Creature: species, form, birth day, its own goal days, food given today, items, nickname, last hello, today's cheered words, `rare`, `egg`, `temper`, `seen` (ms of the last visit), `find` (`{ id, on }`), `back` (day of the last welcome) |
 | `vocab-days-v1`, `vocab-goal-v1` | Cards per day, chosen goal (both languages together) |
 | `vocab-awards-v1` | Milestones and their dates |
 | `vocab-session-v1` | Current deck and position, the study day (`day`) and last named set (`lastSet`); older records lack the last two |
 | `vocab-accepted-v1` | Answers accepted by hand: `{day, lang, id, typed}`, to improve the `accept` lists |
 | `vocab-tips-v1` | Set at the first card flip |
-| `vocab-language-v1`, `vocab-shuffle-v1`, `vocab-theme-v1`, `vocab-rom-v1` | Settings |
+| `vocab-language-v1`, `vocab-shuffle-v1`, `vocab-theme-v1`, `vocab-rom-v1`, `vocab-sound-v1` | Settings (creature sounds are off unless this is `true`) |
 | `vocab-missed-legacy-<lang>`, `arabic-core-missed-v1` | Old formats, read for migration |
 
 Export and import in the menu cover all of these except the session, the tips flag and the old formats (`BACKUP_KEY` in `srs-core.js`).
@@ -139,13 +141,15 @@ A finished Due round offers **Keep going** when more is waiting and **Pick a set
 
 ## The pet
 One per language, on the floor at the bottom. A creature never turns back into an egg or an earlier form.
+The pet needs no chores, shop or currency.
 
 | Part | Rule |
 |---|---|
 | Hatching | Once 10 words have been answered, right or wrong (5 at a daily goal of 5), into one of 5 lines (names in `LINES`) |
 | Food | A word moving up a box drops one piece, once per word per day |
 | Fed | That language's cards alone meet the daily goal, or nothing is left due |
-| Neglect | Hungry after 1 day unfed, sad after 3, bag after 7, asleep after 14: it lies still with small z's, says nothing and doesn't evolve. Two goal days wake it. Its items stay |
+| Neglect | Hungry after 2 days unfed, sad after 3, bag after 7, asleep after 14: it lies still with small z's, says nothing and doesn't evolve. Two goal days wake it. Its items stay |
+| Lazy day | 2 cards or more in the language, short of the goal: that day isn't counted as unfed, so it gets no hungrier |
 | Evolving | Middle at 100 Familiar, final at 200 Known. Not while asleep |
 | Items | 15 Familiar words in a set earns its item for good. The creature visits and plays with it |
 | Speech | Words already met, mostly shaky ones, never the card on screen. Meaning shows only while shaky |
@@ -168,16 +172,49 @@ nicknames are not asked.
 Speech: the baby says a word, the middle form adds "!" or "?", the final form says an example of 30 characters or fewer.
 The first bubble comes after 8 to 14 seconds, then every 30 to 60, each for 5. Bubbles take no taps and change nothing.
 
-Reactions: on the first visit of a study day in each language the creature hops and says hello (`GREETINGS`: مرحبًا,
+Hello and cheer: on the first visit of a study day in each language the creature hops and says hello (`GREETINGS`: مرحبًا,
 Ciao!, both words from the lists, so it waits if that word is the card showing). It does a short jump when a word with
-any earlier miss (`n > ok`) is got right, once per word a day. Neither happens while asleep, and nothing happens on a
-miss. With reduced motion there is no hop, and the jump is a still spark for a moment.
+any earlier miss (`n > ok`) is got right, once per word a day. Neither happens while asleep or curled up. With reduced
+motion there is no hop, and the jump is a still spark for a moment.
+
+### Liveliness
+The rules are in `pet-life.js`, the drawing in `ui/floor.js`. None of it applies to an egg or (except the welcome) to a
+creature in its 14-day sleep.
+
+**Time of day and temperament.** Each creature has one of four temperaments, given at hatching (an older one gets one the
+next time it is seen) and named when the creature is tapped. A new egg starts without one.
+
+| Temperament | Groggy | Curled up | Otherwise |
+|---|---|---|---|
+| busybody | 05:00-10:00 | 22:00-05:00 | idle moves come twice as often |
+| early bird | 05:00-07:00 | 22:00-05:00 | |
+| night owl | 05:00-10:00 | 00:00-05:00 | |
+| sleepyhead | 05:00-11:00 | 22:00-05:00 | idle moves come less often |
+
+Groggy: it nods, with heavy lids, walks slowly, and its idle moves are only nap, yawn and look. Curled up: it lies
+tucked in and shaded, with no z's (those mean the 14-day sleep), no bubbles, moods or study reactions. A tap has it up for
+6 seconds, still shaded; food has it up until eaten; a hatch or a change of form for 20 seconds.
+
+**Touch.** A tap: a hop and happy eyes. Stroking it (a finger or held mouse moved sideways over it): hearts, at most one
+every 0.7 s. Five taps less than 0.6 s apart: it turns its back for 5 seconds.
+
+**Study reactions.** A tilted head after 15 s on one card (not counted while the menu is open or the app is hidden), a
+puzzled scratch on a miss, and the cheer. At most one of the three in any 20 s. Nothing reacts to speed or queue size.
+
+**Coming back.** `seen` is noted on every look and when the app is put away. After 6 hours or more the caption says what
+it was up to (`DOINGS`) for 8 seconds, with a small prop beside it. From 30 fed days it has a 1 in 3 chance of bringing a
+find (`FINDS`) then, once a day at most; the find lies on the floor until the day ends and counts for nothing. After 3 or
+more days with no card and no visit it says welcome back instead, and for that study day sad and packing-a-bag show as
+plain hungry.
+
+**Sound.** **Creature sounds** in the menu, off by default: square-wave chirps made in code (`CHIRPS`), higher or lower
+per line, for taps, strokes, reactions, a welcome and switching it on. Nothing vibrates for the creature.
 
 Leech bug: a word with 4 or more misses (`n - ok`) that is still New or Learning puts one tiny bug on the creature,
 however many words qualify. A tap on it shows the most missed word and its meaning (never the card being asked). It hops
 off when no word qualifies (with reduced motion it just goes). It changes nothing else and saves nothing.
 
-A creature at home and stood still (full or only hungry, with no food, visit or bubble) now and then does an idle move:
+A creature at home and stood still (full or only hungry, not curled up, with no food, visit or bubble) now and then does an idle move:
 all of them nap, yawn and look around, and each line has one of its own, kept through its forms (`LINES[..].move`, the
 choreography in `IDLES` and `idlePose()`). A tap wakes it. The moves shift and squash the sheet's frames, and use its
 sleep, turn and walk clips (`frameFor()` in `pet-sheets.js`).
@@ -190,13 +227,14 @@ sleep, turn and walk clips (`frameFor()` in `pet-sheets.js`).
 | Shwayama | dozes, then dashes | Amorino | hovers |
 | Hilalarva | glows, 19:00 to 06:00 | Allorino | bobs its head |
 
-**Art.** Each form has a sheet, `public/pet/forms/<lang>-<line>-<form>.png`: rows idle, walk right, walk left, sleep and
-turn, of 64px frames. `-rare.png` beside it is the same sheet in the line's rare colour. They are baked from 3D models and committed; the app has no 3D code. A sheet loads when its creature
+**Art.** Each form has a sheet, `public/pet/forms/<lang>-<line>-<form>.png`: rows idle, walk right, walk left, sleep,
+turn, groggy, curl, tilt, scratch and back, of 64px frames. `-rare.png` beside it is the same sheet in the line's rare colour. They are baked from 3D models and committed; the app has no 3D code. A sheet loads when its creature
 is first drawn, and all are precached for offline. The grown forms are tall, so they stand towards the front of the floor
 and hop less. Eggs come from `eggs.png`.
 
 With reduced motion the creature does not move or visit items: an idle move shows as one still pose for a few seconds
-(`stillPose()`). Bubbles still appear.
+(`stillPose()`), and groggy, curled, tilted, scratching and turned away each hold one frame (`STILL_AT`). Hearts and the
+question mark show still. Bubbles still appear.
 
 ## The sanctuary
 One section in the menu for both languages. A creature fed on 30 days (days its language's goal was met since it hatched)
@@ -220,6 +258,7 @@ form up to its own as met.
 A new version waits until the person taps **Reload**.
 
 ## Tests and deploy
+The browser tests run in whatever time zone makes it early afternoon (`playwright.config.js`), as the creature goes by the hour.
 - `tests/unit/`: the pure rules and the file map.
 - `tests/smoke.spec.js`: behaviour in light and dark at phone size, with screenshots compared to `tests/reference/`.
 - `.github/workflows/deploy.yml`: every push runs the word checks and all tests; `main` then builds and deploys to Pages.

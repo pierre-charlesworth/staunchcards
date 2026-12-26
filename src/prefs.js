@@ -1,11 +1,12 @@
 /* Look preferences: light/dark/auto theme, and whether romanisation shows. index.html applies both before first paint. */
-export const THEME_KEY = 'vocab-theme-v1', ROM_KEY = 'vocab-rom-v1';
+export const THEME_KEY = 'vocab-theme-v1', ROM_KEY = 'vocab-rom-v1', SOUND_KEY = 'vocab-sound-v1';
 const BG = { light: '#e9e4d4', dark: '#1d1a28' };
 const read = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, v); } catch(e){} };
 
 export const loadTheme = () => { const t = read(THEME_KEY); return t === 'light' || t === 'dark' ? t : 'auto'; };
 export const romShown = () => read(ROM_KEY) !== 'false';
+export const soundOn = () => read(SOUND_KEY) === 'true';        // off until asked for
 
 export function applyPrefs(){
   const theme = loadTheme(), root = document.documentElement;
@@ -15,6 +16,8 @@ export function applyPrefs(){
     m.content = BG[theme] || BG[m.media.includes('dark') ? 'dark' : 'light'];
   for (const b of document.querySelectorAll('[data-theme-pick]')) b.setAttribute('aria-pressed', String(b.dataset.themePick === theme));
   document.getElementById('romBtn').setAttribute('aria-pressed', String(romShown()));
+  document.getElementById('soundBtn').setAttribute('aria-pressed', String(soundOn()));
 }
 export const chooseTheme = t => { write(THEME_KEY, t); applyPrefs(); };
 export const toggleRom = () => { write(ROM_KEY, String(!romShown())); applyPrefs(); };
+export const toggleSound = () => { write(SOUND_KEY, String(!soundOn())); applyPrefs(); };

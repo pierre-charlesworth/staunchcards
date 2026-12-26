@@ -58,14 +58,30 @@ test('the pet goes into a progress backup and comes back', () => {
 
 const met = (...keys) => Object.fromEntries(keys.map(k => [k, { goal: true }]));
 
+test('hungry after 2 unfed days, not 1', () => {
+  const on = day => care('2026-01-01', met('2026-01-05'), '2026-01-' + day).mood;
+  assert.deepEqual(['05', '06', '07'].map(on), ['full', 'full', 'hungry']);
+});
+
+test('a lazy day, 2 cards or more, gets it no hungrier; 1 card does', () => {
+  const days = { '2026-01-05': { g: 10, goal: true }, '2026-01-07': { g: 2, goal: false }, '2026-01-08': { g: 2, goal: false } };
+  assert.equal(care('2026-01-01', days, '2026-01-08').mood, 'full');         // only the 6th counts
+  assert.equal(care('2026-01-01', days, '2026-01-09').mood, 'hungry');
+  assert.equal(care('2026-01-01', { ...days, '2026-01-07': { g: 1 }, '2026-01-08': { g: 1 } }, '2026-01-08').mood, 'sad');
+  // 14 unfed days put it to sleep, unless enough of them were lazy
+  const lazy = Object.fromEntries(Array.from({ length: 13 }, (_, i) => ['2026-01-' + String(i + 2).padStart(2, '0'), { g: 2 }]));
+  assert.equal(care('2026-01-01', lazy, '2026-01-15').mood, 'full');
+  assert.equal(care('2026-01-01', {}, '2026-01-15').mood, 'asleep');
+});
+
 test('unfed, it gets hungry, then sad, packs a bag, then falls asleep', () => {
   const on = day => care('2026-01-01', {}, '2026-01-' + day).mood;
-  assert.deepEqual(['01', '02', '04', '08', '14', '15'].map(on), ['full', 'hungry', 'sad', 'bag', 'bag', 'asleep']);
+  assert.deepEqual(['01', '03', '04', '08', '14', '15'].map(on), ['full', 'hungry', 'sad', 'bag', 'bag', 'asleep']);
 });
 
 test('meeting the goal fills it up again', () => {
   assert.equal(care('2026-01-01', met('2026-01-10'), '2026-01-10').mood, 'full');
-  assert.equal(care('2026-01-01', met('2026-01-10', '2026-01-20'), '2026-01-21').mood, 'hungry');
+  assert.equal(care('2026-01-01', met('2026-01-10', '2026-01-20'), '2026-01-22').mood, 'hungry');
 });
 
 test('a sleeper wakes after two goal days, which need not be in a row', () => {
