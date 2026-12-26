@@ -1,8 +1,8 @@
 /* Draws one posed model into a tiny transparent picture: flat two-tone colours, no smoothing, 1px ink outlines. */
 import * as THREE from 'three';
 
-export const CELL = 64;          // pixels each way: the largest forms, plus room to turn, hop and flap
-export const FEET = 6;           // rows kept below the feet
+import { CELL, FEET } from '../../src/pet-sheets.js';
+export { CELL, FEET };
 
 const post = {
   uniforms: { scene: { value: null }, depth: { value: null } },

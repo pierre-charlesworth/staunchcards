@@ -3,7 +3,7 @@
    Positions are written in sprite coordinates (x right, y DOWN, 0-32) so they can be checked against the Python. */
 import * as THREE from 'three';
 import { LINES } from '../../src/pet-core.js';
-import { clipsFor } from './clips.js';
+import { clipsFor } from '../../src/pet-sheets.js';
 
 THREE.ColorManagement.enabled = false;           // hex colours reach the screen untouched, so the palette stays exact
 

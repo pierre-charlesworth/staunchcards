@@ -7,6 +7,9 @@ Nothing in progress.
 - On a real phone: how the card lifts, tilts, flips and flies off.
 - The progress dots in the menu still use the old orange shades, not the frame metals.
 - On a real phone: the idle moves, especially how readable the slow chew is at phone size.
+- On a real phone: the new creature sprites walking, sleeping and evolving. The grown ones are tall and hop less.
+- The owl's head turn and the other line moves are now plain squashes and turns of the new sprites; see if any want
+  drawings of their own again.
 - On a real phone: the creature's moods, evolution, home items and speech bubbles. So far they are checked by tests and local screenshots.
 - A fluent speaker should spot-check the words, romanisation and sentences, which were machine-written for the most part.
   `npm run validate` also lists sentences that don't contain the word as written; inflected forms are expected there.
@@ -45,4 +48,5 @@ Ask the owner before building any of these.
 - Idle moves: all creatures nap, yawn and look around, and each line has its own.
 - A finished Due round with nothing waiting offers the sets instead of an empty restart.
 - Touch targets of at least 44 px (the word map's dots excepted).
+- New art for all 30 forms: 3D models baked to sprite sheets, with walking, sleeping and turning.
 - Pet: hatching and feeding, hunger and running away, evolution, home items, speech bubbles.
