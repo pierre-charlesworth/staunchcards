@@ -1189,3 +1189,20 @@ test('a word missed four times puts a bug on the creature until it is learned', 
   await expect(floor).toHaveAttribute('data-bug', '');
   expect(errors).toEqual([]);
 });
+
+test('a rare hatch is saved and drawn in its own colours', async ({ page }) => {
+  const errors = await fresh(page);
+  const shot = () => page.locator('#petCanvas').screenshot();
+  await keeper(page, { ar: 1 }, { ar: { greeted: '2999-01-01' } });
+  const plain = await shot();
+  await keeper(page, { ar: 1 }, { ar: { greeted: '2999-01-01', rare: true } });
+  expect((await shot()).equals(plain)).toBe(false);
+  await page.goto('./data/languages.json');
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('vocab-shuffle-v1', 'false'); });
+  await page.addInitScript(() => { Math.random = () => .01; });
+  await page.goto('./');
+  await grade(page, 10);
+  await expect(page.locator('#floor')).toHaveAttribute('data-form', 'creature');
+  expect((await petRecord(page, 'ar')).rare).toBe(true);
+  expect(errors).toEqual([]);
+});

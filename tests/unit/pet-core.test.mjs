@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { leeches, leechToName, bugSpot, floorTap, greet, cheer, GREETINGS, cleanNick, fullName, rename, LINES, RETIRE_AFTER, fedDays, canRetire, retire, isLater, eggAnswers, LATER_MIDDLE_AT, LATER_FINAL_AT, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
+import { RARE_CHANCE, leeches, leechToName, bugSpot, floorTap, greet, cheer, GREETINGS, cleanNick, fullName, rename, LINES, RETIRE_AFTER, fedDays, canRetire, retire, isLater, eggAnswers, LATER_MIDDLE_AT, LATER_FINAL_AT, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
 import { makeBackup, parseBackup } from '../../src/srs-core.js';
 
 test('five lines of three forms in each language, on their own sprite rows', () => {
@@ -339,4 +339,18 @@ test('the bug and the creature each keep a 44px target, side by side', () => {
   }
   assert.equal(floorTap(40, 30, { x: 40, y: 44 }, W, false), 'pet');
   assert.equal(floorTap(28, 30, { x: 40, y: 44 }, W, false), null);
+});
+
+test('1 hatch in 20 is rare, saved with the creature and kept in the sanctuary', () => {
+  assert.equal(RARE_CHANCE, 1 / 20);
+  const rolls = (...r) => () => r.shift();
+  const rare = hatch(toRecord(null), 10, 10, rolls(.5, .049)), plain = hatch(toRecord(null), 10, 10, rolls(.5, .05));
+  assert.deepEqual([rare.rare, plain.rare], [true, undefined]);
+  assert.equal(evolve(rare, 100, 0).rare, true);
+  assert.equal(toRecord({ s: 1, rare: 'yes' }).rare, undefined);          // and one already hatched stays normal
+  const after = retire(grown(30, { rare: true }), '2026-03-01');
+  assert.deepEqual([after.rare, after.retired[0].rare], [undefined, true]);
+  assert.deepEqual(toRecord(JSON.parse(JSON.stringify(after))), after);
+  const file = parseBackup(JSON.stringify(makeBackup([['vocab-pet-v1-it', JSON.stringify(rare)]], '2026-03-01')));
+  assert.equal(toRecord(JSON.parse(file['vocab-pet-v1-it'])).rare, true);
 });

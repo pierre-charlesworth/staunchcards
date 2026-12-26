@@ -44,7 +44,7 @@ export function petState(){
   const hi = greet(rec, today);
   rec = hi.rec;
   if (rec !== old) save(rec);
-  return { hello: hi.hello, species: rec.s, nick: rec.nick ?? '', naming: !!rec.naming, later: isLater(rec), ate: rec.ate, answered, hatchAt: hatchAt(goal), familiar, justHatched, mood, woken, form: rec.f, evolvedFrom: rec.f > form ? form : null, known,
+  return { hello: hi.hello, species: rec.s, rare: !!rec.rare, nick: rec.nick ?? '', naming: !!rec.naming, later: isLater(rec), ate: rec.ate, answered, hatchAt: hatchAt(goal), familiar, justHatched, mood, woken, form: rec.f, evolvedFrom: rec.f > form ? form : null, known,
     items: rec.items, newItems: rec.items.filter(id => !had.includes(id)), done: rec.days[today]?.g ?? 0, goal };
 }
 

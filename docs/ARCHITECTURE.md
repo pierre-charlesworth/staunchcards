@@ -47,11 +47,12 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/ui/pet-draw.js` | Draws a creature in a pose: which parts move for which creature |
 | `src/ui/rename.js` | Renaming the floor's creature from the menu |
 | `src/ui/sanctuary.js` | The sanctuary section of the menu, and retiring |
+| `src/ui/sheets.js` | Loads the two sprite sheets |
 | `src/ui/floor.js` | Draws the floor, creature, food, items and speech bubble |
 | `src/styles/` | CSS, one file per area; colours are in `tokens.css` |
 | `tools/validate.py` | Checks the word lists |
 | `tools/make_audio.py` | Makes one MP3 per word (needs internet; see README) |
-| `tools/make_sprites.py` | Draws `public/pet/sprites.png` (needs Pillow) |
+| `tools/make_sprites.py` | Draws `public/pet/sprites.png` and `sprites-rare.png` (needs Pillow) |
 | `tools/make_items.py` | Draws `public/pet/items.png` (needs Pillow) |
 
 ## Words
@@ -64,7 +65,7 @@ Each language has 500 words in 11 sets. Line order is the order new words are in
 |---|---|
 | `vocab-srs-v1-<lang>` | Review record per word id; `r` counts due reviews got right since Known |
 | `vocab-missed-v1-<lang>` | Missed word ids |
-| `vocab-pet-v1-<lang>` | Creature: species, form, birth day, its own goal days, food given today, items, nickname, last hello and today's cheered words |
+| `vocab-pet-v1-<lang>` | Creature: species, form, birth day, its own goal days, food given today, items, nickname, last hello, today's cheered words, `rare` |
 | `vocab-days-v1`, `vocab-goal-v1` | Cards per day, chosen goal (both languages together) |
 | `vocab-awards-v1` | Milestones and their dates |
 | `vocab-session-v1` | Current deck and position, the study day (`day`) and last named set (`lastSet`); older records lack the last two |
@@ -125,6 +126,10 @@ One per language, on the floor at the bottom. A creature never turns back into a
 | Items | 15 Familiar words in a set earns its item for good. The creature visits and plays with it |
 | Speech | Words already met, mostly shaky ones, never the card on screen. Meaning shows only while shaky |
 
+Rare colour: each hatch has a 1 in 20 chance (`RARE_CHANCE`). It is saved with the creature (`rare`), lasts through every
+form and into the sanctuary, and has one alternate palette per line, same shapes (`sprites-rare.png`). A rare hatch gets
+a ring of sparks; with reduced motion the sparks hold still for a moment. Creatures hatched before this stay normal.
+
 Nickname: after the hatch animation the floor asks for one, with Save and Skip, where its caption sits; study carries on
 around it, and it is still asked after a reload until answered (`naming`). Up to 12 characters, trimmed, plain text.
 **Rename** in the menu changes it (empty removes it). It shows as "Nickname · Species", stays with that creature through
@@ -168,7 +173,7 @@ The first egg and creature of a language go by the word totals in the table abov
 by those, so they go by their own: the egg hatches after 10 answers given since it arrived (5 at goal 5), and the creature
 changes form after 100 and then 300 pieces of food dropped since it hatched.
 
-The language's pet record (`vocab-pet-v1-<lang>`) holds it: `retired` (each `{ s, f, born, on, nick }`), `answers` and `ate`.
+The language's pet record (`vocab-pet-v1-<lang>`) holds it: `retired` (each `{ s, f, born, on, nick, rare }`), `answers` and `ate`.
 A record saved before this has none of them and reads as nobody retired. Export and import carry the record as it is.
 
 ## Offline and updates

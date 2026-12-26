@@ -5,6 +5,7 @@ import { L, S, WORDS, srs, missed } from '../state.js';
 import { LINES, WAKE_DAYS, MIDDLE_AT, FINAL_AT, LATER_MIDDLE_AT, LATER_FINAL_AT, ITEMS, spriteRow, chatter, itemSpot, itemAt,
   IDLES, STILL_FOR, GREETINGS, leeches, leechToName, bugSpot, floorTap, fullName, pickIdle, idlePose, stillPose, isDark } from '../pet-core.js';
 import { drawCreature } from './pet-draw.js';
+import { sheetFor, onSheets } from './sheets.js';
 import { petState } from '../pet.js';
 import { reduced } from '../motion.js';
 import { dispatch } from '../actions.js';
@@ -38,14 +39,13 @@ form.addEventListener('submit', e => { e.preventDefault(); nameInput.blur(); ans
 $('nameSkip').addEventListener('click', () => answer(null));
 const ASLEEP_POSE = { ...stillPose('nap'), sx: 1.18, sy: .68 };
 const box = $('floor'), canvas = $('petCanvas'), caption = $('petName'), ctx = canvas.getContext('2d');
-const sheet = new Image();
-sheet.onload = () => draw(0);
-sheet.src = import.meta.env.BASE_URL + 'pet/sprites.png';
+onSheets(() => draw(0));
 const things = new Image();
 things.onload = () => draw(0);
 things.src = import.meta.env.BASE_URL + 'pet/items.png';
 
 let state = null, lang = '', W = 180, food = [], bits = [], showWords = false, hatching = 0, evolving = 0, from = 0, aura = 0;
+let glint = 0;                          // the timer of the still sparks a rare hatch shows with reduced motion
 let bugs = [], hop = null;              // the words the bug stands for; the bug while it hops off
 let hello = false, cheering = 0;          // a greeting waiting to be said; the mark shown in place of a jump
 let visit = null, queue = [], drops = {}, named = null, namedTimer = 0;   // visit: { id, left, started }
@@ -153,7 +153,7 @@ function idling(dt){
   return true;
 }
 
-function reset(){ food = []; bits = []; pet.eat = 0; pet.meal = null; pet.hop = 0; hatching = 0; evolving = 0; aura = 1; visit = null; queue = []; drops = {}; named = null; showWords = false; setIdle(null); idleWait = between(FIRST_IDLE); hello = false; cheering = 0; bugs = []; hop = null; pet.x = pet.tx = Math.round(W * .3); pet.y = pet.ty = 44; hush(); nextTalk = Infinity; }
+function reset(){ food = []; bits = []; pet.eat = 0; pet.meal = null; pet.hop = 0; hatching = 0; evolving = 0; aura = 1; visit = null; queue = []; drops = {}; named = null; showWords = false; setIdle(null); idleWait = between(FIRST_IDLE); hello = false; cheering = 0; bugs = []; hop = null; clearTimeout(glint); glint = 0; pet.x = pet.tx = Math.round(W * .3); pet.y = pet.ty = 44; hush(); nextTalk = Infinity; }
 
 function label(){
   const line = state.species === null ? null : LINES[lang][state.species];
@@ -194,7 +194,11 @@ export function renderFloor(res){
   if (switched){ lang = L.id; resize(); reset(); nameInput.value = ''; }
   else if (res?.type === 'retire' && res.lang === lang) reset();        // it left: the new egg starts clean
   const next = petState(), before = switched || res?.type === 'retire' ? null : state;
-  if (next.justHatched){ showWords = false; if (!reduced()) hatching = 1.8; }
+  if (next.justHatched){
+    showWords = false;
+    if (!reduced()) hatching = 1.8;
+    else if (next.rare) glint = setTimeout(() => { glint = 0; draw(0); }, 2000);
+  }
   state = next;
   const had = bugs.length;
   bugs = next.species === null ? [] : leeches(WORDS, srs);
@@ -300,6 +304,12 @@ function burst(name, count){
   for (let i = 0; i < count; i++) bits.push({ name, x: pet.x + (i - (count - 1) / 2) * 8, y: pet.y - 24, vx: (i - (count - 1) / 2) * 4, vy: -12 - (i % 3) * 4, life: 1.4 + i * .15 });
 }
 
+/* A rare colour shows itself: a short ring of sparks around the new creature. */
+const RING = [[-16, -6], [-14, -24], [0, -33], [14, -24], [16, -6]];
+function sparkle(){
+  for (const [x, y] of RING) bits.push({ name: 'spark', x: pet.x + x, y: pet.y + y, vx: x / 3, vy: y / 6, life: 1.6 });
+}
+
 /* One step of movement: fall, walk to food or wander (the egg only moves for food), eat, hatch. */
 function move(dt){
   for (const f of food){
@@ -313,7 +323,7 @@ function move(dt){
   if (state.mood === 'asleep'){ if (idle) setIdle(null); return; }   // fast asleep: food just waits
   if (hatching > 0){
     hatching -= dt;
-    if (hatching <= 0){ burst('spark', 6); label(); }
+    if (hatching <= 0){ burst('spark', 6); if (state.rare) sparkle(); label(); }
     return;
   }
   if (evolving > 0){
@@ -371,6 +381,7 @@ function move(dt){
 }
 
 function draw(t){
+  const sheet = state && sheetFor(state.species !== null && hatching <= 0 && state.rare);
   if (!state || box.hidden || !sheet.complete) return;
   const still = reduced(), egg = state.species === null || hatching > 0;
   let frame = 0, sy = 1, lift = 0;
@@ -413,6 +424,7 @@ function draw(t){
   else layers.push({ y: pet.y + .5, run: () => {
     drawCreature(ctx, sheet, { x, y: pet.y, lang, species: egg ? null : state.species, form: flicker ? from : state.form, row, frame,
       squash: sy, lift, flip: pet.flip && !egg, pose });
+    if (glint) for (const [sx, sy] of RING) icon('spark', x + sx, pet.y + sy);
     if (cheering) icon('spark', x - 14, pet.y - 20);
     if (bugs.length && !egg) icon('bug', bugSpot({ x, y: pet.y }, W).x + 3, pet.y - 12 - lift);
     const mark = still && pose && IDLES[idle.move].mark;

@@ -1,18 +1,20 @@
-"""Draws the pet sprites into public/pet/sprites.png. Run: python3 tools/make_sprites.py (needs Pillow)."""
+"""Draws the pet sprites into public/pet/sprites.png, and the rare colours into sprites-rare.png.
+Run: python3 tools/make_sprites.py (needs Pillow)."""
 import math
 from PIL import Image, ImageDraw, ImageChops, ImageFilter
 from pathlib import Path
 N=32; INK=(40,32,48,255)
 def C(h): return tuple(int(h[i:i+2],16) for i in (0,2,4))+(255,)
 class P:
-    def __init__(s,stage):
-        s.st=stage; s.k=(0.7,0.86,1.0)[stage]
+    def __init__(s,stage,swap={}):
+        s.st=stage; s.k=(0.7,0.86,1.0)[stage]; s.swap=swap   # swap: fill colour -> rare fill colour
         s.im=Image.new('RGBA',(N,N))
     def X(s,x): return 16+(x-16)*s.k
     def Y(s,y): return 30+(y-30)*s.k
     def mask(s,fn):
         m=Image.new('L',(N,N)); fn(ImageDraw.Draw(m)); return m
     def part(s,m,col,shade=None,line=True):
+        col,shade=s.swap.get(col,col),s.swap.get(shade,shade)
         if line:
             s.im.paste(INK,(0,0),m.filter(ImageFilter.MaxFilter(3)))
         s.im.paste(C(col),(0,0),m)
@@ -25,7 +27,7 @@ class P:
     def poly(s,pts,col,shade=None,line=True):
         s.part(s.mask(lambda d:d.polygon([(round(s.X(x)),round(s.Y(y))) for x,y in pts],fill=255)),col,shade,line)
     def ln(s,pts,col='282030',w=1):
-        ImageDraw.Draw(s.im).line([(round(s.X(x)),round(s.Y(y))) for x,y in pts],fill=C(col),width=w)
+        ImageDraw.Draw(s.im).line([(round(s.X(x)),round(s.Y(y))) for x,y in pts],fill=C(s.swap.get(col,col)),width=w)
     def dot(s,x,y,col):
         s.im.putpixel((max(0,min(31,round(s.X(x)))),max(0,min(31,round(s.Y(y))))),C(col))
     def stamp(s,x,y,rows,cols):
@@ -148,7 +150,7 @@ def owl(p,f,view='front'):
         for sx in (-1,1): p.el(16+sx*4.5,15,4.5,4.5,'ffffff','d8d4ec')
         p.eyes(14,blink=f==2); p.icon(16,18,['yyy','.o.'],K)
     if view=='back':
-        for x,y in ((12,12),(20,12),(16,14),(12,17),(20,17)): p.icon(x,y,['k...k','.k.k.','..k..'],{'k':'404c86'})
+        for x,y in ((12,12),(20,12),(16,14),(12,17),(20,17)): p.icon(x,y,['k...k','.k.k.','..k..'],{'k':p.swap.get('404c86','404c86')})
     if body:
         for x in (12,20): p.icon(x,30,['yyy'],K)
         if p.st==1: p.icon(16,23,BOW,K)
@@ -194,6 +196,22 @@ def lori(p,f):
 
 DEX={'ar':[bee,camel,dog,llama,moth],'it':[cat,owl,giraffe,eel,lori]}
 
+# The rare colours: one alternate palette per line, in DEX order, as old:new fill colours. Shapes, faces, hearts and
+# crowns stay as they are.
+def swaps(s): return dict(p.split(':') for p in s.split())
+RARE={
+ 'ar':[swaps('ffd942:ff9ec4 ffe270:ffc2dc e0a820:d86898 e8f4ff:fff4c8 b8d0f0:e8d080'),                              # rose bee
+       swaps('e8bc70:f4f0e8 f0c880:fffcf4 d8a860:dcd6c8 b08040:a49c90 c09048:beb6a8 ffe8c0:f8dcd4 d8b880:d8aca4 e8505c:30a8a0 b03848:1c7874'),   # white camel
+       swaps('d89858:8494b8 a86c38:5c6a90 e8a860:9cacd0 b87840:6e7ca4 8c5430:444e74 68381c:2c3454 c8844c:7484a8 9c6030:525e84'),   # blue dog
+       swaps('faf0d4:dccaf8 d0c4a0:a890d8 fff8e4:ece0ff d8ccac:baa4e2 e8dcc0:c8b4ec c0b090:9880c8 e8c8a0:f8c8d8 c8a880:d89cb4 e8505c:f8b838 b03848:c08418'),   # lilac llama
+       swaps('b8a8f0:f89878 8c7cc8:c86450 ccc0fa:ffb498 9c8cd8:d87c64 7088d8:d85878 5060a8:a03458 a8a0f0:ffb070 7870c0:d07c44 ece8fa:fff0e0 b8b0d8:e0c0a8 f8f4ff:fff8ee c0b8e0:e8ccb4')],   # sunset moth
+ 'it':[swaps('f09840:8490a8 f8a850:9ca8c0 c87830:647088 fcb460:b0bcd4 d08838:7884a0'),                              # silver cat
+       swaps('7088d8:ececf4 5060a8:b4b4cc 5e71c6:ccccde 404c86:8c8cac ece8fa:ffffff c0b8e0:d8d8e8'),               # snowy owl
+       swaps('ffd471:ffb4cc ffdc80:ffc8da d8a848:d87c9c c8a040:c06c8c b86c30:984070 fff0c0:fff0f4 d8c890:e8c0d0'),  # pink giraffe
+       swaps('58b8a0:f08870 388878:b85040 68c8ac:fa9c80 409884:c86250 78d8b8:ffb294 48a890:da725a d8f8e8:ffeadc a8d8c0:ecbcaa'),   # coral eel
+       swaps('5878e0:d84870 3c50a8:982850 48c068:9470e0 309048:6448a8 48b060:9470e0 308040:6448a8 f8a838:ffe070 d07820:d8a830 e8505c:38b0c0 7cd890:ffc0cc')],   # berry lorikeet
+}
+
 def egg(crack):
     def draw(p,f):
         t=(0,-2,2)[f]                      # frames: still, tilted left, tilted right
@@ -212,18 +230,21 @@ def egg(crack):
     return draw
 
 # Atlas: one row per form, three frames across. Rows 0-2 are the egg (by cracks), then ar species x stages, then it.
-rows=[(egg(c),2) for c in range(3)]
-for lang in ('ar','it'):
-    rows+=[(fn,st) for fn in DEX[lang] for st in range(3)]
-# then, for each of the owl's forms, a row for its head turn: back of the head, face alone, head with no face
+# Then, for each of the owl's forms, a row for its head turn: back of the head, face alone, head with no face.
+# The rare sheet has the same rows in the rare colours; its egg rows stay empty.
 TURN=('back','face','blank')
-atlas=Image.new('RGBA',(96,32*(len(rows)+3)))
-for i,(fn,st) in enumerate(rows):
-    for f in range(3):
-        p=P(st); fn(p,f); atlas.paste(p.im,(32*f,32*i))
-for st in range(3):
-    for f,view in enumerate(TURN):
-        p=P(st); owl(p,0,view); atlas.paste(p.im,(32*f,32*(len(rows)+st)))
-out=Path(__file__).resolve().parent.parent/'public'/'pet'/'sprites.png'
-atlas.save(out)
-print(out, atlas.size)
+def sheet(rare):
+    rows=[(None if rare else egg(c),2,{}) for c in range(3)]
+    for lang in ('ar','it'):
+        rows+=[(fn,st,RARE[lang][i] if rare else {}) for i,fn in enumerate(DEX[lang]) for st in range(3)]
+    atlas=Image.new('RGBA',(96,32*(len(rows)+3)))
+    for i,(fn,st,swap) in enumerate(rows):
+        for f in range(3):
+            if fn: p=P(st,swap); fn(p,f); atlas.paste(p.im,(32*f,32*i))
+    for st in range(3):
+        for f,view in enumerate(TURN):
+            p=P(st,RARE['it'][1] if rare else {}); owl(p,0,view); atlas.paste(p.im,(32*f,32*(len(rows)+st)))
+    return atlas
+OUT=Path(__file__).resolve().parent.parent/'public'/'pet'
+for name,rare in (('sprites.png',False),('sprites-rare.png',True)):
+    atlas=sheet(rare); atlas.save(OUT/name); print(OUT/name, atlas.size)
