@@ -1,4 +1,4 @@
-/* The creatures' sprite sheets, public/pet/forms/<lang>-<line>-<form>.png: one clip a row, one CELL-square frame a
+/* The creatures' sprite sheets, public/pet/forms/<lang>-<line>-<form>.png (and -rare.png): one clip a row, one CELL-square frame a
    column. tools/creatures bakes them from 3D models and reads the clips from here. Pure: no DOM, no three.js. */
 export const CELL = 64;          // pixels each way
 export const FEET = 6;           // rows kept below the feet
@@ -18,7 +18,7 @@ const BUZZ = {
   turn: { dur: 2.4, frames: 32 },
 };
 export const clipsFor = ({ lang, species }) => lang === 'ar' && species === 0 ? BUZZ : CLIPS;
-export const artId = (lang, species, form) => lang + '-' + species + '-' + form;
+export const artId = (lang, species, form, rare) => lang + '-' + species + '-' + form + (rare ? '-rare' : '');
 
 const loop = (clip, t) => ((Math.floor(t / clip.dur * clip.frames) % clip.frames) + clip.frames) % clip.frames;
 const at = (clip, p) => loop(clip, p * clip.dur);

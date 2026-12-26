@@ -46,22 +46,25 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/ui/progress-view.js` | Progress section, export and import |
 | `src/ui/anim.js` | Card flip and fly-off, strip and end-of-round animations |
 | `src/ui/pet-draw.js` | Loads the sheets, and draws an egg or a creature |
+| `src/ui/rename.js` | Renaming the floor's creature from the menu |
 | `src/ui/sanctuary.js` | The sanctuary section of the menu, and retiring |
+| `src/ui/book.js` | The collection book inside the sanctuary section |
 | `src/ui/floor.js` | Draws the floor, creature, food, items and speech bubble |
 | `src/styles/` | CSS, one file per area; colours are in `tokens.css` |
 | `tools/validate.py` | Checks the word lists |
 | `tools/make_audio.py` | Makes one MP3 per word (needs internet; see README) |
-| `tools/make_sprites.py` | Draws `public/pet/sprites.png`, now used for the eggs (needs Pillow) |
+| `tools/make_sprites.py` | Draws `public/pet/eggs.png` (needs Pillow) |
 | `tools/creatures/README.md` | How to change and rebake the art |
 | `tools/creatures/build.mjs` | `npm run creatures`: bakes `public/pet/forms/` (needs Chromium and Pillow) |
 | `tools/creatures/models.js` | The 30 forms as 3D models, and how each pose moves them |
 | `tools/creatures/render.js` | Draws a model as a 64px picture: flat colours, 1px outlines |
 | `tools/creatures/sheet.js` | The page the build runs in the browser |
 | `tools/creatures/palette.py` | Rewrites a sheet as a palette PNG, pixel for pixel |
+| `tools/creatures/rare.js` | The rare colour of each line |
 | `tools/make_items.py` | Draws `public/pet/items.png` (needs Pillow) |
 
 ## Words
-`public/data/languages.json` lists the languages. Each `public/data/<id>.json` holds one word per line:
+`public/data/languages.json` lists the languages (a new one also needs egg designs, see **The pet**). Each `public/data/<id>.json` holds one word per line:
 `{id, set, term, rom?, en, audio, ex: [{t, rom?, en}, {t, rom?, en}]}`. Arabic is right to left and has romanisation.
 Each language has 500 words in 11 sets. Line order is the order new words are introduced.
 
@@ -70,7 +73,7 @@ Each language has 500 words in 11 sets. Line order is the order new words are in
 |---|---|
 | `vocab-srs-v1-<lang>` | Review record per word id; `r` counts due reviews got right since Known |
 | `vocab-missed-v1-<lang>` | Missed word ids |
-| `vocab-pet-v1-<lang>` | Creature: species, form, birth day, its own goal days, food given today, items |
+| `vocab-pet-v1-<lang>` | Creature: species, form, birth day, its own goal days, food given today, items, nickname, last hello, today's cheered words, `rare`, `egg` |
 | `vocab-days-v1`, `vocab-goal-v1` | Cards per day, chosen goal (both languages together) |
 | `vocab-awards-v1` | Milestones and their dates |
 | `vocab-session-v1` | Current deck and position, the study day (`day`) and last named set (`lastSet`); older records lack the last two |
@@ -126,13 +129,37 @@ One per language, on the floor at the bottom. A creature never turns back into a
 | Hatching | Once 10 words have been answered, right or wrong (5 at a daily goal of 5), into one of 5 lines (names in `LINES`) |
 | Food | A word moving up a box drops one piece, once per word per day |
 | Fed | That language's cards alone meet the daily goal, or nothing is left due |
-| Neglect | Hungry after 1 day unfed, sad after 3, bag after 7, gone after 14. Two goal days bring it back |
-| Evolving | Middle at 100 Familiar, final at 200 Known. Not while away |
+| Neglect | Hungry after 1 day unfed, sad after 3, bag after 7, asleep after 14: it lies still with small z's, says nothing and doesn't evolve. Two goal days wake it. Its items stay |
+| Evolving | Middle at 100 Familiar, final at 200 Known. Not while asleep |
 | Items | 15 Familiar words in a set earns its item for good. The creature visits and plays with it |
 | Speech | Words already met, mostly shaky ones, never the card on screen. Meaning shows only while shaky |
 
+Eggs: each language has two designs (`EGGS`; Arabic tilework or a night sky, Italian majolica or terrazzo), each with
+three crack stages. A new egg gets one of the two at random and saves it (`egg`), so a reload never changes it; an egg
+from before the designs gets one once. The design has nothing to do with the creature or its colour. **Every new
+language needs its own two egg designs**, in `EGGS` and in `tools/make_sprites.py`.
+
+Rare colour: each hatch has a 1 in 20 chance (`RARE_CHANCE`). It is saved with the creature (`rare`), lasts through every
+form and into the sanctuary, and has one alternate palette per line, same shapes (`tools/creatures/rare.js`, baked into the `-rare.png` sheets). A rare hatch gets
+a ring of sparks; with reduced motion the sparks hold still for a moment. Creatures hatched before this stay normal.
+
+Nickname: after the hatch animation the floor asks for one, with Save and Skip, where its caption sits; study carries on
+around it, and it is still asked after a reload until answered (`naming`). Up to 12 characters, trimmed, plain text.
+**Rename** in the menu changes it (empty removes it). It shows as "Nickname · Species", stays with that creature through
+its forms and into the sanctuary (`nick`), and a tap still explains the species' name. Creatures hatched before
+nicknames are not asked.
+
 Speech: the baby says a word, the middle form adds "!" or "?", the final form says an example of 30 characters or fewer.
 The first bubble comes after 8 to 14 seconds, then every 30 to 60, each for 5. Bubbles take no taps and change nothing.
+
+Reactions: on the first visit of a study day in each language the creature hops and says hello (`GREETINGS`: مرحبًا,
+Ciao!, both words from the lists, so it waits if that word is the card showing). It does a short jump when a word with
+any earlier miss (`n > ok`) is got right, once per word a day. Neither happens while asleep, and nothing happens on a
+miss. With reduced motion there is no hop, and the jump is a still spark for a moment.
+
+Leech bug: a word with 4 or more misses (`n - ok`) that is still New or Learning puts one tiny bug on the creature,
+however many words qualify. A tap on it shows the most missed word and its meaning (never the card being asked). It hops
+off when no word qualifies (with reduced motion it just goes). It changes nothing else and saves nothing.
 
 A creature at home and stood still (full or only hungry, with no food, visit or bubble) now and then does an idle move:
 all of them nap, yawn and look around, and each line has one of its own, kept through its forms (`LINES[..].move`, the
@@ -148,9 +175,9 @@ sleep, turn and walk clips (`frameFor()` in `pet-sheets.js`).
 | Hilalarva | glows, 19:00 to 06:00 | Allorino | bobs its head |
 
 **Art.** Each form has a sheet, `public/pet/forms/<lang>-<line>-<form>.png`: rows idle, walk right, walk left, sleep and
-turn, of 64px frames. They are baked from 3D models and committed; the app has no 3D code. A sheet loads when its creature
+turn, of 64px frames. `-rare.png` beside it is the same sheet in the line's rare colour. They are baked from 3D models and committed; the app has no 3D code. A sheet loads when its creature
 is first drawn, and all are precached for offline. The grown forms are tall, so they stand towards the front of the floor
-and hop less. Eggs still come from `sprites.png`.
+and hop less. Eggs come from `eggs.png`.
 
 With reduced motion the creature does not move or visit items: an idle move shows as one still pose for a few seconds
 (`stillPose()`). Bubbles still appear.
@@ -164,8 +191,13 @@ The first egg and creature of a language go by the word totals in the table abov
 by those, so they go by their own: the egg hatches after 10 answers given since it arrived (5 at goal 5), and the creature
 changes form after 100 and then 300 pieces of food dropped since it hatched.
 
-The language's pet record (`vocab-pet-v1-<lang>`) holds it: `retired` (each `{ s, f, born, on }`), `answers` and `ate`.
+The language's pet record (`vocab-pet-v1-<lang>`) holds it: `retired` (each `{ s, f, born, on, nick, rare }`), `answers` and `ate`.
 A record saved before this has none of them and reads as nobody retired. Export and import carry the record as it is.
+
+**The book** sits at the foot of the same section: all 10 lines by 3 forms. A form met shows in colour with its name, with
+its rare colour and a star if it has been had in rare; the rest are silhouettes without names. It is worked out from the
+current and retired creatures (`collection()`), so earlier ones count and nothing extra is saved. A creature counts every
+form up to its own as met.
 
 ## Offline and updates
 `vite-plugin-pwa` precaches everything except audio. MP3s are cached as they are played (up to 1,200).

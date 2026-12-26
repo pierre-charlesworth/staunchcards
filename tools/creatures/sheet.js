@@ -4,8 +4,8 @@ import { clipsFor } from '../../src/pet-sheets.js';
 import { makeRenderer, CELL } from './render.js';
 
 const view = makeRenderer();
-window.bake = id => {
-  const model = makeModel(id), CLIPS = clipsFor(model), names = Object.keys(CLIPS);
+window.bake = (id, rare) => {
+  const model = makeModel(id, rare), CLIPS = clipsFor(model), names = Object.keys(CLIPS);
   const out = document.createElement('canvas');
   out.width = CELL * Math.max(...names.map(n => CLIPS[n].frames)); out.height = CELL * names.length;
   const ctx = out.getContext('2d');

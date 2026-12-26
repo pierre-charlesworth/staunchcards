@@ -2,17 +2,20 @@
    With reduced motion nothing moves: the picture is redrawn only when something changes. */
 import { $ } from '../dom.js';
 import { L, S, WORDS, srs, missed } from '../state.js';
-import { LINES, RETURN_DAYS, MIDDLE_AT, FINAL_AT, LATER_MIDDLE_AT, LATER_FINAL_AT, ITEMS, spriteRow, chatter, itemSpot, itemAt,
-  IDLES, STILL_FOR, pickIdle, idlePose, stillPose, isDark } from '../pet-core.js';
+import { LINES, WAKE_DAYS, MIDDLE_AT, FINAL_AT, LATER_MIDDLE_AT, LATER_FINAL_AT, ITEMS, eggRow, chatter, itemSpot, itemAt,
+  IDLES, STILL_FOR, GREETINGS, leeches, leechToName, bugSpot, floorTap, fullName, pickIdle, idlePose, stillPose, isDark } from '../pet-core.js';
 import { drawCreature, drawEgg, sizeOf, onArt } from './pet-draw.js';
 import { frameFor } from '../pet-sheets.js';
 import { petState } from '../pet.js';
 import { reduced } from '../motion.js';
+import { dispatch } from '../actions.js';
+import { fitCard } from './card.js';
 
 const SCALE = 2, H = 52, MAX_FOOD = 8, BACK = 37, PLAY = 2.8;   // BACK: the line the home items stand on
 // how far to the side of an item the creature stands; 0 means on or under it (18 for the rest, so the item stays in view)
 const BESIDE = { skateboard: 0, suitcase: 0, bunting: 0 };
 const ICON = {
+  bug: [['.k...k.', '..kkk..', 'kkgwgkk', '.kgggk.', 'kkgggkk', '..kkk..', '.k...k.'], { k: '#282030', g: '#8cd030', w: '#fff' }],
   z: [['kkkk', '..k.', '.k..', 'kkkk'], { k: '#5060a8' }],
   blob: [['.r.g.', 'rrbgg', '.bbb.', 'y.b.v'], { r: '#e8505c', g: '#60c070', b: '#68a8f0', y: '#ffd942', v: '#a878d8' }],
   steam: [['.s', 's.', '.s', 's.'], { s: '#a0a8b8' }],
@@ -26,21 +29,27 @@ const ICON = {
   puff: [['.ss..', 'swwss', 'swwws', '.sss.'], { s: '#a0a8b8', w: '#fff' }],
   drop: [['.b.', '.b.', 'bwb', 'bbb', '.b.'], { b: '#58a8e8', w: '#fff' }],
   bag: [['.........kk', '........kk.', '.......kk..', '..kk..kk...', '...kkkk....', '.krrrrrrk..', 'krrwrrrrrk.', 'krrrrrwrrk.', 'krrwrrrrrk.', '.krrrrrrk..', '..kkkkkk...'], { k: '#282030', r: '#d85058', w: '#fff' }],
-  sign: [['kkkkkkkkkkk', 'kwwwwwwwwwk', 'kwkkkwkkwwk', 'kwwwwwwwwwk', 'kwkkwkkkkwk', 'kwwwwwwwwwk', 'kkkkkkkkkkk', '....kok....', '....kok....', '....kok....'], { k: '#282030', w: '#fff4d8', o: '#a86830' }],
   ar: [['...k...', '..kbk..', '.kbwbk.', '.kbwbk.', '.kbbbk.', '.kbbdk.', '..kkk..'], { k: '#282030', b: '#a85828', w: '#e8a060', d: '#783818' }],
   it: [['kkkkkkkkk', 'koooooook', '.kyrryyk.', '.kyrryyk.', '..kyyrk..', '...kyk...', '....k....'], { k: '#282030', o: '#c87830', y: '#ffd942', r: '#d84050' }],
 };
 
+const form = $('nameForm'), nameInput = $('nameInput');
+const answer = name => { dispatch({ type: 'name', lang, name }); };
+form.addEventListener('submit', e => { e.preventDefault(); nameInput.blur(); answer(nameInput.value); });
+$('nameSkip').addEventListener('click', () => answer(null));
 const box = $('floor'), canvas = $('petCanvas'), caption = $('petName'), ctx = canvas.getContext('2d');
 const sheet = new Image();
 sheet.onload = () => draw(0);
-sheet.src = import.meta.env.BASE_URL + 'pet/sprites.png';
+sheet.src = import.meta.env.BASE_URL + 'pet/eggs.png';
 onArt(() => { draw(0); place(); });
 const things = new Image();
 things.onload = () => draw(0);
 things.src = import.meta.env.BASE_URL + 'pet/items.png';
 
 let state = null, lang = '', W = 180, food = [], bits = [], showWords = false, hatching = 0, evolving = 0, from = 0, aura = 0;
+let glint = 0;                          // the timer of the still sparks a rare hatch shows with reduced motion
+let bugs = [], hop = null;              // the words the bug stands for; the bug while it hops off
+let hello = false, cheering = 0;          // a greeting waiting to be said; the mark shown in place of a jump
 let visit = null, queue = [], drops = {}, named = null, namedTimer = 0;   // visit: { id, left, started }
 // idle: { move, t, dur, dir } while a nap, a yawn or some other move is under way. FIRST_IDLE and IDLE_EVERY: seconds stood still.
 const FIRST_IDLE = [3, 6], IDLE_EVERY = [6, 14];
@@ -52,16 +61,30 @@ const FIRST = [8, 14], EVERY = [30, 60], STAYS = 5;
 const between = ([a, b]) => a + Math.random() * (b - a);
 let said = null, now = 0, nextTalk = Infinity;
 const onScreen = () => S.done ? null : WORDS[S.order[S.pos]] || null;
-const canTalk = () => state && !box.hidden && state.species !== null && state.mood !== 'gone' && hatching <= 0 && evolving <= 0;
+const canTalk = () => state && !box.hidden && state.species !== null && state.mood !== 'asleep' && hatching <= 0 && evolving <= 0;
 // how big the creature on the floor is, and where that lets it stand: the grown ones are too tall for the back
-const size = () => state.species === null ? { tall: 26, half: 12 } : sizeOf(lang, state.species, state.form);
+const size = () => state.species === null ? { tall: 26, half: 12 } : sizeOf(lang, state.species, state.form, state.rare);
 const feet = () => Math.max(pet.y, Math.min(48, size().tall - 2));
 const within = x => { const edge = Math.max(12, size().half); return Math.max(edge, Math.min(W - edge, x)); };
 function hush(){ said = null; bubble.hidden = true; }
 function say(group = null){
   if (!canTalk()) return;
   const next = chatter(WORDS, srs, missed, { form: state.form, avoid: onScreen(), group, ar: lang === 'ar' });
-  if (!next) return;
+  if (next) show(next);
+}
+/* The day's hello waits for the menu to close and for the creature to be out of its egg, and never gives away the card:
+   the greeting is in the word lists too. False while it is still waiting. */
+function greetNow(){
+  if (!hello || !canTalk() || document.querySelector('main').inert) return false;
+  const { text, help } = GREETINGS[lang], card = onScreen();
+  const word = WORDS.find(w => w.term.toLowerCase() === text.replace('!', '').toLowerCase());
+  if (word && card && (card.id === word.id || card.en === word.en)) return false;
+  hello = false;
+  show({ id: word?.id, text, help });
+  if (!reduced()) pet.hop = .5;
+  return true;
+}
+function show(next){
   said = { ...next, until: now + STAYS };
   const line = (cls, text, attrs) => Object.assign(document.createElement('span'), { className: cls, textContent: text }, attrs);
   bubble.replaceChildren(line('says', said.text, { lang, dir: lang === 'ar' ? 'rtl' : 'ltr' }));
@@ -85,6 +108,7 @@ function talk(t){
   now = t;
   if (nextTalk === Infinity) nextTalk = t + between(FIRST);
   if (said && (t >= said.until || !canTalk())){ hush(); draw(t); }
+  if (greetNow()){ draw(t); return; }
   if (!said && t >= nextTalk){ nextTalk = t + between(EVERY); say(); draw(t); }
 }
 const pet = { x: 40, y: 44, tx: 40, ty: 44, wait: 2, flip: false, eat: 0, meal: null, hop: 0 };
@@ -135,29 +159,37 @@ function idling(dt){
   return true;
 }
 
-function reset(){ food = []; bits = []; pet.eat = 0; pet.meal = null; pet.hop = 0; hatching = 0; evolving = 0; aura = 1; visit = null; queue = []; drops = {}; named = null; showWords = false; setIdle(null); idleWait = between(FIRST_IDLE); pet.x = pet.tx = Math.round(W * .3); pet.y = pet.ty = 44; hush(); nextTalk = Infinity; }
+function reset(){ food = []; bits = []; pet.eat = 0; pet.meal = null; pet.hop = 0; hatching = 0; evolving = 0; aura = 1; visit = null; queue = []; drops = {}; named = null; showWords = false; setIdle(null); idleWait = between(FIRST_IDLE); hello = false; cheering = 0; bugs = []; hop = null; clearTimeout(glint); glint = 0; pet.x = pet.tx = Math.round(W * .3); pet.y = pet.ty = 44; hush(); nextTalk = Infinity; }
 
 function label(){
   const line = state.species === null ? null : LINES[lang][state.species];
-  const name = line?.names[state.form], left = RETURN_DAYS - state.back;
+  const name = line && fullName(line.names[state.form], state.nick), left = WAKE_DAYS - state.woken;
   const so = ' · ' + Math.min(state.done, state.goal) + '/' + state.goal + ' ' + L.name + ' cards today';
   const feeling = { full: name, hungry: name + ' is hungry' + so, sad: name + ' is sad' + so, bag: name + ' is packing a bag' + so,
-    gone: name + ' ran away · ' + left + ' ' + (left === 1 ? 'more ' : '') + L.name + ' goal ' + (left === 1 ? 'day' : 'days') + ' to bring it home' };
+    asleep: name + ' is asleep · ' + left + ' ' + (left === 1 ? 'more ' : '') + L.name + ' goal ' + (left === 1 ? 'day' : 'days') + ' to wake it' };
   const toGo = (have, need, what) => Math.min(have, need) + '/' + need + ' ' + what + ' to evolve';
   const next = state.form === 2 ? 'fully grown'
     : state.later ? toGo(state.ate, state.form ? LATER_FINAL_AT : LATER_MIDDLE_AT, 'food')
     : state.form ? toGo(state.known, FINAL_AT, 'Known') : toGo(state.familiar, MIDDLE_AT, 'Familiar');
-  const text = named ? named.id + ' · ' + named.group : hatching > 0 ? 'Hatching…' : evolving > 0 ? line.names[from] + ' is evolving…' : !line
+  const text = named ? named.text : hatching > 0 ? 'Hatching…' : evolving > 0 ? fullName(line.names[from], state.nick) + ' is evolving…' : !line
     ? 'Egg · ' + Math.min(state.answered, state.hatchAt) + ' of ' + state.hatchAt + (state.later ? ' answers to hatch' : ' words answered to hatch')
     : showWords ? line.words + ' · ' + next : feeling[state.mood];
   box.dataset.stage = String(state.form);
   box.dataset.mood = state.mood;
   if (caption.textContent !== text) caption.textContent = text;
+  // the nickname prompt takes the caption's place once a new creature is out of its egg; study carries on around it
+  const asking = !!line && state.naming && hatching <= 0;
+  if (asking === form.hidden){
+    form.hidden = !asking; caption.hidden = asking; nameInput.value = '';
+    fitCard();
+  }
   box.dataset.form = line && !(hatching > 0) ? 'creature' : 'egg';
   box.dataset.food = String(food.length);
+  box.dataset.bug = bugs.length ? 'yes' : '';
   box.dataset.items = String(state.items.length);
   box.dataset.doing = visit && visit.started ? visit.id : '';
-  canvas.setAttribute('aria-label', state.mood === 'gone' ? name + ' is away' : line ? name + ', your ' + L.name + ' creature' : 'Your ' + L.name + ' egg');
+  canvas.setAttribute('aria-label', (state.mood === 'asleep' ? name + ' is asleep' : line ? name + ', your ' + L.name + ' creature' : 'Your ' + L.name + ' egg')
+    + (bugs.length && line ? ', with a bug on it' : ''));
 }
 
 /* Called after every change to the app's state. res.food: a word just moved up. */
@@ -165,11 +197,31 @@ export function renderFloor(res){
   box.hidden = !LINES[L.id];
   if (box.hidden) return;
   const switched = lang !== L.id;
-  if (switched){ lang = L.id; resize(); reset(); }
+  if (switched){ lang = L.id; resize(); reset(); nameInput.value = ''; }
   else if (res?.type === 'retire' && res.lang === lang) reset();        // it left: the new egg starts clean
   const next = petState(), before = switched || res?.type === 'retire' ? null : state;
-  if (next.justHatched){ showWords = false; if (!reduced()) hatching = 1.8; }
+  if (next.justHatched){
+    showWords = false;
+    if (!reduced()) hatching = 1.8;
+    else if (next.rare) glint = setTimeout(() => { glint = 0; draw(0); }, 2000);
+  }
   state = next;
+  const had = bugs.length;
+  bugs = next.species === null ? [] : leeches(WORDS, srs);
+  if (had && !bugs.length && !reduced() && !switched && next.species !== null) {
+    const at = bugSpot({ x: within(pet.x), y: feet() }, W, size());
+    hop = { x: at.x + 3, y: at.y + 1, t: 0 };
+  }
+  if (next.hello) hello = true;
+  if (res?.jump && next.species !== null && next.mood !== 'asleep'){
+    if (!reduced()){ if (idle) endIdle(); pet.hop = .5; }
+    else {                                          // no jump: a spark beside it for a moment
+      clearTimeout(cheering); cheering = setTimeout(() => { cheering = 0; box.dataset.cheer = ''; draw(0); }, 1500);
+    }
+    box.dataset.cheer = 'yes';
+    if (!reduced()) setTimeout(() => { box.dataset.cheer = ''; }, 500);
+  }
+  if (state.mood === 'asleep'){ visit = null; pet.hop = 0; pet.eat = 0; pet.walking = false; }
   if (said && (!canTalk() || said.id === onScreen()?.id)) hush();     // never give away the card now showing
   if (next.evolvedFrom !== null){ from = next.evolvedFrom; showWords = false; if (!reduced()) evolving = EVOLVE; }
   if (!reduced()) for (const id of next.newItems){ drops[id] = -8; queue.push(id); }   // they drop in, and get a visit
@@ -195,14 +247,18 @@ window.addEventListener('resize', () => { if (state){ resize(); pet.x = Math.min
 canvas.addEventListener('click', e => {
   if (!state) return;
   const at = canvas.getBoundingClientRect(), x = (e.clientX - at.left) * W / at.width, y = (e.clientY - at.top) * H / at.height;
-  const onPet = state.mood !== 'gone' && Math.abs(x - within(pet.x)) < Math.max(11, size().half) && y > feet() - Math.max(26, size().tall);
-  const item = !onPet && itemAt(x, y, state.items, W, BACK);
+  const hit = floorTap(x, y, { x: within(pet.x), y: feet() }, W, bugs.length > 0 && hatching <= 0, size());
+  const item = !hit && itemAt(x, y, state.items, W, BACK);
   clearTimeout(namedTimer); named = null;
-  if (item){
-    named = item; namedTimer = setTimeout(() => { named = null; label(); }, 2500);
+  const tell = (text, ms) => { named = { text }; namedTimer = setTimeout(() => { named = null; label(); }, ms); };
+  if (hit === 'bug'){
+    const { word, hidden } = leechToName(bugs, S.revealed || S.quiz ? null : onScreen());
+    tell(hidden ? 'The bug’s word is the one on your card' : '\u2068' + word.term + '\u2069 · ' + word.en, 3500);
+  } else if (item){
+    tell(item.id + ' · ' + item.group, 2500);
   } else {
     if (idle) endIdle();                          // a tap wakes it
-    if (state.mood !== 'gone') pet.hop = .5;
+    if (state.mood !== 'asleep') pet.hop = .5;
     if (state.species !== null) showWords = !showWords;
   }
   label();
@@ -258,6 +314,15 @@ function burst(name, count){
   for (let i = 0; i < count; i++) bits.push({ name, x: within(pet.x) + (i - (count - 1) / 2) * 8, y: feet() - up, vx: (i - (count - 1) / 2) * 4, vy: -12 - (i % 3) * 4, life: 1.4 + i * .15 });
 }
 
+/* A rare colour shows itself: a short ring of sparks around the new creature. */
+function ring(){
+  const { half, tall } = size(), w = half + 4, h = Math.min(tall + 4, feet() - 3);
+  return [[-w, -6], [-w + 2, -h * .7], [0, -h], [w - 2, -h * .7], [w, -6]];
+}
+function sparkle(){
+  for (const [x, y] of ring()) bits.push({ name: 'spark', x: within(pet.x) + x, y: feet() + y, vx: x / 3, vy: y / 6, life: 1.6 });
+}
+
 /* One step of movement: fall, walk to food or wander (the egg only moves for food), eat, hatch. */
 function move(dt){
   for (const f of food){
@@ -268,10 +333,10 @@ function move(dt){
     drops[id] += 70 * dt;
     if (drops[id] >= BACK){ delete drops[id]; bits.push({ name: 'spark', x: spot(id), y: BACK - 14, vx: 0, vy: -10, life: 1 }); }
   }
-  if (state.mood === 'gone'){ if (idle) setIdle(null); return; }   // nobody home: food just waits
+  if (state.mood === 'asleep'){ if (idle) setIdle(null); return; }   // fast asleep: food just waits
   if (hatching > 0){
     hatching -= dt;
-    if (hatching <= 0){ burst('spark', 6); label(); }
+    if (hatching <= 0){ burst('spark', 6); if (state.rare) sparkle(); label(); }
     return;
   }
   if (evolving > 0){
@@ -329,7 +394,7 @@ function move(dt){
 }
 
 function draw(t){
-  if (!state || box.hidden || !sheet.complete) return;
+  if (!state || box.hidden) return;
   const still = reduced(), egg = state.species === null || hatching > 0;
   const act = !still && visit && visit.started ? visit.id : '';
   const pose = idle && !egg ? (still ? stillPose(idle.move) : idlePose(idle.move, idle.t / idle.dur)) : null;
@@ -360,11 +425,23 @@ function draw(t){
   ctx.clearRect(0, 0, W, H);
   const layers = food.map(f => ({ y: f.y, run: () => icon(lang, f.x, f.y, eating && f === pet.meal ? Math.max(.2, pet.eat / 1.2) : 1) }));
   for (const id of state.items) layers.push({ y: BACK, run: () => drawItem(id) });
-  if (state.mood === 'gone') layers.push({ y: 46, run: () => icon('sign', W * .3, 46) });
+  if (state.mood === 'asleep' && !egg) layers.push({ y: y + .5, run: () => {
+    // fast asleep on one frame of its own sleeping, and small z's: nothing about it moves
+    const { half, tall } = size();
+    drawCreature(ctx, { x: home, y, lang, species: state.species, form: state.form, rare: state.rare,
+      show: frameFor({ lang, species: state.species }, { eyes: 'asleep', still: true }) });
+    const zy = y - Math.min(tall * .7, 22);                            // it lies lower than it stands
+    icon('z', home + half - 2, zy); icon('z', home + half + 3, zy - 6);
+    if (bugs.length){ const at = bugSpot({ x: home, y }, W, size()); icon('bug', at.x + 3, at.y + 8); }
+  } });
   else layers.push({ y: y + .5, run: () => {
-    if (egg) drawEgg(ctx, sheet, { x, y, row: hatching > 0 ? 2 : spriteRow(lang, null, 0, state.answered, state.hatchAt), frame, squash: sy, lift });
-    else if (drawCreature(ctx, { x, y, lang, species: state.species, form, show, lift, glow: pose?.glow })) canvas.dataset.art = lang + '-' + state.species + '-' + form;
+    if (egg) drawEgg(ctx, sheet, { x, y, row: eggRow(lang, state.egg, hatching > 0 ? state.hatchAt : state.answered, state.hatchAt), frame, squash: sy, lift });
+    else if (drawCreature(ctx, { x, y, lang, species: state.species, form, rare: state.rare, show, lift, glow: pose?.glow }))
+      canvas.dataset.art = lang + '-' + state.species + '-' + form + (state.rare ? '-rare' : '');
     const { half, tall } = size(), side = Math.max(13, half + 1);
+    if (glint) for (const [sx, sy] of ring()) icon('spark', x + sx, y + sy);
+    if (cheering) icon('spark', x - side, y - Math.min(tall, 30));
+    if (bugs.length && !egg){ const at = bugSpot({ x, y }, W, size()); icon('bug', at.x + 3, at.y + 3 - lift); }
     const mark = still && pose && IDLES[idle.move].mark;
     if (mark) icon(mark[0], x + mark[1], y + mark[2]);
     if (state.mood === 'bag') icon('bag', home + Math.max(17, half + 4), y + 2);
@@ -378,6 +455,7 @@ function draw(t){
     }
   } });
   layers.sort((a, b) => a.y - b.y).forEach(l => l.run());
+  if (hop) icon('bug', hop.x - 26 * hop.t, hop.y - 40 * hop.t + 70 * hop.t * hop.t);     // up and away
   for (const b of bits){ ctx.globalAlpha = Math.min(1, b.life); icon(b.name, b.x, b.y); ctx.globalAlpha = 1; }
 }
 
@@ -391,6 +469,7 @@ function loop(ms){
   talk(t);                              // a bubble is not motion, so it shows with reduced motion too
   if (reduced()){ pet.walking = false; if (idling(dt)) draw(t); return; }
   move(dt);
+  if (hop && (hop.t += dt) > .8) hop = null;
   bits = bits.filter(b => (b.life -= dt) > 0);
   for (const b of bits){ b.x += b.vx * dt; b.y += b.vy * dt; }
   draw(t); place();

@@ -1,6 +1,6 @@
 /* Each language's pet: loading, saving, feeding, hatching and retiring. The rules are in pet-core.js. */
 import { L, WORDS, srs, goal, idxsFor } from './state.js';
-import { toRecord, feed, hatch, familiarCount, answeredCount, hatchAt, eggAnswers, isLater, fedDays, retire, LINES, care, evolve, knownCount, earnItems } from './pet-core.js';
+import { toRecord, feed, hatch, familiarCount, answeredCount, hatchAt, eggAnswers, isLater, fedDays, retire, rename, fullName, dressEgg, collection, greet, cheer, LINES, care, evolve, knownCount, earnItems } from './pet-core.js';
 import { dayKey, recordDay } from './srs-core.js';
 
 export const PET_PREFIX = 'vocab-pet-v1-';
@@ -28,21 +28,24 @@ export function countPetCard(ok){
 export function petState(){
   const old = load(), ids = WORDS.map(w => w.id), familiar = familiarCount(srs, ids), known = knownCount(srs, ids);
   const answered = eggAnswers(old, answeredCount(srs, ids));
-  let rec = hatch(old, answered, goal);
-  const justHatched = rec !== old;
-  // a creature from before hunger existed starts counting today, so it is never gone on arrival
+  const dressed = dressEgg(old);
+  let rec = hatch(dressed, answered, goal);
+  const justHatched = rec !== dressed;
+  // a creature from before hunger existed starts counting today, so it is never asleep on arrival
   if (rec.s !== null && !rec.born) rec = { ...rec, born: dayKey() };
   // a goal lowered to what has already been done today counts as met
   const today = dayKey(), d = rec.days[today];
   if (d && !d.goal && d.g >= goal) rec = { ...rec, days: { ...rec.days, [today]: { ...d, goal: true } } };
-  const { mood, back } = rec.s === null ? { mood: 'full', back: 0 } : care(rec.born, rec.days, today);
-  // grows only while at home, and not in the same breath as hatching
+  const { mood, woken } = rec.s === null ? { mood: 'full', woken: 0 } : care(rec.born, rec.days, today);
+  // grows only while awake, and not in the same breath as hatching
   const form = rec.f;
-  if (!justHatched && mood !== 'gone') rec = evolve(rec, familiar, known);
+  if (!justHatched && mood !== 'asleep') rec = evolve(rec, familiar, known);
   const had = rec.items;
   rec = earnItems(rec, WORDS, srs);
+  const hi = greet(rec, today);
+  rec = hi.rec;
   if (rec !== old) save(rec);
-  return { species: rec.s, later: isLater(rec), ate: rec.ate, answered, hatchAt: hatchAt(goal), familiar, justHatched, mood, back, form: rec.f, evolvedFrom: rec.f > form ? form : null, known,
+  return { hello: hi.hello, species: rec.s, rare: !!rec.rare, egg: rec.egg ?? 0, nick: rec.nick ?? '', naming: !!rec.naming, later: isLater(rec), ate: rec.ate, answered, hatchAt: hatchAt(goal), familiar, justHatched, mood, woken, form: rec.f, evolvedFrom: rec.f > form ? form : null, known,
     items: rec.items, newItems: rec.items.filter(id => !had.includes(id)), done: rec.days[today]?.g ?? 0, goal };
 }
 
@@ -52,8 +55,8 @@ export function sanctuary(langs){
   for (const { id, name } of langs){
     if (!LINES[id]) continue;
     const rec = load(id);
-    for (const c of rec.retired) retired.push({ ...c, lang: id, name: LINES[id][c.s].names[c.f] });
-    if (rec.s !== null) living.push({ lang: id, language: name, name: LINES[id][rec.s].names[rec.f], fed: fedDays(rec, today) });
+    for (const c of rec.retired) retired.push({ ...c, lang: id, name: fullName(LINES[id][c.s].names[c.f], c.nick) });
+    if (rec.s !== null) living.push({ lang: id, language: name, name: fullName(LINES[id][rec.s].names[rec.f], rec.nick), fed: fedDays(rec, today) });
   }
   return { retired: retired.sort((a, b) => a.on < b.on ? -1 : a.on > b.on ? 1 : 0), living };
 }
@@ -61,4 +64,25 @@ export function sanctuary(langs){
 export function retirePet(lang){
   const old = load(lang), rec = retire(old, dayKey());
   return rec !== old && save(rec, lang);
+}
+/* The creature on that language's floor, for the menu's Rename: null while there is none. */
+export function petName(lang){
+  const rec = load(lang);
+  return rec.s === null || !LINES[lang] ? null : { nick: rec.nick ?? '', species: LINES[lang][rec.s].names[rec.f] };
+}
+/* text null: the nickname prompt was skipped. */
+export function namePet(lang, text){
+  const old = load(lang), rec = rename(old, text);
+  return rec !== old && save(rec, lang);
+}
+/* True if getting this word right is worth a jump. entry: its review record, after grading. */
+export function cheerPet(id, entry, ok){
+  const { rec, jump } = cheer(load(), id, entry, ok, dayKey());
+  if (jump) save(rec);
+  return jump;
+}
+/* The book, one part per language: its five lines with their forms' names, met and rare. */
+export function book(langs){
+  return langs.filter(({ id }) => LINES[id]).map(({ id, name }) => ({ lang: id, language: name,
+    lines: collection(load(id)).map((forms, s) => forms.map((c, f) => ({ ...c, s, f, name: LINES[id][s].names[f] }))) }));
 }

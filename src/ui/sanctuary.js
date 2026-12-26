@@ -7,6 +7,7 @@ import { dispatch } from '../actions.js';
 import { RETIRE_AFTER, IDLES, pickIdle, idlePose, isDark } from '../pet-core.js';
 import { drawCreature, sizeOf, onArt } from './pet-draw.js';
 import { frameFor } from '../pet-sheets.js';
+import { renderBook } from './book.js';
 import { reduced } from '../motion.js';
 
 const SCALE = 2, TOP = 50, ROW = 38, MIN_H = 96;
@@ -64,6 +65,7 @@ export function renderSanctuary(){
   }));
   if (asked && !living.some(c => c.lang === asked.lang && c.fed >= RETIRE_AFTER)) asked = null;
   $('retireConfirm').hidden = !asked;
+  renderBook();
 }
 function ask(c){
   asked = c;
@@ -109,9 +111,9 @@ function draw(t){
     const dir = c.x < canvas.width / 2 ? 1 : -1;
     const show = frameFor({ lang: c.lang, species: c.s }, { t: still ? 0 : t + c.x / 17, still, walking: c.walking, right: c.flip, pose,
       idle: pose && { move: c.idle.name, p, dir, travel: IDLES[c.idle.name].travel } });
-    const edge = Math.max(12, sizeOf(c.lang, c.s, c.f).half);
+    const edge = Math.max(12, sizeOf(c.lang, c.s, c.f, c.rare).half);
     drawCreature(ctx, { x: Math.max(edge, Math.min(canvas.width - edge, c.x + dir * show.x)), y: c.y,
-      lang: c.lang, species: c.s, form: c.f, show, glow: pose?.glow });
+      lang: c.lang, species: c.s, form: c.f, rare: c.rare, show, glow: pose?.glow });
   }
 }
 function loop(ms){

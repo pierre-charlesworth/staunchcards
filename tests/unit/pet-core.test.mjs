@@ -1,17 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LINES, RETIRE_AFTER, fedDays, canRetire, retire, isLater, eggAnswers, LATER_MIDDLE_AT, LATER_FINAL_AT, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
+import { collection, EGGS, dressEgg, RARE_CHANCE, leeches, leechToName, bugSpot, floorTap, greet, cheer, GREETINGS, cleanNick, fullName, rename, LINES, RETIRE_AFTER, fedDays, canRetire, retire, isLater, eggAnswers, LATER_MIDDLE_AT, LATER_FINAL_AT, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, eggRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
 import { makeBackup, parseBackup } from '../../src/srs-core.js';
 
-test('five lines of three forms in each language, on their own sprite rows', () => {
-  const rows = new Set();
+test('five lines of three forms in each language', () => {
   for (const lang of ['ar', 'it']){
     assert.equal(LINES[lang].length, 5);
-    LINES[lang].forEach((line, s) => { assert.equal(line.names.length, 3); for (let f = 0; f < 3; f++) rows.add(spriteRow(lang, s, f)); });
+    LINES[lang].forEach(line => assert.equal(line.names.length, 3));
   }
-  assert.equal(rows.size, 30);
-  assert.equal(Math.min(...rows), 3);
-  assert.equal(Math.max(...rows), 32);
 });
 
 test('the egg waits for 10 answered words, or 5 at a daily goal of 5', () => {
@@ -24,7 +20,7 @@ test('every answered word counts, right or wrong; a seeded one not yet answered 
 });
 
 test('the egg cracks on the way, sooner when fewer answers are needed', () => {
-  assert.deepEqual([0, 3, 7].map(n => spriteRow('ar', null, 0, n)), [0, 1, 2]);
+  assert.deepEqual([0, 3, 7].map(n => eggRow('ar', 0, n)), [0, 1, 2]);
   assert.deepEqual([0, 1, 2, 3, 4].map(n => cracks(n, 5)), [0, 0, 1, 1, 2]);
 });
 
@@ -62,9 +58,9 @@ test('the pet goes into a progress backup and comes back', () => {
 
 const met = (...keys) => Object.fromEntries(keys.map(k => [k, { goal: true }]));
 
-test('unfed, it gets hungry, then sad, packs a bag, then leaves', () => {
+test('unfed, it gets hungry, then sad, packs a bag, then falls asleep', () => {
   const on = day => care('2026-01-01', {}, '2026-01-' + day).mood;
-  assert.deepEqual(['01', '02', '04', '08', '14', '15'].map(on), ['full', 'hungry', 'sad', 'bag', 'bag', 'gone']);
+  assert.deepEqual(['01', '02', '04', '08', '14', '15'].map(on), ['full', 'hungry', 'sad', 'bag', 'bag', 'asleep']);
 });
 
 test('meeting the goal fills it up again', () => {
@@ -72,9 +68,9 @@ test('meeting the goal fills it up again', () => {
   assert.equal(care('2026-01-01', met('2026-01-10', '2026-01-20'), '2026-01-21').mood, 'hungry');
 });
 
-test('a runaway comes home after two goal days, which need not be in a row', () => {
-  assert.deepEqual(care('2026-01-01', met('2026-02-01'), '2026-02-01'), { mood: 'gone', back: 1 });
-  assert.equal(care('2026-01-01', met('2026-02-01'), '2026-03-01').mood, 'gone');
+test('a sleeper wakes after two goal days, which need not be in a row', () => {
+  assert.deepEqual(care('2026-01-01', met('2026-02-01'), '2026-02-01'), { mood: 'asleep', woken: 1 });
+  assert.equal(care('2026-01-01', met('2026-02-01'), '2026-03-01').mood, 'asleep');
   assert.equal(care('2026-01-01', met('2026-02-01', '2026-03-05'), '2026-03-05').mood, 'full');
 });
 
@@ -246,4 +242,142 @@ test('the sanctuary reads back from storage, goes into a backup, and nonsense in
   assert.deepEqual([bad.answers, bad.ate], [0, 0]);
   const file = parseBackup(JSON.stringify(makeBackup([['vocab-pet-v1-it', JSON.stringify(rec)]], '2026-03-01')));
   assert.deepEqual(toRecord(JSON.parse(file['vocab-pet-v1-it'])).retired, rec.retired);
+});
+
+test('a nickname is trimmed, cut at 12 characters and shown before the species', () => {
+  assert.equal(cleanNick('  Bo  the\nbee '), 'Bo the bee');
+  assert.equal(cleanNick('abcdefghijklmnop'), 'abcdefghijkl');
+  assert.equal(cleanNick('abcdefghijk lmn'), 'abcdefghijk');
+  assert.equal([...cleanNick('🐝'.repeat(20))].length, 12);
+  assert.equal(cleanNick(7), '');
+  assert.equal(fullName('Jamal', 'Sandy'), 'Sandy · Jamal');
+  assert.equal(fullName('Jamal', ''), 'Jamal');
+  assert.equal(fullName('Jamal', 'نور'), '\u2068نور\u2069 · Jamal');
+});
+
+test('a new creature is asked its name once; saving, skipping and renaming', () => {
+  const born = hatch(toRecord(null), 10, 10, () => .5);
+  assert.equal(born.naming, true);
+  assert.deepEqual([rename(born, 'Zu').nick, rename(born, 'Zu').naming], ['Zu', undefined]);
+  assert.deepEqual([rename(born, null).nick, rename(born, null).naming], [undefined, undefined]);
+  const zu = rename(born, 'Zu');
+  assert.equal(rename(zu, null).nick, 'Zu');
+  assert.equal(rename(zu, '  ').nick, undefined);
+  assert.equal(rename(toRecord(null), 'egg').nick, undefined);
+  assert.equal(toRecord({ s: 1 }).naming, undefined);       // hatched before nicknames: not asked
+});
+
+test('each creature keeps its own name, also in the sanctuary and in a backup', () => {
+  const rec = retire(grown(30, { nick: 'Zu' }), '2026-03-01');
+  assert.equal(rec.nick, undefined);
+  assert.equal(rec.retired[0].nick, 'Zu');
+  assert.deepEqual(toRecord(JSON.parse(JSON.stringify(rec))), rec);
+  const file = parseBackup(JSON.stringify(makeBackup([['vocab-pet-v1-ar', JSON.stringify(rec)]], '2026-03-01')));
+  assert.equal(toRecord(JSON.parse(file['vocab-pet-v1-ar'])).retired[0].nick, 'Zu');
+});
+
+test('one hello per study day, never from an egg or a sleeper, and the day is used up either way', () => {
+  const pet = toRecord({ s: 0, born: '2026-01-01' });
+  const first = greet(pet, '2026-01-02');
+  assert.equal(first.hello, true);
+  assert.equal(greet(first.rec, '2026-01-02').hello, false);
+  assert.equal(greet(first.rec, '2026-01-03').hello, true);
+  for (const quiet of [toRecord(null), toRecord({ s: 0, born: '2025-01-01' })]){
+    const r = greet(quiet, '2026-01-02');
+    assert.deepEqual([r.hello, r.rec.greeted], [false, '2026-01-02']);
+  }
+  assert.deepEqual(toRecord(JSON.parse(JSON.stringify(first.rec))), first.rec);
+});
+
+test('it jumps for a once-missed word got right, once per word a day, never asleep or on a miss', () => {
+  const pet = toRecord({ s: 0, born: '2026-01-01' }), shaky = { n: 3, ok: 2 }, today = '2026-01-02';
+  const first = cheer(pet, 'a', shaky, true, today);
+  assert.equal(first.jump, true);
+  assert.equal(cheer(first.rec, 'a', shaky, true, today).jump, false);
+  assert.equal(cheer(first.rec, 'b', shaky, true, today).jump, true);
+  assert.equal(cheer(first.rec, 'a', shaky, true, '2026-01-03').jump, true);
+  assert.equal(cheer(pet, 'a', shaky, false, today).jump, false);
+  assert.equal(cheer(pet, 'a', { n: 2, ok: 2 }, true, today).jump, false);
+  assert.equal(cheer(toRecord(null), 'a', shaky, true, today).jump, false);
+  assert.equal(cheer(pet, 'a', shaky, true, '2026-03-01').jump, false);        // asleep
+  assert.deepEqual(toRecord(JSON.parse(JSON.stringify(first.rec))), first.rec);
+});
+
+test('the greetings are words from the lists', async () => {
+  const { readFile } = await import('node:fs/promises');
+  for (const [lang, { text }] of Object.entries(GREETINGS)){
+    const words = JSON.parse(await readFile(new URL('../../public/data/' + lang + '.json', import.meta.url)));
+    assert.ok(words.some(w => w.term === text.replace('!', '').toLowerCase()), text);
+  }
+});
+
+test('a bug for words missed 4 times and still New or Learning, the most missed first', () => {
+  const words = ['a', 'b', 'c', 'd', 'e'].map(id => ({ id, term: id, en: id }));
+  const srs = { a: { b: 1, n: 4, ok: 0 }, b: { b: 2, n: 9, ok: 3 }, c: { b: 3, n: 9, ok: 0 }, d: { b: 1, n: 3, ok: 0 } };
+  const found = leeches(words, srs);
+  assert.deepEqual(found.map(w => w.id), ['b', 'a']);
+  assert.equal(leechToName(found, null).word.id, 'b');
+  assert.equal(leechToName(found, words[1]).word.id, 'a');
+  assert.deepEqual(leechToName([words[0]], words[0]), { word: words[0], hidden: true });
+  assert.equal(leechToName([], null), null);
+});
+
+test('the bug and the creature each keep a 44px target, side by side', () => {
+  const W = 195;
+  for (const x of [12, 40, 100, 183]){
+    const pet = { x, y: 44 }, bug = bugSpot(pet, W), count = what => {
+      let n = 0;
+      for (let i = 0; i < W; i++) if (floorTap(i + .5, bug.y, pet, W, true) === what) n++;
+      return n;
+    };
+    assert.ok(count('bug') >= 22, 'bug ' + x);
+    assert.ok(count('pet') >= (x > 183 - 12 ? 10 : 22), 'pet ' + x);
+  }
+  assert.equal(floorTap(40, 30, { x: 40, y: 44 }, W, false), 'pet');
+  assert.equal(floorTap(28, 30, { x: 40, y: 44 }, W, false), null);
+});
+
+test('1 hatch in 20 is rare, saved with the creature and kept in the sanctuary', () => {
+  assert.equal(RARE_CHANCE, 1 / 20);
+  const rolls = (...r) => () => r.shift();
+  const rare = hatch(toRecord(null), 10, 10, rolls(.5, .049)), plain = hatch(toRecord(null), 10, 10, rolls(.5, .05));
+  assert.deepEqual([rare.rare, plain.rare], [true, undefined]);
+  assert.equal(evolve(rare, 100, 0).rare, true);
+  assert.equal(toRecord({ s: 1, rare: 'yes' }).rare, undefined);          // and one already hatched stays normal
+  const after = retire(grown(30, { rare: true }), '2026-03-01');
+  assert.deepEqual([after.rare, after.retired[0].rare], [undefined, true]);
+  assert.deepEqual(toRecord(JSON.parse(JSON.stringify(after))), after);
+  const file = parseBackup(JSON.stringify(makeBackup([['vocab-pet-v1-it', JSON.stringify(rare)]], '2026-03-01')));
+  assert.equal(toRecord(JSON.parse(file['vocab-pet-v1-it'])).rare, true);
+});
+
+test('every language has two egg designs, each with three crack stages on its own rows', () => {
+  assert.deepEqual(Object.keys(EGGS), Object.keys(LINES));
+  const rows = [];
+  for (const lang in EGGS){
+    assert.equal(EGGS[lang].length, 2);
+    for (const design of [0, 1]) for (const n of [0, 3, 7]) rows.push(eggRow(lang, design, n, 10));
+  }
+  assert.deepEqual(rows, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+});
+
+test('an egg is given a design once, which stays until the next egg', () => {
+  const egg = dressEgg(toRecord(null), () => .7);
+  assert.equal(egg.egg, 1);
+  assert.equal(dressEgg(egg, () => 0), egg);
+  assert.equal(dressEgg(toRecord(null), () => .2).egg, 0);
+  assert.deepEqual(toRecord(JSON.parse(JSON.stringify(egg))), egg);
+  assert.equal(dressEgg(toRecord({ s: 2 })).egg, undefined);                 // not for one already hatched
+  assert.equal(hatch(egg, 10, 10, () => .5).egg, 1);                         // still needed while it hatches
+  assert.equal(retire(grown(30, { egg: 1 }), '2026-03-01').egg, undefined);  // the next egg rolls again
+});
+
+test('the book has every form each creature has been through, rare ones marked, retired ones included', () => {
+  const rec = toRecord({ s: 1, f: 1, retired: [{ s: 4, f: 2, rare: true }, { s: 1, f: 0 }] });
+  const got = collection(rec);
+  assert.deepEqual(got[1].map(c => c.met), [true, true, false]);
+  assert.deepEqual(got[4].map(c => [c.met, c.rare]), [[true, true], [true, true], [true, true]]);
+  assert.equal(got[1][0].rare, false);
+  assert.equal(got.flat().filter(c => c.met).length, 5);
+  assert.equal(collection(toRecord(null)).flat().some(c => c.met), false);
 });

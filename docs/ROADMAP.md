@@ -14,18 +14,61 @@ Nothing in progress.
 - A fluent speaker should spot-check the words, romanisation and sentences, which were machine-written for the most part.
   `npm run validate` also lists sentences that don't contain the word as written; inflected forms are expected there.
 
+## Planned, not built
+The owner has to agree each of these before it is built.
+
+### Cosmetic drops
+Rare items to collect in the book. Looks only.
+
+**When one drops.** A right answer on a review at least 3 days after the word's last one. A word gives at most one item,
+ever; until it has, each such review is another roll.
+
+**Rate.** 1 in 60, never an item already found, only that language's six. The Due cap (3 x the daily goal) limits the
+rolls: about 20 a day at a goal of 10, so about one item every 3 days and all twelve in five or six weeks of daily study
+in both languages. At a goal of 5 it takes about twice as long, at 20 about half.
+
+| Arabic | Italian |
+|---|---|
+| Brass coffee pot | Moka pot |
+| Lantern | Carnival mask |
+| Pomegranate | Lemon branch |
+| Date palm | Olive jar |
+| Oud | Violin |
+| Astrolabe | Gondola |
+
+**Art.** Twelve 16 x 16 icons, one frame each, added to `tools/make_items.py` as a second sheet. Silhouettes for
+items not found yet are made in code.
+
+**Saved data.** In each language's pet record: `finds` (`{ id, on }` each) and `gave` (word ids that have dropped one).
+Both go out with export. Old records read as nothing found. A new find gets a short sparkle, still with reduced motion.
+
+### A branching final form
+The final form comes in two kinds, chosen once, when the creature reaches it. Accuracy never counts.
+
+**Option A, time of day (recommended).** Cards answered from 04:00 to 15:59 are day cards, the rest night cards. More
+night cards since hatching gives a moon form, otherwise the sun form, which is today's final form.
+- Saved: `am` and `pm` counts on the pet record; `branch: 'moon'` once chosen, kept on its sanctuary entry.
+- Existing creatures: one already in its final form keeps it. Others start counting at the update; with no counts they
+  get today's form.
+- Art: a new final-form model for each of the 10 lines in `tools/creatures/models.js`, baked in both colours (20 more
+  sheets).
+
+**Option B, review count.** 1,200 or more reviews between hatching and the final form (300 or more for a later
+creature) gives a scholar form: today's final form with one extra thing to wear.
+- Saved: a `reviews` count on the pet record; `branch: 'scholar'` once chosen, kept on its sanctuary entry.
+- Existing creatures: one already in its final form keeps it. Others count from the update, so one close to growing
+  gets today's form.
+- Art: 10 small accessories, one per line, added to the final-form models and baked as their own sheets (20 more). Both thresholds need checking against real use.
+- Catch: misses bring words back sooner, so they add reviews. This leans slightly on accuracy, the wrong way round.
+
 ## Ideas, not agreed
 Ask the owner before building any of these.
-- **Asleep instead of running away.** The owner is considering it; not designed. Retiring takes no notice of running away
-  for now, so settle that with it.
 - **Breeding,** after the sanctuary: the new egg can be bred from two retired creatures, including an Arabic and an
   Italian one (body from one, colours from the other, a pun name).
 - **Quirks:** a word missed 4 times gives the creature an odd mark; getting it to Known makes it a permanent trait
-  that can be inherited. Would replace the next idea.
+  that can be inherited. Would replace the leech bug.
 - **Friend links:** breed with a friend's creature through a link that carries its traits, with no server.
-- A "leech bug" that sits on the creature when a word keeps being missed.
-- A reaction from the creature when a card is missed.
-- Speech bubbles for hunger and greetings (needs new, checked phrases).
+- Speech bubbles for hunger (needs new, checked phrases).
 - Audio for example sentences.
 - Progress synced across devices, or quizzing between two phones. Either needs a backend and its own plan.
 
@@ -49,4 +92,10 @@ Ask the owner before building any of these.
 - A finished Due round with nothing waiting offers the sets instead of an empty restart.
 - Touch targets of at least 44 px (the word map's dots excepted).
 - New art for all 30 forms: 3D models baked to sprite sheets, with walking, sleeping and turning.
-- Pet: hatching and feeding, hunger and running away, evolution, home items, speech bubbles.
+- Pet: hatching and feeding, hunger and sleep, evolution, home items, speech bubbles.
+- A neglected creature falls asleep on the floor after 14 unfed days.
+- Nicknames, asked after hatching and changeable from the menu.
+- A 1 in 20 rare colour for each line.
+- Two egg designs for each language.
+- A hello once a day, a jump for a once-missed word, and a leech bug for words that keep being missed.
+- A collection book in the sanctuary.

@@ -8,6 +8,7 @@ import { gainLines, tierOf, againOffer } from '../srs-core.js';
 import { today } from '../goal.js';
 import { progressOpen, renderProgressView } from './progress-view.js';
 import { sanctuaryOpen, renderSanctuary } from './sanctuary.js';
+import { renderRename } from './rename.js';
 import { DUR, EASE, reduced } from '../motion.js';
 import { renderStrip } from './strip.js';
 import { renderExamples, fitCard } from './card.js';
@@ -32,6 +33,7 @@ export function renderMenu(){
   $('romBtn').hidden = !L.rom;
   if (progressOpen()) renderProgressView();
   if (sanctuaryOpen()) renderSanctuary();
+  renderRename();
   const t = today();
   for (const b of document.querySelectorAll('[data-goal]')) b.setAttribute('aria-pressed', String(Number(b.dataset.goal) === t.goal));
   $('days').textContent = (t.met ? 'Done for today' : t.done + ' of ' + t.goal + ' today') + ' · Goal met on ' + t.week + ' of the last 7 days';

@@ -1,13 +1,16 @@
-/* The ten creature lines as 3D models, built from the same shapes and colours as tools/make_sprites.py.
+/* The ten creature lines as 3D models, built from the shapes and colours of the old 2D sprites.
    One unit is one sprite pixel. x: right, y: up from the feet, z: towards the viewer.
-   Positions are written in sprite coordinates (x right, y DOWN, 0-32) so they can be checked against the Python. */
+   Positions are written in sprite coordinates (x right, y DOWN, 0-32). */
 import * as THREE from 'three';
 import { LINES } from '../../src/pet-core.js';
 import { clipsFor } from '../../src/pet-sheets.js';
+import { swapsFor } from './rare.js';
 
 THREE.ColorManagement.enabled = false;           // hex colours reach the screen untouched, so the palette stays exact
 
 const INK = '282030';
+let swaps = {};                                  // the colours of the model being built, when it is a rare one
+const dye = col => swaps[col] ?? col;
 /* All 30 forms, in the order of the rows of the app's sheet. */
 export const FORMS = ['ar', 'it'].flatMap(lang => LINES[lang].flatMap((line, species) =>
   line.names.map((name, form) => ({ id: lang + '-' + species + '-' + form, name, lang, species, form }))));
@@ -54,7 +57,7 @@ const STAMPS = {
 /* Two flat tones per part, lit from the upper left. The alpha channel carries the part's number for the outline pass. */
 const toneMaterial = (col, shade, id) => new THREE.ShaderMaterial({
   uniforms: {
-    col: { value: new THREE.Color('#' + col) }, shade: { value: new THREE.Color('#' + (shade || col)) }, id: { value: id / 255 },
+    col: { value: new THREE.Color('#' + dye(col)) }, shade: { value: new THREE.Color('#' + dye(shade || col)) }, id: { value: id / 255 },
   },
   vertexShader: `varying vec3 n;
     void main(){ n = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
@@ -75,9 +78,11 @@ const stampTexture = ([rows, colours]) => {
 };
 const textures = new Map();
 const stampMaterial = name => {
-  if (!textures.has(name)) textures.set(name, stampTexture(STAMPS[name]));
+  const [rows, colours] = STAMPS[name], own = name === 'stripes' ? Object.fromEntries(Object.entries(colours).map(([k, c]) => [k, dye(c)])) : colours;
+  const key = name + Object.values(own);
+  if (!textures.has(key)) textures.set(key, stampTexture([rows, own]));
   return new THREE.ShaderMaterial({
-    uniforms: { map: { value: textures.get(name) } },
+    uniforms: { map: { value: textures.get(key) } },
     vertexShader: `varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
     // part number 255: a detail, which gets no outline of its own
     fragmentShader: `uniform sampler2D map; varying vec2 v;
@@ -920,8 +925,9 @@ function pin(m){
   }
 }
 
-export function makeModel(id){
+export function makeModel(id, rare = false){
   const f = FORMS.find(x => x.id === id);
+  swaps = rare ? swapsFor(f.lang, f.species) : {};
   const m = { wings: [], legs: [], feet: [], tails: [], kind: 'front', move: 'step', mid: 16, ...MAKERS[f.lang][f.species](f.form) };
   pin(m);                                             // before anything is moved: it measures the model as drawn
   const turn = new THREE.Group();                     // spins about the middle of the body, not the nose

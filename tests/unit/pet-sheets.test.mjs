@@ -7,10 +7,10 @@ import { LINES, IDLES, idlePose, stillPose } from '../../src/pet-core.js';
 const every = ['ar', 'it'].flatMap(lang => LINES[lang].flatMap((_, species) => [0, 1, 2].map(form => ({ lang, species, form }))));
 
 test('every form has a sheet of the size its clips need', () => {
-  for (const c of every){
-    const png = readFileSync(new URL('../../public/pet/forms/' + artId(c.lang, c.species, c.form) + '.png', import.meta.url));
+  for (const c of every) for (const rare of [false, true]){
+    const png = readFileSync(new URL('../../public/pet/forms/' + artId(c.lang, c.species, c.form, rare) + '.png', import.meta.url));
     const clips = Object.values(clipsFor(c));
-    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [CELL * Math.max(...clips.map(k => k.frames)), CELL * clips.length], artId(c.lang, c.species, c.form));
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [CELL * Math.max(...clips.map(k => k.frames)), CELL * clips.length], artId(c.lang, c.species, c.form, rare));
   }
 });
 

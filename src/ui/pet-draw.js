@@ -1,4 +1,4 @@
-/* Draws an egg or a creature on a canvas. Eggs come from public/pet/sprites.png; each creature has a sheet of its own,
+/* Draws an egg or a creature on a canvas. Eggs come from public/pet/eggs.png; each creature has a sheet of its own,
    loaded the first time it is wanted. */
 import { CELL, FEET, artId, clipsFor } from '../pet-sheets.js';
 
@@ -6,8 +6,8 @@ const sheets = new Map(), waiting = new Set();
 /* fn runs whenever another sheet has arrived. */
 export const onArt = fn => waiting.add(fn);
 
-export function art(lang, species, form){
-  const id = artId(lang, species, form);
+export function art(lang, species, form, rare){
+  const id = artId(lang, species, form, rare);
   let sheet = sheets.get(id);
   if (!sheet){
     sheet = new Image();
@@ -20,8 +20,8 @@ export function art(lang, species, form){
 
 /* How tall a creature stands, and how far it reaches to one side, read off its first frame. */
 const sizes = new Map(), UNKNOWN = { tall: 32, half: 16 };
-export function sizeOf(lang, species, form){
-  const id = artId(lang, species, form), sheet = art(lang, species, form);
+export function sizeOf(lang, species, form, rare){
+  const id = artId(lang, species, form, rare), sheet = art(lang, species, form, rare);
   if (sizes.has(id)) return sizes.get(id);
   if (!sheet) return UNKNOWN;
   const c = document.createElement('canvas'); c.width = c.height = CELL;
@@ -52,10 +52,10 @@ export function drawEgg(to, sheet, { x, y, row, frame = 0, squash = 1, lift = 0 
 
 const WIDE = [7, 11, 18];       // the shadow, by form
 /* A creature standing at (x, y). show: a frame from frameFor(). glow: 0 to 1. Draws nothing until its sheet is in. */
-export function drawCreature(to, { x, y, lang, species, form, show, lift = show.lift, glow = 0 }){
-  const sheet = art(lang, species, form);
+export function drawCreature(to, { x, y, lang, species, form, rare, show, lift = show.lift, glow = 0 }){
+  const sheet = art(lang, species, form, rare);
   if (!sheet) return false;
-  const { tall } = sizeOf(lang, species, form);
+  const { tall } = sizeOf(lang, species, form, rare);
   if (glow){
     const mid = y - tall / 2, r = Math.max(22, tall * .8);
     const light = to.createRadialGradient(x, mid, 3, x, mid, r);

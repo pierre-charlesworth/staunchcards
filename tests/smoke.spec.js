@@ -617,7 +617,7 @@ test('a new learner starts with an egg, and ten answers, right or wrong, hatch i
   expect(errors).toEqual([]);
 });
 
-test('a neglected creature runs away and two goal days bring it home', async ({ page }) => {
+test('a neglected creature falls asleep, keeps its items and wakes after two goal days', async ({ page }) => {
   const errors = await fresh(page);
   const set = async metDaysAgo => {
     await page.goto('./data/languages.json');
@@ -630,11 +630,15 @@ test('a neglected creature runs away and two goal days bring it home', async ({ 
     await expect(page.locator('#posBig')).toHaveText('1');
   };
   const floor = page.locator('#floor');
-  for (const [ago, mood] of [[[20, 1], 'gone'], [[20, 10, 0], 'full'], [[25, 14, 1], 'hungry'], [[24, 14, 4], 'sad'], [[30, 20, 8], 'bag'], [[], 'gone']]){
+  for (const [ago, mood] of [[[20, 1], 'asleep'], [[20, 10, 0], 'full'], [[25, 14, 1], 'hungry'], [[24, 14, 4], 'sad'], [[30, 20, 8], 'bag'], [[], 'asleep']]){
     await set(ago);
     await expect(floor, String(ago)).toHaveAttribute('data-mood', mood);
   }
-  await expect(page.locator('#petName')).toHaveText('Hubblet ran away · 2 Arabic goal days to bring it home');
+  await expect(page.locator('#petName')).toHaveText('Hubblet is asleep · 2 Arabic goal days to wake it');
+  await expect(page.locator('#petCanvas')).toHaveAttribute('aria-label', 'Hubblet is asleep');
+  await page.locator('#petCanvas').click({ position: { x: 120, y: 80 } });      // a tap explains the name and wakes nothing
+  await expect(page.locator('#petName')).toContainText('love');
+  await expect(floor).toHaveAttribute('data-mood', 'asleep');
   expect(errors).toEqual([]);
 });
 
@@ -948,7 +952,7 @@ async function idler(page, { species, lang = 'ar', random = .1, hour = 12 }) {
   await page.goto('./data/languages.json');
   await page.evaluate(([lang, species]) => {
     localStorage.clear(); localStorage.setItem('vocab-language-v1', lang);
-    localStorage.setItem('vocab-pet-v1-' + lang, JSON.stringify({ s: species, born: '2026-03-10' }));
+    localStorage.setItem('vocab-pet-v1-' + lang, JSON.stringify({ s: species, born: '2026-03-10', greeted: '2026-03-10' }));
   }, [lang, species]);
   await page.goto('./');
   await expect(page.locator('#posBig')).toHaveText('1');
@@ -1096,4 +1100,137 @@ test('the sanctuary moves with motion on and holds still with reduced motion', a
   const moving = await shot();
   await page.waitForTimeout(1200);
   expect((await shot()).equals(moving)).toBe(false);
+});
+
+test('a new creature can be named or skipped, renamed, and keeps the name in the sanctuary', async ({ page }) => {
+  const errors = await fresh(page);
+  const form = page.locator('#nameForm'), name = page.locator('#petName');
+  await toggleMenu(page); await page.click('[data-goal="5"]'); await toggleMenu(page);
+  await grade(page, 5);                                         // hatches, with cards still to go
+  await expect(form).toBeVisible();
+  await expect(page.locator('#nameInput')).not.toBeFocused();
+  await reveal(page); await page.click('#okBtn');               // studying goes on around it
+  await page.reload();
+  await expect(form).toBeVisible();                             // still waiting for an answer
+  await page.fill('#nameInput', '  <b>Zu</b>  ');
+  await page.press('#nameInput', 'Enter');
+  await expect(form).toBeHidden();
+  await expect(name).toContainText('<b>Zu</b> · ');
+  await page.locator('#petCanvas').click();
+  await expect(name).toContainText('to evolve');                // a tap still explains the species
+  await toggleMenu(page);
+  await page.click('#renameBtn');
+  await page.fill('#renameInput', 'Bo');
+  await page.press('#renameInput', 'Enter');
+  await expect(page.locator('#renameBtn')).toContainText('Rename Bo · ');
+  await page.click('#sanctuaryBtn');
+  await expect(page.locator('#retirers')).toContainText('Bo · ');
+  await keeper(page, { ar: 30 }, { ar: { nick: 'Bo' } });
+  await openSanctuary(page);
+  await page.locator('#retirers button').click();
+  await page.click('#retireYes');
+  await expect(page.locator('#retirees li span:first-child')).toHaveText('Bo · Hubblet');
+  expect(errors).toEqual([]);
+});
+
+test('skipping the nickname leaves just the species', async ({ page }) => {
+  await fresh(page);
+  await grade(page, 10);
+  await page.click('#nameSkip');
+  await expect(page.locator('#nameForm')).toBeHidden();
+  await expect(page.locator('#petName')).not.toContainText('·');
+  await page.reload();
+  await expect(page.locator('#nameForm')).toBeHidden();
+});
+
+test('one hello on the first visit of the day, and a cheer for a once-missed word', async ({ page }) => {
+  const errors = await fresh(page);
+  const ids = await wordIds(page), bubble = page.locator('#petSays'), floor = page.locator('#floor');
+  await page.goto('./data/languages.json');
+  await page.evaluate(id => {
+    localStorage.clear(); localStorage.setItem('vocab-shuffle-v1', 'false');
+    localStorage.setItem('vocab-srs-v1-ar', JSON.stringify({ [id]: { b: 1, due: '2000-01-01', n: 1, ok: 0, last: '2000-01-01', f: '2000-01-01', d: null } }));
+    localStorage.setItem('vocab-pet-v1-ar', JSON.stringify({ s: 0, born: new Date(Date.now() - 4 * 3600e3).toLocaleDateString('en-CA') }));
+  }, ids[0]);
+  await page.goto('./');
+  await expect(bubble).toContainText('مرحبًا');
+  await grade(page, 1);                                           // the once-missed word is first in Due
+  await expect(floor).toHaveAttribute('data-cheer', 'yes');
+  await expect(floor).toHaveAttribute('data-cheer', '');
+  await grade(page, 1);                                           // a new word: no jump
+  await expect(floor).toHaveAttribute('data-cheer', '');
+  await page.reload();
+  await page.waitForTimeout(1500);
+  await expect(bubble).toBeHidden();                              // once a day
+  expect(errors).toEqual([]);
+});
+
+test('a word missed four times puts a bug on the creature until it is learned', async ({ page }) => {
+  const errors = await fresh(page);
+  const ids = await wordIds(page), floor = page.locator('#floor');
+  await page.goto('./data/languages.json');
+  await page.evaluate(ids => {
+    localStorage.clear(); localStorage.setItem('vocab-shuffle-v1', 'false');
+    const r = { b: 2, due: '2000-01-01', n: 6, ok: 2, last: '2000-01-01', f: '2000-01-01', d: null };
+    localStorage.setItem('vocab-srs-v1-ar', JSON.stringify({ [ids[0]]: r }));
+    const today = new Date(Date.now() - 4 * 3600e3).toLocaleDateString('en-CA');
+    localStorage.setItem('vocab-pet-v1-ar', JSON.stringify({ s: 0, born: today, greeted: today }));
+  }, ids);
+  await page.goto('./');
+  await expect(floor).toHaveAttribute('data-bug', 'yes');
+  const c = await page.locator('#petCanvas').boundingBox(), scale = c.width / Math.round(c.width / 2);
+  const x = Math.round(Math.round(c.width / 2) * .3);             // where the creature starts
+  await page.mouse.click(c.x + (x - 12) * scale, c.y + 29 * 2);
+  await expect(page.locator('#petName')).toHaveText('The bug’s word is the one on your card');
+  await reveal(page);
+  await page.mouse.click(c.x + (x - 12) * scale, c.y + 29 * 2);
+  await expect(page.locator('#petName')).toContainText('in');     // في · in
+  await page.click('#okBtn');                                     // up to box 3: Familiar
+  await expect(floor).toHaveAttribute('data-bug', '');
+  expect(errors).toEqual([]);
+});
+
+test('a rare hatch is saved and drawn in its own colours', async ({ page }) => {
+  const errors = await fresh(page);
+  const shot = () => page.locator('#petCanvas').screenshot();
+  await keeper(page, { ar: 1 }, { ar: { greeted: '2999-01-01' } });
+  const plain = await shot();
+  await keeper(page, { ar: 1 }, { ar: { greeted: '2999-01-01', rare: true } });
+  expect((await shot()).equals(plain)).toBe(false);
+  await page.goto('./data/languages.json');
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('vocab-shuffle-v1', 'false'); });
+  await page.addInitScript(() => { Math.random = () => .01; });
+  await page.goto('./');
+  await grade(page, 10);
+  await expect(page.locator('#floor')).toHaveAttribute('data-form', 'creature');
+  expect((await petRecord(page, 'ar')).rare).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('an egg keeps the design it was given, and each design looks different', async ({ page }) => {
+  await fresh(page);
+  const design = (await petRecord(page, 'ar')).egg;
+  expect([0, 1]).toContain(design);
+  const shot = () => page.locator('#petCanvas').screenshot();
+  const first = await shot();
+  await page.reload();
+  await expect(page.locator('#floor')).toHaveAttribute('data-form', 'egg');
+  expect((await petRecord(page, 'ar')).egg).toBe(design);
+  expect((await shot()).equals(first)).toBe(true);
+  await keeper(page, {});
+  await page.goto('./data/languages.json');
+  await page.evaluate(d => { localStorage.setItem('vocab-pet-v1-ar', JSON.stringify({ egg: 1 - d })); localStorage.removeItem('vocab-session-v1'); }, design);
+  await page.goto('./');
+  await expect(page.locator('#floor')).toHaveAttribute('data-form', 'egg');
+  expect((await shot()).equals(first)).toBe(false);
+});
+
+test('the book names the forms met in both languages and keeps the rest as silhouettes', async ({ page }) => {
+  const errors = await fresh(page);
+  await keeper(page, { ar: 1 }, { ar: { s: 1, f: 1, retired: [{ s: 4, f: 2, rare: true, born: '2026-01-01', on: '2026-03-01' }] } });
+  await openSanctuary(page);
+  await expect(page.locator('#book figure')).toHaveCount(30);
+  await expect(page.locator('#book figure.met figcaption')).toHaveText(['Jamal', 'Jameel', 'Hilalarva ★', 'Qamoth ★', 'Badr Moth ★']);
+  await expect(page.locator('#book figure.unmet figcaption').first()).toHaveText('?');
+  expect(errors).toEqual([]);
 });

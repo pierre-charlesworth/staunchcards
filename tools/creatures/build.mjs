@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = fileURLToPath(new URL('.', import.meta.url)), out = here + '../../public/pet/forms/';
 const IDS = ['ar', 'it'].flatMap(l => [0, 1, 2, 3, 4].flatMap(s => [0, 1, 2].map(f => l + '-' + s + '-' + f)));
+const SHEETS = IDS.flatMap(id => [{ id, rare: false, file: id }, { id, rare: true, file: id + '-rare' }]);
 
 const built = await build({ configFile: false, root: here, logLevel: 'warn', publicDir: false,
   build: { write: false, modulePreload: false, lib: { entry: here + 'sheet.js', formats: ['iife'], name: 'bake' } },
@@ -20,11 +21,11 @@ page.on('pageerror', e => { throw e; });
 page.on('console', m => m.type() === 'error' && console.error(m.text()));
 await page.setContent('<!DOCTYPE html><body><script>' + code.replace(/<\/script/gi, '<\\/script') + '</script>');
 mkdirSync(out, { recursive: true });
-for (const id of IDS){
-  const png = out + id + '.png';
-  writeFileSync(png, Buffer.from((await page.evaluate(i => window.bake(i), id)).split(',')[1], 'base64'));
+for (const { id, rare, file } of SHEETS){
+  const png = out + file + '.png';
+  writeFileSync(png, Buffer.from((await page.evaluate(([i, r]) => window.bake(i, r), [id, rare])).split(',')[1], 'base64'));
   execFileSync('python3', [here + 'palette.py', png], { stdio: 'inherit' });   // few colours, so a palette PNG holds it exactly
 }
 await browser.close();
-const sizes = IDS.map(id => statSync(out + id + '.png').size);
-console.log(IDS.length, 'sheets,', sizes.reduce((a, b) => a + b), 'B in all, largest', Math.max(...sizes));
+const sizes = SHEETS.map(({ file }) => statSync(out + file + '.png').size);
+console.log(SHEETS.length, 'sheets,', sizes.reduce((a, b) => a + b), 'B in all, largest', Math.max(...sizes));

@@ -4,7 +4,11 @@
    f: form, 0 baby, 1 middle, 2 final,
    days: this language's own daily-goal record, in the same shape as the app's (see recordDay),
    items: the home items earned, by id,
-   retired: the creatures gone to the sanctuary, each { s, f, born, on: the day it retired },
+   egg: which of its language's two egg designs it has or came from, 0 or 1,
+   rare: true for a creature in its line's rare colour, settled as it hatches,
+   nick: this creature's nickname, if it has one. naming: true from hatching until the nickname prompt is answered,
+   greeted: the study day of its last hello. cheerDay, cheered: the day and the word ids it has jumped for,
+   retired: the creatures gone to the sanctuary, each { s, f, born, on: the day it retired, nick, rare },
    answers: cards graded since this egg arrived, ate: food this creature has had. Both only matter once one has retired } */
 import { stageOf } from './srs-core.js';
 
@@ -33,11 +37,16 @@ export const LINES = {
 export const familiarCount = (srs, ids) => ids.filter(id => { const s = stageOf(srs[id]); return s === 'familiar' || s === 'known'; }).length;
 export const cracks = (n, at) => n >= .7 * at ? 2 : n >= .3 * at ? 1 : 0;
 
-/* The sprite sheet row: three egg rows, then 5 lines x 3 forms for Arabic, then the same for Italian.
+/* Two egg designs per language, in the order of the rows in public/pet/eggs.png. A new language needs two of its own. */
+export const EGGS = { ar: ['tilework', 'night'], it: ['majolica', 'terrazzo'] };
+/* An egg without a design is given one, once. Its own roll: it says nothing about what will hatch. */
+export const dressEgg = (rec, random = Math.random) =>
+  rec.s !== null || rec.egg !== undefined ? rec : { ...rec, egg: random() < .5 ? 0 : 1 };
+
+/* The sprite sheet row. An egg's is in eggs.png: three crack stages per design. A creature's is in sprites.png: three
+   empty rows, then 5 lines x 3 forms for Arabic, then the same for Italian.
    After those come three rows, one per form, for the owl turning its head: its back, its face alone, and no face. */
-export const OWL_TURN_ROW = 33;
-export const spriteRow = (lang, species, form, answered = 0, at = 10) =>
-  species === null ? cracks(answered, at) : 3 + (lang === 'it' ? 15 : 0) + species * 3 + form;
+export const eggRow = (lang, egg, answered, at = 10) => ((lang === 'it' ? 2 : 0) + egg) * 3 + cracks(answered, at);
 
 export const ITEM_AT = 15;   // words at Familiar or better in one group
 /* In the order of the cells in public/pet/items.png (tools/make_items.py). */
@@ -84,14 +93,35 @@ export function toRecord(raw){
     born: typeof r.born === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.born) ? r.born : '',
     days: r.days && typeof r.days === 'object' && !Array.isArray(r.days) ? r.days : {},
     items: Array.isArray(r.items) ? ITEMS.map(i => i.id).filter(id => r.items.includes(id)) : [],
-    retired: Array.isArray(r.retired) ? r.retired.filter(isCreature).map(c => ({ s: c.s, f: c.f, born: day(c.born), on: day(c.on) })) : [],
+    retired: Array.isArray(r.retired) ? r.retired.filter(isCreature).map(c => ({ s: c.s, f: c.f, born: day(c.born), on: day(c.on), ...named(c), ...colour(c) })) : [],
     answers: count(r.answers),
     ate: count(r.ate),
+    ...(r.egg === 0 || r.egg === 1 ? { egg: r.egg } : {}),
+    ...named(r),
+    ...colour(r),
+    ...(r.naming === true ? { naming: true } : {}),
+    ...(day(r.greeted) ? { greeted: r.greeted } : {}),
+    ...(day(r.cheerDay) && Array.isArray(r.cheered) ? { cheerDay: r.cheerDay, cheered: r.cheered.filter(x => typeof x === 'string') } : {}),
   };
 }
 const isCreature = c => !!c && typeof c === 'object' && Number.isInteger(c.s) && c.s >= 0 && c.s < 5 && [0, 1, 2].includes(c.f);
 const count = n => Number.isInteger(n) && n > 0 ? n : 0;
 const day = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k) ? k : '';
+const colour = r => r.rare === true ? { rare: true } : {};
+const named = r => { const nick = cleanNick(r.nick); return nick ? { nick } : {}; };
+
+/* Nicknames: trimmed, at most NICK_MAX characters, and only ever shown as plain text. */
+export const NICK_MAX = 12;
+export const cleanNick = text => typeof text !== 'string' ? '' : [...text.replace(/\s+/g, ' ').trim()].slice(0, NICK_MAX).join('').trim();
+/* "Nickname · Species", or just the species. A right-to-left nickname is isolated, so the dot stays between the two. */
+export const fullName = (species, nick) => !nick ? species
+  : (/[\u0590-\u08ff\ufb1d-\ufefc]/.test(nick) ? '\u2068' + nick + '\u2069' : nick) + ' · ' + species;
+/* Names (or renames) the creature; empty text takes the nickname away. null: the prompt was skipped, the name stays. */
+export function rename(rec, text){
+  if (rec.s === null) return rec;
+  const { naming, nick, ...rest } = rec, next = text === null ? nick : cleanNick(text);
+  return next ? { ...rest, nick: next } : rest;
+}
 
 /* The sanctuary. A creature fed on RETIRE_AFTER days may retire there, if the person chooses. */
 export const RETIRE_AFTER = 30;
@@ -102,8 +132,20 @@ export const canRetire = (rec, today) => fedDays(rec, today) >= RETIRE_AFTER;
 /* The creature goes to the sanctuary and a new egg takes the floor. The goal days, the items and today's food stay. */
 export function retire(rec, today){
   if (!canRetire(rec, today)) return rec;
-  return { ...rec, s: null, f: 0, born: '', answers: 0, ate: 0, retired: [...rec.retired, { s: rec.s, f: rec.f, born: rec.born, on: today }] };
+  const { nick, naming, rare, egg, ...rest } = rec;
+  return { ...rest, s: null, f: 0, born: '', answers: 0, ate: 0,
+    retired: [...rec.retired, { s: rec.s, f: rec.f, born: rec.born, on: today, ...(nick ? { nick } : {}), ...(rare ? { rare } : {}) }] };
 }
+/* The collection book, worked out from the records, so creatures from before it count too and nothing new is saved.
+   Per line and form: { met, rare }. A creature in form f has been through every form before it. */
+export function collection(rec){
+  const had = [...rec.retired, ...(rec.s === null ? [] : [rec])];
+  return [0, 1, 2, 3, 4].map(s => [0, 1, 2].map(f => {
+    const these = had.filter(c => c.s === s && c.f >= f);
+    return { met: these.length > 0, rare: these.some(c => c.rare) };
+  }));
+}
+
 /* Whether this egg or creature came after a retirement, and so goes by its own answers and food rather than the word totals
    (which would hatch and grow it at once). */
 export const isLater = rec => rec.retired.length > 0;
@@ -117,10 +159,13 @@ export function feed(rec, id, today){
   return { rec: { ...rec, day: today, fed: [...fed, id] }, drop: true };
 }
 
-/* Hatches once, into a random line, and never goes back to being an egg: after a retirement it is a new egg. */
+export const RARE_CHANCE = 1 / 20;
+/* Hatches once, into a random line and, 1 time in 20, its rare colour. It never goes back to being an egg: after a
+   retirement it is a new egg. */
 export function hatch(rec, answered, goal, random = Math.random){
   if (rec.s !== null || answered < hatchAt(goal)) return rec;
-  return { ...rec, s: Math.floor(random() * 5) };
+  const s = Math.floor(random() * 5);
+  return { ...rec, s, naming: true, ...(random() < RARE_CHANCE ? { rare: true } : {}) };
 }
 
 export const MIDDLE_AT = 100;   // words at Familiar or better
@@ -139,22 +184,63 @@ export function evolve(rec, familiar, known){
 }
 
 /* Days unfed before each mood. Meeting the daily goal is a feed. */
-export const HUNGRY = 1, SAD = 3, BAG = 7, GONE = 14, RETURN_DAYS = 2;
+export const HUNGRY = 1, SAD = 3, BAG = 7, ASLEEP = 14, WAKE_DAYS = 2;
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 
-/* Worked out afresh from the goal days since hatching, so nothing about running away needs saving.
-   mood: full, hungry, sad, bag or gone. back: goal days met since it left. */
+/* Worked out afresh from the goal days since hatching, so nothing about falling asleep needs saving.
+   mood: full, hungry, sad, bag or asleep. woken: goal days met since it dozed off. */
 export function care(born, days, today){
-  let last = born, gone = false, back = 0;
+  let last = born, asleep = false, woken = 0;
   for (const d of Object.keys(days).filter(k => days[k]?.goal && k >= born && k <= today).sort()){
-    if (!gone && daysBetween(last, d) >= GONE){ gone = true; back = 0; }
-    if (gone && ++back >= RETURN_DAYS) gone = false;
+    if (!asleep && daysBetween(last, d) >= ASLEEP){ asleep = true; woken = 0; }
+    if (asleep && ++woken >= WAKE_DAYS) asleep = false;
     last = d;
   }
   const gap = daysBetween(last, today);
-  if (!gone && gap >= GONE){ gone = true; back = 0; }
-  const mood = gone ? 'gone' : gap >= BAG ? 'bag' : gap >= SAD ? 'sad' : gap >= HUNGRY ? 'hungry' : 'full';
-  return { mood, back: gone ? back : 0 };
+  if (!asleep && gap >= ASLEEP){ asleep = true; woken = 0; }
+  const mood = asleep ? 'asleep' : gap >= BAG ? 'bag' : gap >= SAD ? 'sad' : gap >= HUNGRY ? 'hungry' : 'full';
+  return { mood, woken: asleep ? woken : 0 };
+}
+
+/* Reactions. Neither happens while asleep, and nothing happens on a miss. */
+export const GREETINGS = { ar: { text: 'مرحبًا', help: 'hello' }, it: { text: 'Ciao!', help: 'hi' } };
+const asleep = (rec, today) => rec.s === null || care(rec.born || today, rec.days, today).mood === 'asleep';
+/* The first visit of a study day, per language. The day is used up even with nobody to say it (an egg, or asleep),
+   so a hello never turns up half way through the day. */
+export function greet(rec, today){
+  if (rec.greeted === today) return { rec, hello: false };
+  return { rec: { ...rec, greeted: today }, hello: !asleep(rec, today) };
+}
+/* A right answer on a word with any earlier miss (n > ok, after grading), at most once per word a day. */
+export function cheer(rec, id, entry, ok, today){
+  const done = rec.cheerDay === today ? rec.cheered : [];
+  if (!ok || !entry || !(entry.n > entry.ok) || done.includes(id) || asleep(rec, today)) return { rec, jump: false };
+  return { rec: { ...rec, cheerDay: today, cheered: [...done, id] }, jump: true };
+}
+
+/* The leech bug: a word missed this often and still New or Learning puts a tiny bug on the creature. Looks only. */
+export const LEECH_MISSES = 4;
+const misses = e => e ? e.n - e.ok : 0;
+/* Every word that qualifies, the most missed first. */
+export const leeches = (words, srs) => words.filter(w => misses(srs[w.id]) >= LEECH_MISSES && ['new', 'learning'].includes(stageOf(srs[w.id])))
+  .sort((a, b) => misses(srs[b.id]) - misses(srs[a.id]));
+/* The one a tap on the bug names: avoid (the card being asked) only when no other qualifies, and then hidden. */
+export function leechToName(list, avoid){
+  const other = list.find(w => !avoid || (w.id !== avoid.id && w.term !== avoid.term && w.en !== avoid.en));
+  return other ? { word: other, hidden: false } : list.length ? { word: list[0], hidden: true } : null;
+}
+/* Where a tap on the floor lands, in canvas pixels: 'bug', 'pet' or null. pet: where the creature stands. With a bug
+   on its left, the creature's own 44px target shifts right so the two never overlap. */
+/* size: how tall the creature stands and how far it reaches to one side, both in canvas pixels. */
+const SMALL = { tall: 26, half: TAP_REACH };
+export const bugSpot = (pet, w, { tall } = SMALL) =>
+  ({ x: Math.max(TAP_REACH, Math.min(w - TAP_REACH, pet.x - 12)), y: pet.y - Math.max(9, Math.min(16, Math.round(tall * .36))) });
+export function floorTap(x, y, pet, w, bug, size = SMALL){
+  const half = Math.max(TAP_REACH, size.half), top = pet.y - Math.max(26, size.tall);
+  if (!bug) return Math.abs(x - pet.x) < half && y > top ? 'pet' : null;
+  const at = bugSpot(pet, w, size);
+  if (Math.abs(x - at.x) < TAP_REACH && Math.abs(y - at.y) < TAP_REACH) return 'bug';
+  return x > at.x - TAP_REACH && x < Math.max(at.x + 3 * TAP_REACH, pet.x + half) && y > top ? 'pet' : null;
 }
 
 export const SAY_MAX = 30;       // longest example sentence that fits in a bubble
