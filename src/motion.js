@@ -7,10 +7,19 @@ for (const k in DUR) document.documentElement.style.setProperty('--' + k, DUR[k]
 for (const k in EASE) document.documentElement.style.setProperty('--' + k, EASE[k]);
 
 const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+/* Chromium drops the change event if the setting is read between the change and the event, as a running ticker does. So
+   every read looks for a change too, and whichever sees it first tells the listeners, once. */
+let was = mq.matches;
+const listeners = [];
+const check = () => {
+  if (mq.matches !== was){ was = mq.matches; for (const fn of listeners) queueMicrotask(fn); }    // never in the middle of a draw
+  return was;
+};
+mq.addEventListener('change', check);
 /* With reduced motion on, animations are skipped and changes are instant. */
-export const reduced = () => mq.matches;
+export const reduced = () => check();
 /* fn runs when the setting is changed while the app is open. */
-export const onReduced = fn => mq.addEventListener('change', fn);
+export const onReduced = fn => listeners.push(fn);
 
 /* Runs step(t, dt) about 30 times a second, in seconds: plenty for pixel art. Screens tick a hair either side of a
    thirtieth, so it allows some slack; without it every other frame came late and the creature ran at 20 a second. */
