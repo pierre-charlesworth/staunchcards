@@ -16,3 +16,9 @@ test('every source and tool file is in the file map', () => {
   const listed = [...doc.matchAll(/^\| `((?:src|tools)\/[^`]+)` \|/gm)].map(m => m[1]);
   assert.deepEqual(listed.filter(f => !files.includes(f)), []);
 });
+
+test('CSS transitions take their times from src/motion.js', () => {
+  const dir = new URL('../../src/styles/', import.meta.url);
+  for (const file of readdirSync(dir)) for (const [rule] of readFileSync(new URL(file, dir), 'utf8').matchAll(/transition:[^;}]+/g))
+    assert.ok(/transition:none/.test(rule) || !/[\d.]m?s\b/.test(rule), file + ': ' + rule);
+});

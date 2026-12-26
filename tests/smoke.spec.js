@@ -370,6 +370,25 @@ test.describe('with animations on', () => {
     await expect(p.locator('#answer')).toBeVisible();
     expect(errors).toEqual([]);
   });
+  test('a swipe on the front turns the card from where it was let go', async ({ page: p }) => {
+    await fresh(p);
+    await still(p);
+    await p.evaluate(() => new MutationObserver(list => {
+      const ghost = list.flatMap(m => [...m.addedNodes]).find(n => n.classList?.contains('ghost'));
+      const from = ghost?.getAnimations().map(a => a.effect.getKeyframes()[0].transform).find(Boolean);
+      if (from) window.left = new DOMMatrix(from).m41;
+    }).observe(document.querySelector('#card').parentNode, { childList: true }));
+    const box = await p.locator('#card').boundingBox(), x = box.x + box.width / 3, y = box.y + 120;
+    await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 130, y, { steps: 6 }); await p.mouse.up();
+    await expect(p.locator('#answer')).toBeVisible();
+    expect(await p.evaluate(() => window.left)).toBeCloseTo(130, 0);
+  });
+  test('reduced motion switched on during a hatch lets the creature out', async ({ page: p }) => {
+    await seed(p, 10, 1);
+    await expect(p.locator('#petName')).toHaveText('Hatching…');
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(p.locator('#floor')).toHaveAttribute('data-form', 'creature', { timeout: 1000 });
+  });
 });
 
 test('no errors in a normal session', async ({ page }) => {

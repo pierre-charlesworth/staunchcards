@@ -26,32 +26,45 @@ const BUZZ = {
   turn: { dur: 2.4, frames: 32 },
   groggy: { dur: 5, frames: 16 },
   curl: CLIPS.curl,
-  tilt: { dur: 2.4, frames: 16 },
-  scratch: { dur: 2.4, frames: 12 },
-  back: { dur: 2, frames: 16 },
+  tilt: { dur: 2.4, frames: 32 },
+  scratch: { dur: 2.4, frames: 32 },
+  back: { dur: 2, frames: 32 },
 };
 export const clipsFor = ({ lang, species }) => lang === 'ar' && species === 0 ? BUZZ : CLIPS;
 export const artId = (lang, species, form, rare) => lang + '-' + species + '-' + form + (rare ? '-rare' : '');
 
 const loop = (clip, t) => ((Math.floor(t / clip.dur * clip.frames) % clip.frames) + clip.frames) % clip.frames;
 const at = (clip, p) => loop(clip, p * clip.dur);
-const shut = clip => Math.round(.92 * clip.frames);        // the idle frame caught mid-blink
+const BLINK = [.9, .95];                                    // when the idle clip has its eyes shut (tools/creatures/models.js)
+/* An idle frame caught mid-blink. The bees have two, so their wings keep going. */
+const shut = (clip, t) => {
+  const from = Math.floor(BLINK[0] * clip.frames) + 1, n = Math.ceil(BLINK[1] * clip.frames) - from;
+  return from + Math.floor(t / clip.dur * clip.frames) % Math.max(1, n);
+};
+
+/* Walking goes by the ground covered, so that feet don't slide: the pixels a creature moves on in one walk loop, by form.
+   Never so slow that it looks stuck, nor so fast that frames are skipped. Those that fly keep to the clock. */
+export const STRIDE = [9, 14, 20], PACE = [.6, 2.5];                 // PACE: loops a second
+const flies = ({ lang, species, form }) => lang === 'ar' && (species === 0 || (species === 4 && form > 0));
+/* gait: loops walked so far. moved: pixels in this step of dt seconds. */
+export const stepGait = (gait, creature, moved, dt) =>
+  gait + (flies(creature) ? dt / clipsFor(creature).walkR.dur : Math.max(PACE[0] * dt, Math.min(PACE[1] * dt, moved / STRIDE[creature.form])));
 
 /* Which frame to show, and how to push it about. t: seconds. act: one of the clips of STILL_AT, instead of standing
-   or walking. walking, right: on the move, and which way.
+   or walking. walking, right: on the move, and which way. gait: loops walked so far, from stepGait().
    idle: { move, p, dir, travel } while an idle move is under way, with pose from idlePose() or stillPose().
    still: reduced motion. eyes: 'shut' or 'asleep' when something else closes them.
    Returns { clip, col, sx, sy, lean, x, lift }: x is forwards, in pixels. */
-export function frameFor(creature, { t = 0, walking = false, right = false, idle = null, pose = null, still = false, eyes = '', act = '' } = {}){
+export function frameFor(creature, { t = 0, gait = 0, walking = false, right = false, idle = null, pose = null, still = false, eyes = '', act = '' } = {}){
   const clips = clipsFor(creature);
   const show = (clip, col, how = {}) => ({ clip, col, sx: 1, sy: 1, lean: 0, x: 0, lift: 0, ...how });
-  const walk = way => { const clip = way ? 'walkR' : 'walkL'; return { clip, col: still ? 0 : loop(clips[clip], t) }; };
+  const walk = (way, loops) => { const clip = way ? 'walkR' : 'walkL'; return { clip, col: still ? 0 : at(clips[clip], loops) }; };
 
   if (act) return show(act, still ? Math.floor(STILL_AT[act] * clips[act].frames) : loop(clips[act], t));
   if (!pose){
     if (eyes === 'asleep') return show('sleep', still ? 0 : loop(clips.sleep, t));
-    if (eyes === 'shut') return show('idle', shut(clips.idle));
-    if (walking && !still){ const w = walk(right); return show(w.clip, w.col); }
+    if (eyes === 'shut') return show('idle', shut(clips.idle, still ? 0 : t));
+    if (walking && !still){ const w = walk(right, gait); return show(w.clip, w.col); }
     return show('idle', still ? 0 : loop(clips.idle, t));
   }
 
@@ -66,7 +79,7 @@ export function frameFor(creature, { t = 0, walking = false, right = false, idle
   if (pose.muzzle){ how.sy *= 1 - pose.muzzle[1] * .05; how.x += Math.round(pose.muzzle[0] / 2); }
   if (travel){
     how.lean *= dir;
-    if (move === 'dash' && !still){ const w = walk((p < .84 ? dir : -dir) > 0); return show(w.clip, w.col, { ...how, lean: 0 }); }
+    if (move === 'dash' && !still){ const w = walk((p < .84 ? dir : -dir) > 0, t * PACE[1]); return show(w.clip, w.col, { ...how, lean: 0 }); }
   }
-  return show('idle', pose.frame === 2 ? shut(clips.idle) : still ? 0 : loop(clips.idle, t), how);
+  return show('idle', pose.frame === 2 ? shut(clips.idle, still ? 0 : t) : still ? 0 : loop(clips.idle, t), how);
 }
