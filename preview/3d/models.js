@@ -29,6 +29,7 @@ const STAMPS = {
   moon: [['.yy', 'yy.', 'yy.', '.yy'], K],
   heart: [['.r.r.', 'rwrrr', 'rrrrr', '.rrr.', '..r..'], K],
   bigheart: [['.rr.rr.', 'rwrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'], K],
+  goldheart: [['.y.y.', 'ywyyy', 'yyyyy', '.yyy.', '..y..'], K],
   mini: [['r.r', 'rrr', '.r.'], K],
   crown: [['k..k..k', 'ykyyyky', 'yyyryyy', 'ooooooo'], K],
   flower: [['.p.', 'pyp', '.p.'], K],
@@ -325,59 +326,79 @@ function camel(st){
 }
 
 function dog(st){
-  const b = builder(st), coat = ['e8a860', 'b87840'], back = ['d89858', 'a86c38'], ear = ['8c5430', '68381c'];
-  const body = b.group(16, 29), tail = b.group(st === 0 ? 20 : st === 1 ? 22 : 25, st === 2 ? 24 : 26, -4), head = b.group(16, [24, 17, 9][st], 1);
-  const ears = (y, dx, rx, ry) => { for (const s of sides) b.ball(16 + s * dx, y, 1, rx, ry, 2.5, ...ear, head.inner); };
-  const face = (y, z, nose, tongue) => {
-    b.ball(16, y, z, nose[0], nose[1], 3.3, ...CREAM, head.inner);
-    b.stamp('dognose', 16, y - 1, z + 4.5, head.inner);
-    if (tongue) b.stamp('tongue', 16, y + 1.6, z + 4, head.inner);
-  };
-  let feet, e;
-  if (st === 0){
-    b.rod([19, 27, -3, 1.2], [23, 24, -4, 1], ...back, tail.inner);
-    b.ball(16, 26.5, -1, 5, 3.5, 4, ...back, body.inner);
-    feet = paws(b, [[12.5, 3], [19.5, 3]], 29, 2.3, 1.6, 2.3, ...CREAM);
-    ears(22, 7, 2.3, 4);
-    b.ball(16, 20.5, 1, 7, 6, 5.5, ...coat, head.inner);
-    face(23.5, 5.5, [3.5, 2.5], false);
-    e = eyes(b, 16, 20, 3.2, 8, head.inner);
-    cheeks(b, 16, 23, 5.5, 6, head.inner);
-  } else if (st === 1){
-    chain(b, [[22, 26, -4, 2], [26, 23, -5, 2.2], [26.5, 18, -5, 2]], ...back, tail.inner);
-    b.ball(26.5, 17, -5, 2.6, 2.8, 2.6, ...CREAM, tail.inner);
-    b.ball(16, 23.5, -1.5, 7.5, 6.5, 6, ...back, body.inner);
-    b.ball(16, 22, 3, 4.5, 5.5, 3, ...CREAM, body.inner);
-    for (const s of sides) b.rod([16 + s * 4, 29, 4, 2], [16 + s * 3.5, 21, 3, 2.2], ...coat, body.inner);
-    feet = paws(b, [[11.5, 5.5], [20.5, 5.5]], 29, 3, 1.8, 3, ...CREAM);
-    b.rod([16, 18.5, 1, 5.6], [16, 16.5, 1, 5.4], ...RED, body.inner);
-    b.stamp('heart', 16, 20.5, 8, body.inner);
-    ears(12.5, 9, 3, 7.5);
-    b.ball(16, 10, 1, 8, 7.2, 6.5, ...coat, head.inner);
-    face(13.5, 6, [4.5, 3.2], true);
-    e = eyes(b, 16, 8.5, 3.8, 9, head.inner);
-    cheeks(b, 16, 12, 6, 7, head.inner);
-  } else {
-    chain(b, [[25, 25, -5, 3], [31, 20, -6, 3.6], [32, 12, -6, 3.2]], ...back, tail.inner);
-    b.ball(31.5, 9, -6, 4, 4.5, 4, ...CREAM, tail.inner);
-    cloak(b, 16, 9, 30, 8, 17, -9, ...RED, body.inner);
-    b.ball(16, 20.5, -2, 11, 10, 8, ...back, body.inner);
-    for (const s of sides){
-      b.ball(16 + s * 11, 25, -1, 5, 5.5, 6, ...coat, body.inner);
-      b.rod([16 + s * 6.5, 29, 5, 3.6], [16 + s * 6, 18, 3, 4], ...coat, body.inner);
-    }
-    feet = paws(b, [[9, 7.5], [23, 7.5]], 28.5, 4.5, 2.5, 4, ...CREAM);
-    for (const [x, y, r] of [[11, 12, 4.5], [16, 14.5, 5], [21, 12, 4.5], [13, 18, 3], [19, 18, 3], [16, 21, 2.5]])
-      b.ball(x, y, 4.5, r, r, r * .7, ...CREAM, body.inner, 205);
-    b.stamp('bigheart', 16, 17, 10.5, body.inner);
-    ears(6, 11.5, 4, 9.5);
-    b.ball(16, 2, 1, 9.5, 8.5, 7.5, ...coat, head.inner);
-    for (const s of sides) b.ball(16 + s * 8, 6, 2, 3, 3.5, 3, ...coat, head.inner);
-    face(6, 7, [5.5, 3.6], true);
-    crown(b, 16, -5, 1, 4.5, head.inner);
-    e = eyes(b, 16, .5, 4.5, 10.5, head.inner);
-  }
+  return st === 0 ? puppy() : hound(st);
+}
+
+/* Kalboo: round, big-headed, sat on two paws. */
+function puppy(){
+  const b = builder(0), coat = ['e8a860', 'b87840'], back = ['d89858', 'a86c38'], ear = ['8c5430', '68381c'];
+  const body = b.group(16, 29), tail = b.group(20, 26, -4), head = b.group(16, 24, 1);
+  b.rod([19, 27, -3, 1.2], [23, 24, -4, 1], ...back, tail.inner);
+  b.ball(16, 26.5, -1, 5, 3.5, 4, ...back, body.inner);
+  const feet = paws(b, [[12.5, 3], [19.5, 3]], 29, 2.3, 1.6, 2.3, ...CREAM);
+  for (const s of sides) b.ball(16 + s * 7, 22, 1, 2.3, 4, 2.5, ...ear, head.inner);
+  b.ball(16, 20.5, 1, 7, 6, 5.5, ...coat, head.inner);
+  b.ball(16, 23.5, 5.5, 3.5, 2.5, 3.3, ...CREAM, head.inner);
+  b.stamp('dognose', 16, 22.5, 10, head.inner);
+  const e = eyes(b, 16, 20, 3.2, 8, head.inner);
+  cheeks(b, 16, 23, 5.5, 6, head.inner);
   return { b, head, body, feet, tails: [tail], eyes: e, move: 'hop' };
+}
+
+/* Grown up: a long-legged hound like a saluki, stood side on, with a real snout and feathered ears and tail. */
+function hound(st){
+  const b = builder(st), coat = ['e8a860', 'b87840'], ear = ['8c5430', '68381c'], plume = ['d89858', 'a86c38'];
+  let l, body, head, tail, e, mid;
+  /* A snout from the face down and out to the nose. */
+  const snout = (from, to) => {
+    b.rod(from, to, ...CREAM, head.inner);
+    b.ball(to[0], to[1], to[2], to[3], to[3], to[3], ...CREAM, head.inner);
+    b.ball(to[0] - .6, to[1] - .8, to[2] + to[3] * .8, to[3] * .7, to[3] * .6, to[3] * .6, INK, INK, head.inner, 255);
+  };
+  if (st === 1){
+    mid = 17;
+    l = legs(b, [[13, 2.5], [17, -3.5], [23, 2.5], [27, -3.5]], 22, 1.4, ...coat, 'fff0d0');
+    body = b.group(19, 21);
+    b.ball(20.5, 20.5, -1, 7.5, 3.8, 4.2, ...coat, body.inner, HIDE);
+    b.ball(15.5, 21, -.5, 4.8, 5.2, 4.6, ...coat, body.inner, HIDE);
+    b.ball(14, 22.5, 2.5, 3, 3.6, 2.4, ...CREAM, body.inner, 205);
+    tail = b.group(27, 19, -1);
+    chain(b, [[27, 19.5, -1, 1.4], [31, 17, -1, 1.5], [32, 12, -1, 1.2]], ...coat, tail.inner);
+    b.ball(32, 11.5, -1, 1.8, 2.6, 1.6, ...CREAM, tail.inner);
+    b.rod([15, 20, 0, 3.4], [11.5, 12, 1, 2.6], ...coat);
+    b.rod([13.6, 17.2, .4, 3.7], [12.9, 15.5, .6, 3.5], ...RED);
+    b.stamp('heart', 12.5, 19.5, 6);
+    head = b.group(11, 13, 1);
+    b.ball(11, 9.5, 1.5, 5.2, 4.9, 4.6, ...coat, head.inner);
+    snout([9.5, 11, 3, 3], [5.5, 13, 6.5, 2.1]);
+    for (const s of sides) chain(b, [[11 + s * 4.2, 6.5, 1, 1.8], [11 + s * 5.8, 11, 1.5, 2.2], [11 + s * 5.6, 15.5, 1.5, 1.6]], ...ear, head.inner);
+    e = eyes(b, 11, 8.5, 2.6, 7.5, head.inner);
+  } else {
+    mid = 20;
+    l = legs(b, [[11, 4], [17, -5], [28, 4], [33, -5]], 18, 1.9, ...coat, 'fff0d0');
+    body = b.group(22, 16);
+    b.ball(23, 15.5, -1, 10.5, 5, 5.5, ...coat, body.inner, HIDE);
+    b.ball(16, 17, -.5, 7, 8, 6.2, ...coat, body.inner, HIDE);
+    b.ball(30.5, 15.5, -1, 5.5, 6, 5.5, ...coat, body.inner, HIDE);
+    for (const [x, y, r] of [[13, 16, 4], [14.5, 20.5, 3.4], [11.5, 12.5, 3.2]]) b.ball(x, y, 4.2, r, r, r * .7, ...CREAM, body.inner, 205);
+    saddle(b, 24, 11.5, 20, 4.2, 5.8, -1, 5.8, body.inner);
+    b.stamp('goldheart', 24, 15.5, 7.5, body.inner);
+    tail = b.group(34, 14, -1);
+    chain(b, [[34, 14, -1, 2], [39, 10, -1, 2], [41, 3, -1, 1.6], [38.5, -1, -1, 1.2]], ...coat, tail.inner);
+    for (const [x, y, rx, ry] of [[40.5, 13, 2.4, 4], [43, 7, 2.2, 4.4], [43, .5, 2, 3.4]]) b.ball(x, y, -1.5, rx, ry, 1.6, ...CREAM, tail.inner, 204);
+    b.rod([17, 14, 0, 5.2], [11.5, 1, 1, 3.6], ...coat);
+    b.rod([15.2, 9.6, .3, 5.2], [14.3, 7.4, .5, 5], ...GOLD);
+    head = b.group(11, 4, 1);
+    b.ball(10, -1.5, 1.5, 6.2, 5.8, 5.2, ...coat, head.inner);
+    snout([8, .5, 3.5, 3.8], [1.5, 3.5, 7.5, 2.6]);
+    for (const s of sides){
+      chain(b, [[10 + s * 5, -4.5, 1, 2.2], [10 + s * 7.5, 1, 1.5, 2.8], [10 + s * 7.8, 7, 1.5, 3], [10 + s * 6.8, 12, 1.5, 2]], ...ear, head.inner);
+      b.ball(10 + s * 6.8, 14, 1.5, 1.6, 2.4, 1.6, ...plume, head.inner);
+    }
+    crown(b, 10, -6, 1.5, 3.6, head.inner);
+    e = eyes(b, 10, -2.5, 3.2, 8.5, head.inner);
+  }
+  return { b, head, body, legs: l, tails: [tail], eyes: e, kind: 'lead', mid };
 }
 
 function llama(st){
