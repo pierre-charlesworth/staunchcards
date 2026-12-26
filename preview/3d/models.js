@@ -14,15 +14,16 @@ export const FORMS = ['ar', 'it'].flatMap(lang => LINES[lang].flatMap((line, spe
 const K = { r: 'e8505c', w: 'ffffff', y: 'ffd942', o: 'c6932c', k: INK, p: 'f8a0b8', g: '60c070' };
 /* The fixed-size pixel details, exactly as the 2D art stamps them. */
 const STAMPS = {
-  // eyes by age: big and glossy, then plain, then with a heavy lid slanting to the nose
+  // eyes by age: big and glossy, then plain, then wide and bright
   eye0: [['wwk', 'wkk', 'kkk', 'kkk'], { w: 'ffffff', k: INK }],
   eye1: [['wk', 'kk', 'kk'], { w: 'ffffff', k: INK }],
-  eye2L: [['kk..', '.kkk', '.wkk', '.kkk'], { w: 'ffffff', k: INK }],
-  eye2R: [['..kk', 'kkk.', 'wkk.', 'kkk.'], { w: 'ffffff', k: INK }],
+  eye2L: [['wwk', 'wkk', 'kkk'], { w: 'ffffff', k: INK }],
+  eye2R: [['wwk', 'wkk', 'kkk'], { w: 'ffffff', k: INK }],
   shut0: [['...', '...', 'kkk', '...'], { k: INK }],
   shut1: [['..', 'kk', '..'], { k: INK }],
-  shut2: [['....', '....', 'kkkk', '....'], { k: INK }],
+  shut2: [['...', 'kkk', '...'], { k: INK }],
   cheek: [['pp'], { p: 'f08080' }],
+  smile: [['k...k', '.kkk.'], { k: INK }],
   dot: [['k'], { k: INK }],
   moon: [['.yy', 'yy.', 'yy.', '.yy'], K],
   heart: [['.r.r.', 'rwrrr', 'rrrrr', '.rrr.', '..r..'], K],
@@ -231,22 +232,22 @@ function bee(st){
       b.ball(16 + s * 21, -3, -6.6, 5, 4, 1.4, ...glass, p);
       b.ball(16 + s * 15, 13, -6, 8, 5, 1.3, ...glass, p);
       b.ball(16 + s * 12, 19, -5.5, 4.5, 3.5, 1.2, ...glass, p);
-      b.stamp('heart', 16 + s * 19, 1, -4.5, p);
     });
     b.ball(16, 19, -1, 10, 10, 8, ...yellow, body.inner);
     stripes(b, 19, 10, 10, 8, -1, [17, 21.5, 26], 1.2, body.inner);
     b.rod([16, 25, -7, 3], [16, 31, -16, .2], INK, INK, body.inner, 255);
-    for (const s of sides) chain(b, [[16 + s * 8, 14, 3, 1.3], [16 + s * 12, 19, 6, 1.1], [16 + s * 10, 23, 8, .9]], INK, INK, body.inner, 255);
-    ruff(b, 16, 9.5, .5, 7.5, 6.5, 3, ...WHITE, body.inner, 13);
-    b.stamp('bigheart', 16, 13.5, 11, body.inner);
+    ruff(b, 16, 10.5, .5, 7.5, 6.5, 2.7, ...WHITE, body.inner, 13);
+    b.stamp('bigheart', 16, 15.5, 11, body.inner);
+    for (const s of sides) b.ball(16 + s * 5, 15.5, 9.5, 2.2, 2, 1.8, 'ffe270', 'e0a820', body.inner);
     b.ball(16, 2, 2, 8, 7, 6.5, ...light, head.inner);
     for (const s of sides){
-      chain(b, [[16 + s * 6, -3, 1, .7], [16 + s * 10, -6, 1, .7], [16 + s * 12, -3, 1, .7]], INK, INK, head.inner, 255);
-      b.ball(16 + s * 12, -2, 1.5, 2, 2, 2, ...RED, head.inner);
+      chain(b, [[16 + s * 5, -3, 1, .7], [16 + s * 7, -7, 1, .7], [16 + s * 10, -8.5, 1, .7]], INK, INK, head.inner, 255);
+      b.stamp('heart', 16 + s * 11.5, -9, 2, head.inner, null);
     }
     crown(b, 16, -3.5, 1.5, 4.5, head.inner);
-    e = eyes(b, 16, 2, 4, 9.5, head.inner);
-    cheeks(b, 16, 5.5, 6, 8, head.inner);
+    e = eyes(b, 16, .8, 3.8, 9.5, head.inner);
+    cheeks(b, 16, 4, 6, 8, head.inner);
+    b.stamp('smile', 16, 5, 10, head.inner);
   }
   return { b, head, body, eyes: e, wings, move: 'fly' };
 }
