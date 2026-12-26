@@ -1,6 +1,7 @@
 /* Each language's pet: loading, saving, feeding, hatching and retiring. The rules are in pet-core.js. */
 import { L, WORDS, srs, goal, idxsFor } from './state.js';
 import { toRecord, feed, hatch, familiarCount, answeredCount, hatchAt, eggAnswers, isLater, fedDays, retire, rename, fullName, dressEgg, collection, greet, cheer, LINES, care, evolve, knownCount, earnItems } from './pet-core.js';
+import { giveTemper, visit, findOn, gentle } from './pet-life.js';
 import { dayKey, recordDay } from './srs-core.js';
 
 export const PET_PREFIX = 'vocab-pet-v1-';
@@ -31,12 +32,16 @@ export function petState(){
   const dressed = dressEgg(old);
   let rec = hatch(dressed, answered, goal);
   const justHatched = rec !== dressed;
+  rec = giveTemper(rec);                     // new hatchlings, and creatures from before temperaments
   // a creature from before hunger existed starts counting today, so it is never asleep on arrival
   if (rec.s !== null && !rec.born) rec = { ...rec, born: dayKey() };
   // a goal lowered to what has already been done today counts as met
   const today = dayKey(), d = rec.days[today];
   if (d && !d.goal && d.g >= goal) rec = { ...rec, days: { ...rec.days, [today]: { ...d, goal: true } } };
-  const { mood, woken } = rec.s === null ? { mood: 'full', woken: 0 } : care(rec.born, rec.days, today);
+  const cared = rec.s === null ? { mood: 'full', woken: 0 } : care(rec.born, rec.days, today), { woken } = cared;
+  const back = visit(rec, Date.now(), today, { fed: fedDays(rec, today), asleep: cared.mood === 'asleep' });
+  rec = back.rec;
+  const mood = gentle(cared.mood, rec, today);
   // grows only while awake, and not in the same breath as hatching
   const form = rec.f;
   if (!justHatched && mood !== 'asleep') rec = evolve(rec, familiar, known);
@@ -45,8 +50,14 @@ export function petState(){
   const hi = greet(rec, today);
   rec = hi.rec;
   if (rec !== old) save(rec);
-  return { hello: hi.hello, species: rec.s, rare: !!rec.rare, egg: rec.egg ?? 0, nick: rec.nick ?? '', naming: !!rec.naming, later: isLater(rec), ate: rec.ate, answered, hatchAt: hatchAt(goal), familiar, justHatched, mood, woken, form: rec.f, evolvedFrom: rec.f > form ? form : null, known,
+  return { temper: rec.temper, welcome: back.welcome, doing: back.doing, found: back.found, find: findOn(rec, today), hello: hi.hello, species: rec.s, rare: !!rec.rare, egg: rec.egg ?? 0, nick: rec.nick ?? '', naming: !!rec.naming, later: isLater(rec), ate: rec.ate, answered, hatchAt: hatchAt(goal), familiar, justHatched, mood, woken, form: rec.f, evolvedFrom: rec.f > form ? form : null, known,
     items: rec.items, newItems: rec.items.filter(id => !had.includes(id)), done: rec.days[today]?.g ?? 0, goal };
+}
+
+/* The app is being put away: note when, so that coming back can tell how long it has been. */
+export function leavePet(lang){
+  const rec = load(lang);
+  if (rec.seen) save({ ...rec, seen: Date.now() }, lang);
 }
 
 /* For the sanctuary, which both languages share: who has retired there, oldest first, and who could. */

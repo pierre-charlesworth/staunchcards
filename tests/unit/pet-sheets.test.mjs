@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CELL, clipsFor, artId, frameFor } from '../../src/pet-sheets.js';
+import { CELL, clipsFor, artId, frameFor, STILL_AT } from '../../src/pet-sheets.js';
 import { LINES, IDLES, idlePose, stillPose } from '../../src/pet-core.js';
 
 const every = ['ar', 'it'].flatMap(lang => LINES[lang].flatMap((_, species) => [0, 1, 2].map(form => ({ lang, species, form }))));
@@ -30,4 +30,16 @@ test('it walks the way it is going, and with reduced motion holds one frame', ()
   assert.equal(frameFor(c, { walking: true }).clip, 'walkL');
   assert.deepEqual([0, 1.3, 2.9].map(t => frameFor(c, { t, still: true, walking: true }).col), [0, 0, 0]);
   assert.equal(frameFor(c, { eyes: 'asleep' }).clip, 'sleep');
+});
+
+test('every act has a clip in every sheet, and holds one telling frame with reduced motion', () => {
+  for (const creature of every) for (const act of Object.keys(STILL_AT)) for (const t of [0, .7, 9.4]){
+    const clip = clipsFor(creature)[act];
+    for (const still of [false, true]){
+      const got = frameFor(creature, { t, still, act, walking: true });
+      assert.equal(got.clip, act);
+      assert.ok(Number.isInteger(got.col) && got.col >= 0 && got.col < clip.frames);
+    }
+    assert.equal(frameFor(creature, { t, still: true, act }).col, Math.floor(STILL_AT[act] * clip.frames));
+  }
 });

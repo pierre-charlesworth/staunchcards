@@ -4,6 +4,9 @@
 Nothing in progress.
 
 ## To check
+- On a real phone: stroking (the page must still scroll up and down from the floor), the five taps, and the chirps.
+- The scratch is one added paw in the head's colour on every line; see if any line wants its own.
+- Temperaments move the groggy and curled hours a little (table in ARCHITECTURE.md); confirm that is wanted.
 - On a real phone: how the card lifts, tilts, flips and flies off.
 - The progress dots in the menu still use the old orange shades, not the frame metals.
 - On a real phone: the idle moves, especially how readable the slow chew is at phone size.
@@ -76,6 +79,8 @@ Ask the owner before building any of these.
 - Quizzing inside speech bubbles: bubbles are deliberately idle.
 
 ## Done
+- A livelier creature: time of day, temperaments, tap and stroke, study reactions, things to say and find after time
+  away, a welcome back, lazy days, hunger from 2 days and optional chirps.
 - Build, modules, tests and deploy on push; self-hosted fonts; offline support and install.
 - Animations, swipe, keyboard, slide-out menu, restored sessions.
 - Spaced review, daily goal, progress view, export and import, milestones.
