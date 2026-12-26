@@ -139,6 +139,10 @@ Ciao!, both words from the lists, so it waits if that word is the card showing).
 any earlier miss (`n > ok`) is got right, once per word a day. Neither happens while asleep, and nothing happens on a
 miss. With reduced motion there is no hop, and the jump is a still spark for a moment.
 
+Leech bug: a word with 4 or more misses (`n - ok`) that is still New or Learning puts one tiny bug on the creature,
+however many words qualify. A tap on it shows the most missed word and its meaning (never the card being asked). It hops
+off when no word qualifies (with reduced motion it just goes). It changes nothing else and saves nothing.
+
 A creature at home and stood still (full or only hungry, with no food, visit or bubble) now and then does an idle move:
 all of them nap, yawn and look around, and each line has one of its own, kept through its forms (`LINES[..].move`, the
 choreography in `IDLES` and `idlePose()`). A tap wakes it. The moves shift, squash and slice the existing sprite;

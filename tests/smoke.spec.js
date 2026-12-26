@@ -1164,3 +1164,28 @@ test('one hello on the first visit of the day, and a cheer for a once-missed wor
   await expect(bubble).toBeHidden();                              // once a day
   expect(errors).toEqual([]);
 });
+
+test('a word missed four times puts a bug on the creature until it is learned', async ({ page }) => {
+  const errors = await fresh(page);
+  const ids = await wordIds(page), floor = page.locator('#floor');
+  await page.goto('./data/languages.json');
+  await page.evaluate(ids => {
+    localStorage.clear(); localStorage.setItem('vocab-shuffle-v1', 'false');
+    const r = { b: 2, due: '2000-01-01', n: 6, ok: 2, last: '2000-01-01', f: '2000-01-01', d: null };
+    localStorage.setItem('vocab-srs-v1-ar', JSON.stringify({ [ids[0]]: r }));
+    const today = new Date(Date.now() - 4 * 3600e3).toLocaleDateString('en-CA');
+    localStorage.setItem('vocab-pet-v1-ar', JSON.stringify({ s: 0, born: today, greeted: today }));
+  }, ids);
+  await page.goto('./');
+  await expect(floor).toHaveAttribute('data-bug', 'yes');
+  const c = await page.locator('#petCanvas').boundingBox(), scale = c.width / Math.round(c.width / 2);
+  const x = Math.round(Math.round(c.width / 2) * .3);             // where the creature starts
+  await page.mouse.click(c.x + (x - 12) * scale, c.y + 29 * 2);
+  await expect(page.locator('#petName')).toHaveText('The bug’s word is the one on your card');
+  await reveal(page);
+  await page.mouse.click(c.x + (x - 12) * scale, c.y + 29 * 2);
+  await expect(page.locator('#petName')).toContainText('in');     // في · in
+  await page.click('#okBtn');                                     // up to box 3: Familiar
+  await expect(floor).toHaveAttribute('data-bug', '');
+  expect(errors).toEqual([]);
+});

@@ -16,9 +16,8 @@ Ask the owner before building any of these.
 - **Breeding,** after the sanctuary: the new egg can be bred from two retired creatures, including an Arabic and an
   Italian one (body from one, colours from the other, a pun name).
 - **Quirks:** a word missed 4 times gives the creature an odd mark; getting it to Known makes it a permanent trait
-  that can be inherited. Would replace the next idea.
+  that can be inherited. Would replace the leech bug.
 - **Friend links:** breed with a friend's creature through a link that carries its traits, with no server.
-- A "leech bug" that sits on the creature when a word keeps being missed.
 - Speech bubbles for hunger (needs new, checked phrases).
 - Audio for example sentences.
 - Progress synced across devices, or quizzing between two phones. Either needs a backend and its own plan.

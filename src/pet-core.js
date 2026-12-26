@@ -195,6 +195,27 @@ export function cheer(rec, id, entry, ok, today){
   return { rec: { ...rec, cheerDay: today, cheered: [...done, id] }, jump: true };
 }
 
+/* The leech bug: a word missed this often and still New or Learning puts a tiny bug on the creature. Looks only. */
+export const LEECH_MISSES = 4;
+const misses = e => e ? e.n - e.ok : 0;
+/* Every word that qualifies, the most missed first. */
+export const leeches = (words, srs) => words.filter(w => misses(srs[w.id]) >= LEECH_MISSES && ['new', 'learning'].includes(stageOf(srs[w.id])))
+  .sort((a, b) => misses(srs[b.id]) - misses(srs[a.id]));
+/* The one a tap on the bug names: avoid (the card being asked) only when no other qualifies, and then hidden. */
+export function leechToName(list, avoid){
+  const other = list.find(w => !avoid || (w.id !== avoid.id && w.term !== avoid.term && w.en !== avoid.en));
+  return other ? { word: other, hidden: false } : list.length ? { word: list[0], hidden: true } : null;
+}
+/* Where a tap on the floor lands, in canvas pixels: 'bug', 'pet' or null. pet: where the creature stands. With a bug
+   on its left, the creature's own 44px target shifts right so the two never overlap. */
+export const bugSpot = (pet, w) => ({ x: Math.max(TAP_REACH, Math.min(w - TAP_REACH, pet.x - 12)), y: pet.y - 15 });
+export function floorTap(x, y, pet, w, bug){
+  if (!bug) return Math.abs(x - pet.x) < TAP_REACH && y > pet.y - 26 ? 'pet' : null;
+  const at = bugSpot(pet, w);
+  if (Math.abs(x - at.x) < TAP_REACH && Math.abs(y - at.y) < TAP_REACH) return 'bug';
+  return x > at.x - TAP_REACH && x < at.x + 3 * TAP_REACH && y > pet.y - 26 ? 'pet' : null;
+}
+
 export const SAY_MAX = 30;       // longest example sentence that fits in a bubble
 export const SHAKY_SHARE = .75;  // how often it picks a word still being learned over one already Familiar
 

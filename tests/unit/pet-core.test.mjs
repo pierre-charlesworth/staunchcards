@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { greet, cheer, GREETINGS, cleanNick, fullName, rename, LINES, RETIRE_AFTER, fedDays, canRetire, retire, isLater, eggAnswers, LATER_MIDDLE_AT, LATER_FINAL_AT, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
+import { leeches, leechToName, bugSpot, floorTap, greet, cheer, GREETINGS, cleanNick, fullName, rename, LINES, RETIRE_AFTER, fedDays, canRetire, retire, isLater, eggAnswers, LATER_MIDDLE_AT, LATER_FINAL_AT, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
 import { makeBackup, parseBackup } from '../../src/srs-core.js';
 
 test('five lines of three forms in each language, on their own sprite rows', () => {
@@ -313,4 +313,30 @@ test('the greetings are words from the lists', async () => {
     const words = JSON.parse(await readFile(new URL('../../public/data/' + lang + '.json', import.meta.url)));
     assert.ok(words.some(w => w.term === text.replace('!', '').toLowerCase()), text);
   }
+});
+
+test('a bug for words missed 4 times and still New or Learning, the most missed first', () => {
+  const words = ['a', 'b', 'c', 'd', 'e'].map(id => ({ id, term: id, en: id }));
+  const srs = { a: { b: 1, n: 4, ok: 0 }, b: { b: 2, n: 9, ok: 3 }, c: { b: 3, n: 9, ok: 0 }, d: { b: 1, n: 3, ok: 0 } };
+  const found = leeches(words, srs);
+  assert.deepEqual(found.map(w => w.id), ['b', 'a']);
+  assert.equal(leechToName(found, null).word.id, 'b');
+  assert.equal(leechToName(found, words[1]).word.id, 'a');
+  assert.deepEqual(leechToName([words[0]], words[0]), { word: words[0], hidden: true });
+  assert.equal(leechToName([], null), null);
+});
+
+test('the bug and the creature each keep a 44px target, side by side', () => {
+  const W = 195;
+  for (const x of [12, 40, 100, 183]){
+    const pet = { x, y: 44 }, bug = bugSpot(pet, W), count = what => {
+      let n = 0;
+      for (let i = 0; i < W; i++) if (floorTap(i + .5, bug.y, pet, W, true) === what) n++;
+      return n;
+    };
+    assert.ok(count('bug') >= 22, 'bug ' + x);
+    assert.ok(count('pet') >= (x > 183 - 12 ? 10 : 22), 'pet ' + x);
+  }
+  assert.equal(floorTap(40, 30, { x: 40, y: 44 }, W, false), 'pet');
+  assert.equal(floorTap(28, 30, { x: 40, y: 44 }, W, false), null);
 });
