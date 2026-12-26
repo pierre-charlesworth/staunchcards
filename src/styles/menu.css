@@ -25,7 +25,7 @@
 .goal-pick span{margin-right:4px}
 .goal-pick .tog{min-width:44px}
 .menu>*,.progress-body>*{flex:none}
-.chip{position:relative;overflow:hidden}
+.chip{position:relative}
 .chip .bar{position:absolute;left:14px;right:14px;bottom:3px;height:3px;display:flex;border-radius:2px;overflow:hidden}
 .bar i{flex-basis:0}
 .s-new{background:var(--line)}

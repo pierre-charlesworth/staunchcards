@@ -2,7 +2,7 @@
    With reduced motion nothing moves: the picture is redrawn only when something changes. */
 import { $ } from '../dom.js';
 import { L, S, WORDS, srs, missed } from '../state.js';
-import { LINES, RETURN_DAYS, MIDDLE_AT, FINAL_AT, ITEMS, spriteRow, chatter } from '../pet-core.js';
+import { LINES, RETURN_DAYS, MIDDLE_AT, FINAL_AT, ITEMS, spriteRow, chatter, itemSpot, itemAt } from '../pet-core.js';
 import { petState } from '../pet.js';
 import { reduced } from '../motion.js';
 
@@ -135,7 +135,7 @@ canvas.addEventListener('click', e => {
   if (!state) return;
   const at = canvas.getBoundingClientRect(), x = (e.clientX - at.left) * W / at.width, y = (e.clientY - at.top) * H / at.height;
   const onPet = state.mood !== 'gone' && Math.abs(x - pet.x) < 11 && y > pet.y - 26;
-  const item = !onPet && y > BACK - 18 && y < BACK + 3 && ITEMS.find(i => state.items.includes(i.id) && Math.abs(x - spot(i.id)) < 8);
+  const item = !onPet && itemAt(x, y, state.items, W, BACK);
   clearTimeout(namedTimer); named = null;
   if (item){
     named = item; namedTimer = setTimeout(() => { named = null; label(); }, 2500);
@@ -147,8 +147,7 @@ canvas.addEventListener('click', e => {
   draw(0);
 });
 
-/* Each item's own fixed place along the back. */
-const spot = id => Math.round((ITEMS.findIndex(i => i.id === id) + .5) * W / ITEMS.length);
+const spot = id => itemSpot(id, W);
 
 /* What an item does while the creature plays with it: how far it moves, and whether it flips. */
 function playing(id, p){

@@ -51,6 +51,18 @@ export const ITEMS = [
   { id: 'clock', group: 'People, time & food' },
 ];
 
+/* Each item's own fixed place along the back of a floor w pixels wide (canvas pixels, half of CSS pixels). */
+export const itemSpot = (id, w) => Math.round((ITEMS.findIndex(i => i.id === id) + .5) * w / ITEMS.length);
+
+export const TAP_REACH = 11;    // canvas pixels either side, so a target is 44 CSS pixels wide
+/* The earned item a tap lands on, or undefined. back: the line the items stand on; the target is 44 CSS pixels tall.
+   Neighbours are closer than 44px, so where two reach, the nearer one wins. */
+export function itemAt(x, y, earned, w, back){
+  if (y <= back - 19 || y > back + 3) return undefined;
+  const away = i => Math.abs(x - itemSpot(i.id, w));
+  return ITEMS.filter(i => earned.includes(i.id) && away(i) < TAP_REACH).sort((a, b) => away(a) - away(b))[0];
+}
+
 /* Adds the items whose group has reached ITEM_AT. Earned items stay, even if words slip later. */
 export function earnItems(rec, words, srs){
   const has = ITEMS.filter(i => rec.items.includes(i.id) || familiarCount(srs, words.filter(w => w.set === i.group).map(w => w.id)) >= ITEM_AT).map(i => i.id);

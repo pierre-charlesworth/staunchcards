@@ -103,6 +103,9 @@ set's icon, its name and the language, then the sentences. The window is a fixed
 card to card; long words shrink to fit the window (`fitCard()`). Back and forward sit outside the card, either side of
 the word strip.
 
+Every control takes taps over at least 44 x 44 px, often more than it draws (`controls.css`; `itemAt()` for the floor items).
+The exception is the 500 dots of the word map, which are too close together.
+
 ## The pet
 One per language, on the floor at the bottom. It never turns back into an egg or an earlier form.
 

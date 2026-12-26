@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LINES, hatchAt, answeredCount, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
+import { LINES, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
 import { makeBackup, parseBackup } from '../../src/srs-core.js';
 
 test('five lines of three forms in each language, on their own sprite rows', () => {
@@ -131,4 +131,17 @@ test('chatter: only met words, never the card on screen, help only while shaky',
   assert.equal(chatter(words, srs, none, { form: 2, avoid: words[0], group: 'Verbs' }).text.includes('coffee'), false);
   assert.equal(chatter(words, srs, none, { form: 2, group: 'Home' }).text, 'a big house');
   assert.match(chatter(words, srs, none, { form: 1, group: 'Home' }).text, /^house[!?]$/);
+});
+
+test('an item takes taps 44px wide and tall, and the nearer of two neighbours wins', () => {
+  const W = 179, back = 37, at = itemSpot('ball', W), hit = (dx, y = 30, earned = ['ball']) => itemAt(at + dx, y, earned, W, back)?.id;
+  assert.equal(hit(10.5), 'ball');
+  assert.equal(hit(-10.5), 'ball');
+  assert.equal(hit(11.5), undefined);
+  assert.equal(hit(0, back - 18), 'ball');
+  assert.equal(hit(0, back + 3), 'ball');
+  assert.equal(hit(0, back - 19), undefined);
+  const next = itemSpot('skateboard', W);
+  assert.equal(itemAt(at + 7, 30, ['ball', 'skateboard'], W, back).id, 'ball');
+  assert.equal(itemAt(next - 7, 30, ['ball', 'skateboard'], W, back).id, 'skateboard');
 });

@@ -891,3 +891,35 @@ test('the swipe tip can be closed', async ({ page }) => {
   await expect(page.locator('#tip')).toBeHidden();
   await expect(page.locator('#answer')).toBeVisible();
 });
+
+/* What a finger actually reaches: walk out from the middle of each control while the tap still lands on it. */
+const tooSmall = page => page.evaluate(() => [...document.querySelectorAll('button')].flatMap(el => {
+  if (el.closest('.dots,[inert]') || el.disabled || !el.checkVisibility({ visibilityProperty: true })) return [];
+  el.scrollIntoView({ block: 'center' });
+  const r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+  const hit = (dx, dy) => { const t = document.elementFromPoint(x + dx, y + dy); return t === el || el.contains(t); };
+  if (!hit(0, 0)) return [];
+  const reach = (dx, dy) => { let n = 0; while (n < 30 && hit(dx * (n + 1), dy * (n + 1))) n++; return n; };
+  const w = reach(-1, 0) + reach(1, 0) + 1, h = reach(0, -1) + reach(0, 1) + 1;
+  return w < 44 || h < 44 ? [(el.id || el.textContent.trim()) + ' ' + w + 'x' + h] : [];
+}));
+
+for (const [w, h] of [[390, 844], [360, 580]]) test(`every button is at least 44px to touch at ${w}x${h}`, async ({ page }) => {
+  await page.setViewportSize({ width: w, height: h });
+  await fresh(page);
+  const unhide = (...ids) => page.evaluate(ids => ids.forEach(id => { document.getElementById(id).hidden = false; }), ids);
+  const hide = (...ids) => page.evaluate(ids => ids.forEach(id => { document.getElementById(id).hidden = true; }), ids);
+  expect(await tooSmall(page)).toEqual([]);
+  await reveal(page);
+  expect(await tooSmall(page)).toEqual([]);                      // includes the swipe tip
+  await hide('tip');
+  for (const id of ['toast', 'award']){ await unhide(id); expect(await tooSmall(page)).toEqual([]); await hide(id); }
+  await toggleMenu(page); await page.click('#progressBtn');
+  await unhide('confirm', 'importConfirm');
+  expect(await tooSmall(page)).toEqual([]);
+  await hide('confirm');
+  await toggleMenu(page);
+  await markAll(page, '#missBtn');
+  await expect(page.locator('#summary')).toBeVisible();
+  expect(await tooSmall(page)).toEqual([]);
+});
