@@ -11,6 +11,34 @@ Nothing in progress.
 - A fluent speaker should spot-check the words, romanisation and sentences, which were machine-written for the most part.
   `npm run validate` also lists sentences that don't contain the word as written; inflected forms are expected there.
 
+## Planned, not built
+The owner has to agree each of these before it is built.
+
+### Cosmetic drops
+Rare items to collect in the book. Looks only.
+
+**When one drops.** A right answer on a review at least 3 days after the word's last one. A word gives at most one item,
+ever; until it has, each such review is another roll.
+
+**Rate.** 1 in 60, never an item already found, only that language's six. The Due cap (3 x the daily goal) limits the
+rolls: about 20 a day at a goal of 10, so about one item every 3 days and all twelve in five or six weeks of daily study
+in both languages. At a goal of 5 it takes about twice as long, at 20 about half.
+
+| Arabic | Italian |
+|---|---|
+| Brass coffee pot | Moka pot |
+| Lantern | Carnival mask |
+| Pomegranate | Lemon branch |
+| Date palm | Olive jar |
+| Oud | Violin |
+| Astrolabe | Gondola |
+
+**Art.** Twelve 16 x 16 icons, one frame each, added to `tools/make_items.py` as a second sheet. Silhouettes for
+items not found yet are made in code.
+
+**Saved data.** In each language's pet record: `finds` (`{ id, on }` each) and `gave` (word ids that have dropped one).
+Both go out with export. Old records read as nothing found. A new find gets a short sparkle, still with reduced motion.
+
 ## Ideas, not agreed
 Ask the owner before building any of these.
 - **Breeding,** after the sanctuary: the new egg can be bred from two retired creatures, including an Arabic and an
