@@ -952,7 +952,7 @@ async function idler(page, { species, lang = 'ar', random = .1, hour = 12 }) {
   await page.goto('./data/languages.json');
   await page.evaluate(([lang, species]) => {
     localStorage.clear(); localStorage.setItem('vocab-language-v1', lang);
-    localStorage.setItem('vocab-pet-v1-' + lang, JSON.stringify({ s: species, born: '2026-03-10' }));
+    localStorage.setItem('vocab-pet-v1-' + lang, JSON.stringify({ s: species, born: '2026-03-10', greeted: '2026-03-10' }));
   }, [lang, species]);
   await page.goto('./');
   await expect(page.locator('#posBig')).toHaveText('1');
@@ -1141,4 +1141,26 @@ test('skipping the nickname leaves just the species', async ({ page }) => {
   await expect(page.locator('#petName')).not.toContainText('·');
   await page.reload();
   await expect(page.locator('#nameForm')).toBeHidden();
+});
+
+test('one hello on the first visit of the day, and a cheer for a once-missed word', async ({ page }) => {
+  const errors = await fresh(page);
+  const ids = await wordIds(page), bubble = page.locator('#petSays'), floor = page.locator('#floor');
+  await page.goto('./data/languages.json');
+  await page.evaluate(id => {
+    localStorage.clear(); localStorage.setItem('vocab-shuffle-v1', 'false');
+    localStorage.setItem('vocab-srs-v1-ar', JSON.stringify({ [id]: { b: 1, due: '2000-01-01', n: 1, ok: 0, last: '2000-01-01', f: '2000-01-01', d: null } }));
+    localStorage.setItem('vocab-pet-v1-ar', JSON.stringify({ s: 0, born: new Date(Date.now() - 4 * 3600e3).toLocaleDateString('en-CA') }));
+  }, ids[0]);
+  await page.goto('./');
+  await expect(bubble).toContainText('مرحبًا');
+  await grade(page, 1);                                           // the once-missed word is first in Due
+  await expect(floor).toHaveAttribute('data-cheer', 'yes');
+  await expect(floor).toHaveAttribute('data-cheer', '');
+  await grade(page, 1);                                           // a new word: no jump
+  await expect(floor).toHaveAttribute('data-cheer', '');
+  await page.reload();
+  await page.waitForTimeout(1500);
+  await expect(bubble).toBeHidden();                              // once a day
+  expect(errors).toEqual([]);
 });

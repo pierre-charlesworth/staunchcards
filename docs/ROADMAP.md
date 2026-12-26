@@ -19,8 +19,7 @@ Ask the owner before building any of these.
   that can be inherited. Would replace the next idea.
 - **Friend links:** breed with a friend's creature through a link that carries its traits, with no server.
 - A "leech bug" that sits on the creature when a word keeps being missed.
-- A reaction from the creature when a card is missed.
-- Speech bubbles for hunger and greetings (needs new, checked phrases).
+- Speech bubbles for hunger (needs new, checked phrases).
 - Audio for example sentences.
 - Progress synced across devices, or quizzing between two phones. Either needs a backend and its own plan.
 

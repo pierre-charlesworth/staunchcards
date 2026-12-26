@@ -1,8 +1,8 @@
-import { S, L, WORDS, SETS, missed, setMissed, keyOf, idxsFor, newDeck, hooks } from './state.js';
+import { S, L, WORDS, SETS, srs, missed, setMissed, keyOf, idxsFor, newDeck, hooks } from './state.js';
 import { saveMissed, saveShuffle, loadShuffle, hasFlipped, saveFlipped, LANG_KEY } from './store.js';
 import { scheduleSave } from './session.js';
 import { grade } from './srs.js';
-import { feedPet, countPetCard, retirePet, namePet } from './pet.js';
+import { feedPet, countPetCard, retirePet, namePet, cheerPet } from './pet.js';
 import { countCard, chooseGoal } from './goal.js';
 import { dayKey } from './srs-core.js';
 
@@ -11,7 +11,7 @@ import { dayKey } from './srs-core.js';
 const ALL = ['card', 'strip', 'progress', 'menu'];
 
 export function dispatch(action){
-  let changed = ALL, anim = null, goalMet = false, food = false, firstFlip = false;
+  let changed = ALL, anim = null, goalMet = false, food = false, jump = false, firstFlip = false;
   switch (action.type){
     case 'open-day':   // first visit of a study day: Due, or the last set used when nothing is due
       S.lang = L.id; S.day = dayKey(); S.shuffle = loadShuffle();
@@ -57,6 +57,7 @@ export function dispatch(action){
       const gain = grade(k, ok, prev !== undefined);
       if (gain) S.gains[i] = gain;
       if (gain?.up) food = feedPet(k);
+      jump = cheerPet(k, srs[k], ok);       // before today's goal is counted: a card that wakes it doesn't also cheer
       // counts once per card, and only when its answer was showing
       if (prev === undefined && (S.revealed || S.quiz)){ goalMet = countCard(ok); countPetCard(ok); }
       if (goalMet) S.goalMet = true;
@@ -83,7 +84,7 @@ export function dispatch(action){
     default: return null;
   }
   if (SETS.includes(S.set)) S.lastSet = S.set;
-  const result = { type: action.type, lang: action.lang, anim, changed, goalMet, food, firstFlip };
+  const result = { type: action.type, lang: action.lang, anim, changed, goalMet, food, jump, firstFlip };
   hooks.update(result);
   scheduleSave();
   return result;

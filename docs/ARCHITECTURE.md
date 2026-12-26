@@ -64,7 +64,7 @@ Each language has 500 words in 11 sets. Line order is the order new words are in
 |---|---|
 | `vocab-srs-v1-<lang>` | Review record per word id; `r` counts due reviews got right since Known |
 | `vocab-missed-v1-<lang>` | Missed word ids |
-| `vocab-pet-v1-<lang>` | Creature: species, form, birth day, its own goal days, food given today, items, nickname |
+| `vocab-pet-v1-<lang>` | Creature: species, form, birth day, its own goal days, food given today, items, nickname, last hello and today's cheered words |
 | `vocab-days-v1`, `vocab-goal-v1` | Cards per day, chosen goal (both languages together) |
 | `vocab-awards-v1` | Milestones and their dates |
 | `vocab-session-v1` | Current deck and position, the study day (`day`) and last named set (`lastSet`); older records lack the last two |
@@ -133,6 +133,11 @@ nicknames are not asked.
 
 Speech: the baby says a word, the middle form adds "!" or "?", the final form says an example of 30 characters or fewer.
 The first bubble comes after 8 to 14 seconds, then every 30 to 60, each for 5. Bubbles take no taps and change nothing.
+
+Reactions: on the first visit of a study day in each language the creature hops and says hello (`GREETINGS`: مرحبًا,
+Ciao!, both words from the lists, so it waits if that word is the card showing). It does a short jump when a word with
+any earlier miss (`n > ok`) is got right, once per word a day. Neither happens while asleep, and nothing happens on a
+miss. With reduced motion there is no hop, and the jump is a still spark for a moment.
 
 A creature at home and stood still (full or only hungry, with no food, visit or bubble) now and then does an idle move:
 all of them nap, yawn and look around, and each line has one of its own, kept through its forms (`LINES[..].move`, the

@@ -1,6 +1,6 @@
 /* Each language's pet: loading, saving, feeding, hatching and retiring. The rules are in pet-core.js. */
 import { L, WORDS, srs, goal, idxsFor } from './state.js';
-import { toRecord, feed, hatch, familiarCount, answeredCount, hatchAt, eggAnswers, isLater, fedDays, retire, rename, fullName, LINES, care, evolve, knownCount, earnItems } from './pet-core.js';
+import { toRecord, feed, hatch, familiarCount, answeredCount, hatchAt, eggAnswers, isLater, fedDays, retire, rename, fullName, greet, cheer, LINES, care, evolve, knownCount, earnItems } from './pet-core.js';
 import { dayKey, recordDay } from './srs-core.js';
 
 export const PET_PREFIX = 'vocab-pet-v1-';
@@ -41,8 +41,10 @@ export function petState(){
   if (!justHatched && mood !== 'asleep') rec = evolve(rec, familiar, known);
   const had = rec.items;
   rec = earnItems(rec, WORDS, srs);
+  const hi = greet(rec, today);
+  rec = hi.rec;
   if (rec !== old) save(rec);
-  return { species: rec.s, nick: rec.nick ?? '', naming: !!rec.naming, later: isLater(rec), ate: rec.ate, answered, hatchAt: hatchAt(goal), familiar, justHatched, mood, woken, form: rec.f, evolvedFrom: rec.f > form ? form : null, known,
+  return { hello: hi.hello, species: rec.s, nick: rec.nick ?? '', naming: !!rec.naming, later: isLater(rec), ate: rec.ate, answered, hatchAt: hatchAt(goal), familiar, justHatched, mood, woken, form: rec.f, evolvedFrom: rec.f > form ? form : null, known,
     items: rec.items, newItems: rec.items.filter(id => !had.includes(id)), done: rec.days[today]?.g ?? 0, goal };
 }
 
@@ -71,4 +73,10 @@ export function petName(lang){
 export function namePet(lang, text){
   const old = load(lang), rec = rename(old, text);
   return rec !== old && save(rec, lang);
+}
+/* True if getting this word right is worth a jump. entry: its review record, after grading. */
+export function cheerPet(id, entry, ok){
+  const { rec, jump } = cheer(load(), id, entry, ok, dayKey());
+  if (jump) save(rec);
+  return jump;
 }

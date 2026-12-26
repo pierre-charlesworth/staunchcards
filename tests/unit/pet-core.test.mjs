@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanNick, fullName, rename, LINES, RETIRE_AFTER, fedDays, canRetire, retire, isLater, eggAnswers, LATER_MIDDLE_AT, LATER_FINAL_AT, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
+import { greet, cheer, GREETINGS, cleanNick, fullName, rename, LINES, RETIRE_AFTER, fedDays, canRetire, retire, isLater, eggAnswers, LATER_MIDDLE_AT, LATER_FINAL_AT, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
 import { makeBackup, parseBackup } from '../../src/srs-core.js';
 
 test('five lines of three forms in each language, on their own sprite rows', () => {
@@ -278,4 +278,39 @@ test('each creature keeps its own name, also in the sanctuary and in a backup', 
   assert.deepEqual(toRecord(JSON.parse(JSON.stringify(rec))), rec);
   const file = parseBackup(JSON.stringify(makeBackup([['vocab-pet-v1-ar', JSON.stringify(rec)]], '2026-03-01')));
   assert.equal(toRecord(JSON.parse(file['vocab-pet-v1-ar'])).retired[0].nick, 'Zu');
+});
+
+test('one hello per study day, never from an egg or a sleeper, and the day is used up either way', () => {
+  const pet = toRecord({ s: 0, born: '2026-01-01' });
+  const first = greet(pet, '2026-01-02');
+  assert.equal(first.hello, true);
+  assert.equal(greet(first.rec, '2026-01-02').hello, false);
+  assert.equal(greet(first.rec, '2026-01-03').hello, true);
+  for (const quiet of [toRecord(null), toRecord({ s: 0, born: '2025-01-01' })]){
+    const r = greet(quiet, '2026-01-02');
+    assert.deepEqual([r.hello, r.rec.greeted], [false, '2026-01-02']);
+  }
+  assert.deepEqual(toRecord(JSON.parse(JSON.stringify(first.rec))), first.rec);
+});
+
+test('it jumps for a once-missed word got right, once per word a day, never asleep or on a miss', () => {
+  const pet = toRecord({ s: 0, born: '2026-01-01' }), shaky = { n: 3, ok: 2 }, today = '2026-01-02';
+  const first = cheer(pet, 'a', shaky, true, today);
+  assert.equal(first.jump, true);
+  assert.equal(cheer(first.rec, 'a', shaky, true, today).jump, false);
+  assert.equal(cheer(first.rec, 'b', shaky, true, today).jump, true);
+  assert.equal(cheer(first.rec, 'a', shaky, true, '2026-01-03').jump, true);
+  assert.equal(cheer(pet, 'a', shaky, false, today).jump, false);
+  assert.equal(cheer(pet, 'a', { n: 2, ok: 2 }, true, today).jump, false);
+  assert.equal(cheer(toRecord(null), 'a', shaky, true, today).jump, false);
+  assert.equal(cheer(pet, 'a', shaky, true, '2026-03-01').jump, false);        // asleep
+  assert.deepEqual(toRecord(JSON.parse(JSON.stringify(first.rec))), first.rec);
+});
+
+test('the greetings are words from the lists', async () => {
+  const { readFile } = await import('node:fs/promises');
+  for (const [lang, { text }] of Object.entries(GREETINGS)){
+    const words = JSON.parse(await readFile(new URL('../../public/data/' + lang + '.json', import.meta.url)));
+    assert.ok(words.some(w => w.term === text.replace('!', '').toLowerCase()), text);
+  }
 });

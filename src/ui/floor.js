@@ -3,7 +3,7 @@
 import { $ } from '../dom.js';
 import { L, S, WORDS, srs, missed } from '../state.js';
 import { LINES, WAKE_DAYS, MIDDLE_AT, FINAL_AT, LATER_MIDDLE_AT, LATER_FINAL_AT, ITEMS, spriteRow, chatter, itemSpot, itemAt,
-  IDLES, STILL_FOR, fullName, pickIdle, idlePose, stillPose, isDark } from '../pet-core.js';
+  IDLES, STILL_FOR, GREETINGS, fullName, pickIdle, idlePose, stillPose, isDark } from '../pet-core.js';
 import { drawCreature } from './pet-draw.js';
 import { petState } from '../pet.js';
 import { reduced } from '../motion.js';
@@ -45,6 +45,7 @@ things.onload = () => draw(0);
 things.src = import.meta.env.BASE_URL + 'pet/items.png';
 
 let state = null, lang = '', W = 180, food = [], bits = [], showWords = false, hatching = 0, evolving = 0, from = 0, aura = 0;
+let hello = false, cheering = 0;          // a greeting waiting to be said; the mark shown in place of a jump
 let visit = null, queue = [], drops = {}, named = null, namedTimer = 0;   // visit: { id, left, started }
 // idle: { move, t, dur, dir } while a nap, a yawn or some other move is under way. FIRST_IDLE and IDLE_EVERY: seconds stood still.
 const FIRST_IDLE = [3, 6], IDLE_EVERY = [6, 14];
@@ -61,7 +62,21 @@ function hush(){ said = null; bubble.hidden = true; }
 function say(group = null){
   if (!canTalk()) return;
   const next = chatter(WORDS, srs, missed, { form: state.form, avoid: onScreen(), group, ar: lang === 'ar' });
-  if (!next) return;
+  if (next) show(next);
+}
+/* The day's hello waits for the menu to close and for the creature to be out of its egg, and never gives away the card:
+   the greeting is in the word lists too. False while it is still waiting. */
+function greetNow(){
+  if (!hello || !canTalk() || document.querySelector('main').inert) return false;
+  const { text, help } = GREETINGS[lang], card = onScreen();
+  const word = WORDS.find(w => w.term.toLowerCase() === text.replace('!', '').toLowerCase());
+  if (word && card && (card.id === word.id || card.en === word.en)) return false;
+  hello = false;
+  show({ id: word?.id, text, help });
+  if (!reduced()) pet.hop = .5;
+  return true;
+}
+function show(next){
   said = { ...next, until: now + STAYS };
   const line = (cls, text, attrs) => Object.assign(document.createElement('span'), { className: cls, textContent: text }, attrs);
   bubble.replaceChildren(line('says', said.text, { lang, dir: lang === 'ar' ? 'rtl' : 'ltr' }));
@@ -85,6 +100,7 @@ function talk(t){
   now = t;
   if (nextTalk === Infinity) nextTalk = t + between(FIRST);
   if (said && (t >= said.until || !canTalk())){ hush(); draw(t); }
+  if (greetNow()){ draw(t); return; }
   if (!said && t >= nextTalk){ nextTalk = t + between(EVERY); say(); draw(t); }
 }
 const pet = { x: 40, y: 44, tx: 40, ty: 44, wait: 2, flip: false, eat: 0, meal: null, hop: 0 };
@@ -135,7 +151,7 @@ function idling(dt){
   return true;
 }
 
-function reset(){ food = []; bits = []; pet.eat = 0; pet.meal = null; pet.hop = 0; hatching = 0; evolving = 0; aura = 1; visit = null; queue = []; drops = {}; named = null; showWords = false; setIdle(null); idleWait = between(FIRST_IDLE); pet.x = pet.tx = Math.round(W * .3); pet.y = pet.ty = 44; hush(); nextTalk = Infinity; }
+function reset(){ food = []; bits = []; pet.eat = 0; pet.meal = null; pet.hop = 0; hatching = 0; evolving = 0; aura = 1; visit = null; queue = []; drops = {}; named = null; showWords = false; setIdle(null); idleWait = between(FIRST_IDLE); hello = false; cheering = 0; pet.x = pet.tx = Math.round(W * .3); pet.y = pet.ty = 44; hush(); nextTalk = Infinity; }
 
 function label(){
   const line = state.species === null ? null : LINES[lang][state.species];
@@ -176,6 +192,15 @@ export function renderFloor(res){
   const next = petState(), before = switched || res?.type === 'retire' ? null : state;
   if (next.justHatched){ showWords = false; if (!reduced()) hatching = 1.8; }
   state = next;
+  if (next.hello) hello = true;
+  if (res?.jump && next.species !== null && next.mood !== 'asleep'){
+    if (!reduced()){ if (idle) endIdle(); pet.hop = .5; }
+    else {                                          // no jump: a spark beside it for a moment
+      clearTimeout(cheering); cheering = setTimeout(() => { cheering = 0; box.dataset.cheer = ''; draw(0); }, 1500);
+    }
+    box.dataset.cheer = 'yes';
+    if (!reduced()) setTimeout(() => { box.dataset.cheer = ''; }, 500);
+  }
   if (state.mood === 'asleep'){ visit = null; pet.hop = 0; pet.eat = 0; pet.walking = false; }
   if (said && (!canTalk() || said.id === onScreen()?.id)) hush();     // never give away the card now showing
   if (next.evolvedFrom !== null){ from = next.evolvedFrom; showWords = false; if (!reduced()) evolving = EVOLVE; }
@@ -376,6 +401,7 @@ function draw(t){
   else layers.push({ y: pet.y + .5, run: () => {
     drawCreature(ctx, sheet, { x, y: pet.y, lang, species: egg ? null : state.species, form: flicker ? from : state.form, row, frame,
       squash: sy, lift, flip: pet.flip && !egg, pose });
+    if (cheering) icon('spark', x - 14, pet.y - 20);
     const mark = still && pose && IDLES[idle.move].mark;
     if (mark) icon(mark[0], x + mark[1], pet.y + mark[2]);
     if (state.mood === 'bag') icon('bag', pet.x + 17, pet.y + 2);

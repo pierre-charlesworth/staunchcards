@@ -5,6 +5,7 @@
    days: this language's own daily-goal record, in the same shape as the app's (see recordDay),
    items: the home items earned, by id,
    nick: this creature's nickname, if it has one. naming: true from hatching until the nickname prompt is answered,
+   greeted: the study day of its last hello. cheerDay, cheered: the day and the word ids it has jumped for,
    retired: the creatures gone to the sanctuary, each { s, f, born, on: the day it retired, nick },
    answers: cards graded since this egg arrived, ate: food this creature has had. Both only matter once one has retired } */
 import { stageOf } from './srs-core.js';
@@ -90,6 +91,8 @@ export function toRecord(raw){
     ate: count(r.ate),
     ...named(r),
     ...(r.naming === true ? { naming: true } : {}),
+    ...(day(r.greeted) ? { greeted: r.greeted } : {}),
+    ...(day(r.cheerDay) && Array.isArray(r.cheered) ? { cheerDay: r.cheerDay, cheered: r.cheered.filter(x => typeof x === 'string') } : {}),
   };
 }
 const isCreature = c => !!c && typeof c === 'object' && Number.isInteger(c.s) && c.s >= 0 && c.s < 5 && [0, 1, 2].includes(c.f);
@@ -174,6 +177,22 @@ export function care(born, days, today){
   if (!asleep && gap >= ASLEEP){ asleep = true; woken = 0; }
   const mood = asleep ? 'asleep' : gap >= BAG ? 'bag' : gap >= SAD ? 'sad' : gap >= HUNGRY ? 'hungry' : 'full';
   return { mood, woken: asleep ? woken : 0 };
+}
+
+/* Reactions. Neither happens while asleep, and nothing happens on a miss. */
+export const GREETINGS = { ar: { text: 'مرحبًا', help: 'hello' }, it: { text: 'Ciao!', help: 'hi' } };
+const asleep = (rec, today) => rec.s === null || care(rec.born || today, rec.days, today).mood === 'asleep';
+/* The first visit of a study day, per language. The day is used up even with nobody to say it (an egg, or asleep),
+   so a hello never turns up half way through the day. */
+export function greet(rec, today){
+  if (rec.greeted === today) return { rec, hello: false };
+  return { rec: { ...rec, greeted: today }, hello: !asleep(rec, today) };
+}
+/* A right answer on a word with any earlier miss (n > ok, after grading), at most once per word a day. */
+export function cheer(rec, id, entry, ok, today){
+  const done = rec.cheerDay === today ? rec.cheered : [];
+  if (!ok || !entry || !(entry.n > entry.ok) || done.includes(id) || asleep(rec, today)) return { rec, jump: false };
+  return { rec: { ...rec, cheerDay: today, cheered: [...done, id] }, jump: true };
 }
 
 export const SAY_MAX = 30;       // longest example sentence that fits in a bubble
