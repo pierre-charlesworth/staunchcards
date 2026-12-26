@@ -15,11 +15,12 @@ import { renderExamples, fitCard } from './card.js';
 import { setIconPath } from './set-icons.js';
 import { beforeUpdate, afterUpdate } from './anim.js';
 import { renderFloor } from './floor.js';
+import { renderCheck } from './check.js';
 
 function tally(){
   const results = Object.values(S.results);
-  const okN = results.filter(r => r === 'ok').length;
-  return { okN, missN: results.length - okN, marked: results.length };
+  const n = v => results.filter(r => r === v).length;
+  return { okN: n('ok'), missN: n('miss'), skipN: n('skip'), marked: results.length };
 }
 
 /* Menu: language buttons, set chips, switches. Redrawn only when it opens or language, set, missed count or switches change. */
@@ -58,7 +59,7 @@ export function renderProgress(){
   $('fill').style.width = n ? (100 * S.pos / n) + '%' : '0';
   $('posBig').textContent = n ? Math.min(S.pos + 1, n) : '';
   $('posOf').textContent = n ? '/' + n : '';
-  $('pos').textContent = prevMark ? 'Marked ' + (prevMark === 'ok' ? 'got it' : 'missed') : '';
+  $('pos').textContent = prevMark === 'skip' ? 'Skipped' : prevMark ? 'Marked ' + (prevMark === 'ok' ? 'got it' : 'missed') : '';
   $('score').textContent = marked ? okN + ' got it · ' + missN + ' missed' : '';
   $('backBtn').disabled = !n || (!S.done && S.pos === 0);
   $('fwdBtn').disabled = !n || S.done || prevMark === undefined;
@@ -67,7 +68,8 @@ export function renderProgress(){
 /* The card (or the end-of-round summary). Text and attributes are updated in place. */
 export function renderCard(){
   const n = S.order.length;
-  const { okN, missN } = tally();
+  const { okN, missN, skipN } = tally();
+  if (!n || S.done) renderCheck(null);
   $('note').textContent = S.set === '__missed' ? MISSED_NOTE : S.set === '__due' ? DUE_NOTE : ((L.notes && L.notes[S.set]) || '');
   const card = $('card'), sum = $('summary');
   if (!n){
@@ -82,7 +84,7 @@ export function renderCard(){
   if (S.done){
     stopAudio(); ui.spokenKey = '';
     card.hidden = true; sum.hidden = false;
-    $('sumText').textContent = okN + ' of ' + n + ' got it, ' + missN + ' missed.';
+    $('sumText').textContent = okN + ' of ' + n + ' got it, ' + missN + ' missed.' + (skipN ? ' ' + skipN + ' skipped.' : '');
     $('sumGains').replaceChildren(...gainLines(Object.values(S.gains), S.goalMet).map(text => {
       const li = document.createElement('li'); li.textContent = text; return li;
     }));
@@ -131,6 +133,7 @@ export function renderCard(){
   $('hint').hidden = show;
   $('hint').textContent = 'Tap to show the answer';
   card.toggleAttribute('data-flipped', hasFlipped());
+  renderCheck(w);                                     // takes the card over when this one has to be earned
   prefetchAudio();
 }
 

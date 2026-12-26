@@ -99,3 +99,4 @@ Ask the owner before building any of these.
 - Two egg designs for each language.
 - A hello once a day, a jump for a once-missed word, and a leech bug for words that keep being missed.
 - A collection book in the sanctuary.
+- A typed check before a word moves into box 3 or 5.

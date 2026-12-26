@@ -28,10 +28,10 @@ function pose(x, y, dx, dy){
   card.style.transform = `translate(${dx}px,${dy}px) perspective(1100px) rotateX(${(.5 - py) * 9}deg) rotateY(${(px - .5) * 11}deg) rotate(${clamp(dx / 16, -8, 8)}deg)`;
 }
 
-card.addEventListener('contextmenu', e => e.preventDefault());                 // a long press is a grab, not a menu
+card.addEventListener('contextmenu', e => { if (!e.target.closest('input')) e.preventDefault(); });                 // a long press is a grab, not a menu
 card.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
-  if (st || e.target.closest('button') || S.done || !S.order.length) return;
+  if (st || e.target.closest('button,form') || S.done || !S.order.length) return;
   finishAll();
   st = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, box: card.getBoundingClientRect(),
          drag: false, dx: 0, dy: 0, vx: 0, lastX: e.clientX, lastT: e.timeStamp };

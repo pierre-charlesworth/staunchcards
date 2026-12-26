@@ -12,7 +12,9 @@ function snapshot(){
   for (const [i, r] of Object.entries(S.results)) if (WORDS[i]) results[WORDS[i].id] = r;
   const gains = {};
   for (const [i, g] of Object.entries(S.gains)) if (WORDS[i]) gains[WORDS[i].id] = g;
-  return { gains, goalMet: S.goalMet, v: 1, t: Date.now(), day: S.day, lastSet: S.lastSet, lang: L.id, set: S.set, dir: S.dir, quiz: S.quiz, shuffle: S.shuffle,
+  const checks = {};
+  for (const [i, c] of Object.entries(S.checks)) if (WORDS[i]) checks[WORDS[i].id] = c;
+  return { checks, gains, goalMet: S.goalMet, v: 1, t: Date.now(), day: S.day, lastSet: S.lastSet, lang: L.id, set: S.set, dir: S.dir, quiz: S.quiz, shuffle: S.shuffle,
     order: S.order.map(i => WORDS[i].id), pos: S.pos, revealed: S.revealed, results };
 }
 export function saveSessionNow(){
@@ -52,10 +54,12 @@ export function toState(s){
   if (!Number.isInteger(s.pos) || s.pos < 0 || s.pos > order.length) return null;
   const results = {};
   for (const [id, r] of Object.entries(s.results || {})){
-    if (idx.has(id) && (r === 'ok' || r === 'miss')) results[idx.get(id)] = r;
+    if (idx.has(id) && (r === 'ok' || r === 'miss' || r === 'skip')) results[idx.get(id)] = r;
   }
   const gains = {};
   for (const [id, g] of Object.entries(s.gains || {})) if (idx.has(id) && g) gains[idx.get(id)] = g;
-  return { gains, goalMet: !!s.goalMet, lastSet: savedLastSet(s), set: s.set, dir: s.dir === 'rev' ? 'rev' : 'fwd', quiz: !!s.quiz, shuffle: !!s.shuffle,
-    order, pos: s.pos, results, revealed: !!s.revealed && s.pos < order.length };
+  const checks = {};
+  for (const [id, c] of Object.entries(s.checks || {})) if (idx.has(id) && c) checks[idx.get(id)] = c;
+  return { checks, gains, goalMet: !!s.goalMet, lastSet: savedLastSet(s), set: s.set, dir: s.dir === 'rev' ? 'rev' : 'fwd', quiz: !!s.quiz, shuffle: !!s.shuffle,
+    order, pos: s.pos, results, revealed: !!s.revealed && s.pos < order.length && !checks[order[s.pos]] };
 }

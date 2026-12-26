@@ -91,6 +91,27 @@
     </div>
     <p class="hint" id="hint">Tap to show the answer</p>
     </div>
+    <div class="check" id="check" hidden>
+      <p class="check-word" id="checkWord"></p>
+      <p class="check-rom rom" id="checkRom"></p>
+      <div class="check-ask" id="checkAsk">
+        <form class="check-form" id="checkForm">
+          <input id="checkInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="100" aria-label="Type the meaning in English" placeholder="Meaning in English">
+          <button class="tog" type="submit">Check</button>
+        </form>
+        <div class="check-choices" id="checkChoices" role="group" aria-label="Pick the word"></div>
+        <button class="tog" id="checkSkip" type="button">Skip</button>
+      </div>
+      <div class="check-result" id="checkResult" hidden>
+        <p class="check-verdict" id="checkVerdict" role="status"></p>
+        <p class="check-answer" id="checkAnswer"></p>
+        <p class="check-typed" id="checkTyped"></p>
+        <div class="row">
+          <button class="tog" id="checkAccept" type="button">Accept my answer</button>
+          <button class="tog" id="checkNext" type="button">Next</button>
+        </div>
+      </div>
+    </div>
     <div class="cardbar" id="cardbar">
       <button class="circ miss" id="missBtn" type="button" aria-label="Missed" title="Missed">
         <svg class="pxi" viewBox="0 0 9 9" aria-hidden="true"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM0 1h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1z"/></svg>

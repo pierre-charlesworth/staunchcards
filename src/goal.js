@@ -27,6 +27,13 @@ export function countCard(ok){
   save(DAYS_KEY, days);
   return !was && today().met;
 }
+/* A card counted as missed turned out right. */
+export function fixCard(){
+  const key = dayKey(), d = days[key];
+  if (!d) return;
+  days = { ...days, [key]: { ...d, ok: d.ok + 1 } };
+  save(DAYS_KEY, days);
+}
 /* A lower goal can already be met by the cards done today. A higher one never takes a met day away. */
 export function chooseGoal(n){
   if (!GOALS.includes(n)) return false;

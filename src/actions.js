@@ -1,14 +1,39 @@
-import { S, L, WORDS, SETS, srs, missed, setMissed, keyOf, idxsFor, newDeck, hooks } from './state.js';
-import { saveMissed, saveShuffle, loadShuffle, hasFlipped, saveFlipped, LANG_KEY } from './store.js';
+import { S, L, WORDS, SETS, srs, missed, setMissed, keyOf, idxsFor, newDeck, checkDue, isCheck, opensRevealed, hooks } from './state.js';
+import { saveMissed, saveShuffle, loadShuffle, hasFlipped, saveFlipped, loadAccepted, saveAccepted, LANG_KEY } from './store.js';
 import { scheduleSave } from './session.js';
-import { grade } from './srs.js';
+import { grade, skip, canRegrade } from './srs.js';
 import { feedPet, countPetCard, retirePet, namePet, cheerPet } from './pet.js';
-import { countCard, chooseGoal } from './goal.js';
+import { countCard, fixCard, chooseGoal } from './goal.js';
 import { dayKey } from './srs-core.js';
+import { isCorrect, vocabulary, canAccept } from './match.js';
 
 /* Every change to the app's state goes through dispatch(). It changes S, then tells the UI which parts to redraw
    ("changed": card, strip, progress, menu) and which animation fits ("anim"). The UI does nothing else on its own. */
 const ALL = ['card', 'strip', 'progress', 'menu'];
+const vocabs = new WeakMap();   // per word list
+const vocab = () => vocabs.get(WORDS) || vocabs.set(WORDS, vocabulary(WORDS)).get(WORDS);
+
+/* Grades the card at deck index i and hands out what that earns. */
+function score(i, ok){
+  const k = keyOf(WORDS[i]), prev = S.results[i];
+  S.results[i] = ok ? 'ok' : 'miss';
+  if (ok){ if (S.set === '__missed' || prev === 'miss') missed.delete(k); } else missed.add(k);
+  saveMissed();
+  const gain = grade(k, ok, prev !== undefined);
+  if (gain) S.gains[i] = gain;
+  const food = gain?.up ? feedPet(k) : false;
+  const jump = cheerPet(k, srs[k], ok);       // before today's goal is counted: a card that wakes it doesn't also cheer
+  let goalMet = false;
+  // counts once per card, and only when its answer was showing (a check always is)
+  if (prev === undefined && (S.revealed || S.quiz || S.checks[i])){ goalMet = countCard(ok); countPetCard(ok); }
+  if (goalMet) S.goalMet = true;
+  return { food, jump, goalMet };
+}
+function moveOn(){
+  const p = S.pos + 1;
+  if (p >= S.order.length){ S.pos = S.order.length; S.done = true; S.revealed = false; }
+  else { S.pos = p; S.revealed = opensRevealed(S.order[p]); }
+}
 
 export function dispatch(action){
   let changed = ALL, anim = null, goalMet = false, food = false, jump = false, firstFlip = false;
@@ -21,7 +46,7 @@ export function dispatch(action){
     case 'restore': {  // a saved session, already checked by session.toState
       const t = action.state;
       S.lang = L.id; S.day = dayKey(); S.lastSet = t.lastSet; S.set = t.set; S.dir = t.dir; S.quiz = t.quiz; S.shuffle = loadShuffle();
-      S.gains = t.gains; S.goalMet = t.goalMet; S.order = t.order; S.pos = t.pos; S.results = t.results; S.revealed = t.revealed; S.done = t.pos >= t.order.length;
+      S.gains = t.gains; S.goalMet = t.goalMet; S.order = t.order; S.pos = t.pos; S.results = t.results; S.checks = t.checks; S.revealed = t.revealed; S.done = t.pos >= t.order.length;
       break;
     }
     case 'lang':       // language loaded by switchLang
@@ -39,33 +64,51 @@ export function dispatch(action){
       setMissed(new Set()); saveMissed();
       S.set = S.set === '__missed' ? SETS[0] : S.set; newDeck(idxsFor(S.set)); anim = 'set-change'; break;
     case 'reveal':
-      if (S.done || !S.order.length || S.revealed) return null;
+      if (S.done || !S.order.length || S.revealed || isCheck(S.order[S.pos])) return null;
       if (!hasFlipped()){ saveFlipped(); firstFlip = true; }
       S.revealed = true; changed = ['card']; anim = 'reveal'; break;
     case 'go': {
       const p = action.pos, from = S.pos;
       if (p >= S.order.length){ S.pos = S.order.length; S.done = true; S.revealed = false; }
-      else { S.pos = Math.max(0, p); S.done = false; S.revealed = S.results[S.order[S.pos]] !== undefined; }
+      else { S.pos = Math.max(0, p); S.done = false; S.revealed = opensRevealed(S.order[S.pos]); }
       changed = ['card', 'strip', 'progress']; anim = S.pos >= from ? 'advance' : 'back'; break;
     }
     case 'mark': {
-      if (S.done || !S.order.length) return null;
-      const i = S.order[S.pos], k = keyOf(WORDS[i]), prev = S.results[i], before = missed.size, ok = action.ok;
-      S.results[i] = ok ? 'ok' : 'miss';
-      if (ok){ if (S.set === '__missed' || prev === 'miss') missed.delete(k); } else missed.add(k);
-      saveMissed();
-      const gain = grade(k, ok, prev !== undefined);
-      if (gain) S.gains[i] = gain;
-      if (gain?.up) food = feedPet(k);
-      jump = cheerPet(k, srs[k], ok);       // before today's goal is counted: a card that wakes it doesn't also cheer
-      // counts once per card, and only when its answer was showing
-      if (prev === undefined && (S.revealed || S.quiz)){ goalMet = countCard(ok); countPetCard(ok); }
-      if (goalMet) S.goalMet = true;
-      const p = S.pos + 1;
-      if (p >= S.order.length){ S.pos = S.order.length; S.done = true; S.revealed = false; }
-      else { S.pos = p; S.revealed = S.results[S.order[p]] !== undefined; }
+      if (S.done || !S.order.length || isCheck(S.order[S.pos])) return null;
+      ({ food, jump, goalMet } = score(S.order[S.pos], action.ok));
+      moveOn();
       changed = ['card', 'strip', 'progress', 'menu'];   // menu: the Due count changes with every grade
-      anim = ok ? 'mark-ok' : 'mark-miss'; break;
+      anim = action.ok ? 'mark-ok' : 'mark-miss'; break;
+    }
+    case 'check': {    // an answer to a typed check: { typed } or { pick: word id }. The card stays, showing the result.
+      const i = S.order[S.pos], typed = action.typed?.trim().slice(0, 100);
+      if (S.done || !S.order.length || S.checks[i] || !checkDue(i) || typed === '') return null;
+      const ok = typed === undefined ? action.pick === WORDS[i].id : isCorrect(typed, WORDS[i], vocab());
+      S.checks[i] = { r: ok ? 'ok' : 'miss', typed, wasMissed: missed.has(keyOf(WORDS[i])) };
+      ({ food, jump, goalMet } = score(i, ok));
+      break;
+    }
+    case 'skip': {
+      const i = S.order[S.pos];
+      if (S.done || !S.order.length || S.checks[i] || !checkDue(i)) return null;
+      S.checks[i] = { r: 'skip' }; S.results[i] = 'skip';
+      skip(keyOf(WORDS[i]));
+      moveOn(); anim = 'advance'; break;
+    }
+    case 'accept': {   // "Accept my answer" on a missed typed check
+      const i = S.order[S.pos], c = S.checks[i], list = loadAccepted(), today = dayKey();
+      if (S.done || c?.r !== 'miss' || !c.typed || !canAccept(list, today) || !canRegrade(keyOf(WORDS[i]))) return null;
+      const k = keyOf(WORDS[i]);
+      S.checks[i] = { ...c, r: 'ok', accepted: true }; S.results[i] = 'ok';
+      if (!c.wasMissed || S.set === '__missed') missed.delete(k);
+      saveMissed();
+      const gain = grade(k, true, true);
+      S.gains[i] = gain;
+      food = gain.up ? feedPet(k) : false;
+      jump = cheerPet(k, srs[k], true);
+      fixCard();
+      saveAccepted([...list, { day: today, lang: L.id, id: k, typed: c.typed }]);
+      break;
     }
     case 'goal':
       goalMet = chooseGoal(action.n); changed = ['menu', 'progress']; break;

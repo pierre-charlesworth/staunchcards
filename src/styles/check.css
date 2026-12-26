@@ -1,0 +1,28 @@
+/* The typed check, inside the card. Everything sits at the top, so the keyboard comes up under it. */
+.check{flex:1 1 0;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:12px 2px 4px}
+.check p{margin:0;max-width:100%;overflow-wrap:anywhere}
+.check-word.script-ar{font-size:56px;line-height:1.4;font-weight:500}
+.check-word.script-lat{font-size:38px;line-height:1.15;font-weight:500}
+.check-word[lang="en"]{font-size:28px;line-height:1.15;font-weight:700}
+.check-rom,.check-typed{font-size:16px;color:var(--muted)}
+.check-ask,.check-result{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+.check-form{width:100%;display:flex;gap:8px;align-items:center}
+.check-form[hidden]{display:none}
+.check-form input{flex:1;min-width:0;height:48px;font:inherit;font-size:18px;padding:0 10px;color:var(--ink);background:var(--bg);
+  border:0;border-radius:0;box-shadow:0 0 0 2px var(--px);margin:2px}
+.check .tog{min-height:44px;min-width:88px;cursor:pointer}
+.check-choices{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.check-choices .tog{min-height:56px;padding:2px 6px;letter-spacing:0;overflow-wrap:anywhere}
+.check-choices .tog.script-ar{font-family:var(--font-ar);font-size:26px;line-height:1.4}
+.check-choices .tog.script-lat{font-family:var(--font-body);font-size:18px;line-height:1.2}
+.check-verdict{font-family:var(--font-px);font-size:24px;letter-spacing:.03em}
+.check-result[data-r="ok"] .check-verdict{color:var(--ok)}
+.check-result[data-r="miss"] .check-verdict{color:var(--miss)}
+.check-answer[lang="en"]{font-size:24px;font-weight:700;line-height:1.2}
+.check-answer.script-ar{font-size:44px;line-height:1.4}
+.check-answer.script-lat{font-size:30px;line-height:1.2;font-weight:600}
+.check-result .row{justify-content:center}
+.card.checking{cursor:default}
+.card.checking.answered .tier{display:none}
+.card[data-tier].checking.answered:not(.open){padding-bottom:96px}
+@media (max-height:700px){ .check{padding-top:6px;gap:6px} .check-word.script-ar{font-size:44px} }
