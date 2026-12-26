@@ -361,12 +361,12 @@ function hound(st){
 
   const leg = (hip, joints, z) => {
     const [x, y] = at([...hip, z, 0]);
-    const g = b.group(x, y, z * f), far = z < 0;                                  // the far pair sits back in shade
-    const upper = far ? ['d8c098', 'c8a880'] : coat, lower = far ? ['d8c098', 'c8a880'] : silk, id = far ? 214 : HIDE;
-    run(joints.slice(0, -1), upper, g.inner, id);
-    run(joints.slice(-2), lower, g.inner, id);
+    const g = b.group(x, y, z * f), far = z < 0;                                  // its own outline, so crossing legs stay apart
+    const id = far ? 214 : HIDE;
+    run(joints.slice(0, -1), coat, g.inner, id);
+    run(joints.slice(-2), silk, g.inner, id);
     const [px, py, pz] = joints.at(-1);
-    ball([px - 1, py, pz], 2.6, 1.5, 2.1, lower, g.inner, far ? 215 : 201);        // long hare-like paws
+    ball([px - 1, py, pz], 2.6, 1.5, 2.1, silk, g.inner, far ? 215 : 201);        // long hare-like paws
     return g;
   };
   const fore = z => leg([15.5, 16], [[16, 14, z, 2.8], [15, 21.5, z, 1.9], [14.8, 29, z, 1.65]], z);
