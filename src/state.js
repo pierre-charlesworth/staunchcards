@@ -12,7 +12,8 @@ export const setMissed = v => { missed = v; };
 export const setSrs = v => { srs = v; };
 export const setGoal = v => { goal = v; };
 
-export const S = {lang:'', set:'', dir:'fwd', quiz:false, shuffle:false, order:[], pos:0, revealed:false, results:{}, done:false, gains:{}, goalMet:false};
+export const S = {lang:'', set:'', dir:'fwd', quiz:false, shuffle:false, order:[], pos:0, revealed:false, results:{}, done:false, gains:{}, goalMet:false, day:'', lastSet:''};
+/* S.day: the study day of this visit. S.lastSet: the last named set used (not Due or Missed). */
 /* spokenKey: which card the audio belongs to. hooks.update is filled in by main.js; dispatch() calls it after each change. */
 export const ui = {spokenKey: ''};
 export const hooks = {update: () => {}};

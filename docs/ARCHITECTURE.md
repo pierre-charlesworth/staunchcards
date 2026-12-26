@@ -30,7 +30,7 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/goal.js` | Daily goal and days practised |
 | `src/awards.js` | Milestones earned |
 | `src/store.js` | Missed list, last language, shuffle setting |
-| `src/session.js` | Remembers your place for 7 days |
+| `src/session.js` | Remembers your place for the rest of the study day, and the last set used |
 | `src/prefs.js` | Theme and romanisation settings |
 | `src/audio.js` | Plays MP3s, falls back to the browser voice |
 | `src/input.js` | Grab, swipe and keyboard shortcuts |
@@ -64,7 +64,7 @@ Each language has 500 words in 11 sets. Line order is the order new words are in
 | `vocab-pet-v1-<lang>` | Creature: species, form, birth day, its own goal days, food given today, items |
 | `vocab-days-v1`, `vocab-goal-v1` | Cards per day, chosen goal (both languages together) |
 | `vocab-awards-v1` | Milestones and their dates |
-| `vocab-session-v1` | Current deck and position |
+| `vocab-session-v1` | Current deck and position, the study day (`day`) and last named set (`lastSet`); older records lack the last two |
 | `vocab-language-v1`, `vocab-shuffle-v1`, `vocab-theme-v1`, `vocab-rom-v1` | Settings |
 | `vocab-missed-legacy-<lang>`, `arabic-core-missed-v1` | Old formats, read for migration |
 
@@ -77,6 +77,11 @@ Export and import in the menu cover all of these except the session and the old 
 - Due holds the words due now, oldest first, plus new words up to the daily goal (5, 10 or 20).
 - A Known word got right on 2 more due reviews is Mastered (`tierOf`); a miss clears that. Counts and milestones treat it as Known.
 - Re-marking a card replaces its grade, unless the page was reloaded in between.
+
+## What opens
+A new user, and the first visit of each study day, start on Due; with nothing due, on the last named set used (else the
+first). Later visits that day pick up the deck where it was. An app left open switches when it comes back into view on a
+new day, without reloading.
 
 ## The card
 The front shows the word alone; a tap, a swipe or Show answer turns it over. The frame (`.frame` in `index.html`,

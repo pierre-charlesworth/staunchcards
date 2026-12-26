@@ -4,6 +4,7 @@ import { scheduleSave } from './session.js';
 import { grade } from './srs.js';
 import { feedPet, countPetCard } from './pet.js';
 import { countCard, chooseGoal } from './goal.js';
+import { dayKey } from './srs-core.js';
 
 /* Every change to the app's state goes through dispatch(). It changes S, then tells the UI which parts to redraw
    ("changed": card, strip, progress, menu) and which animation fits ("anim"). The UI does nothing else on its own. */
@@ -12,19 +13,23 @@ const ALL = ['card', 'strip', 'progress', 'menu'];
 export function dispatch(action){
   let changed = ALL, anim = null, goalMet = false, food = false;
   switch (action.type){
-    case 'boot':       // first card of the first set
-      S.lang = L.id; S.set = SETS[0]; S.shuffle = loadShuffle(); newDeck(idxsFor(S.set)); break;
+    case 'open-day':   // first visit of a study day: Due, or the last set used when nothing is due
+      S.lang = L.id; S.day = dayKey(); S.shuffle = loadShuffle();
+      if (action.lastSet !== undefined) S.lastSet = SETS.includes(action.lastSet) ? action.lastSet : '';
+      S.set = idxsFor('__due').length ? '__due' : S.lastSet || SETS[0];
+      newDeck(idxsFor(S.set)); anim = 'set-change'; break;
     case 'restore': {  // a saved session, already checked by session.toState
       const t = action.state;
-      S.lang = L.id; S.set = t.set; S.dir = t.dir; S.quiz = t.quiz; S.shuffle = loadShuffle();
+      S.lang = L.id; S.day = dayKey(); S.lastSet = t.lastSet; S.set = t.set; S.dir = t.dir; S.quiz = t.quiz; S.shuffle = loadShuffle();
       S.gains = t.gains; S.goalMet = t.goalMet; S.order = t.order; S.pos = t.pos; S.results = t.results; S.revealed = t.revealed; S.done = t.pos >= t.order.length;
       break;
     }
     case 'lang':       // language loaded by switchLang
       S.lang = L.id;
       try { localStorage.setItem(LANG_KEY, L.id); } catch(e){}
-      S.set = SETS[0]; newDeck(idxsFor(S.set)); anim = 'set-change'; break;
+      S.day ||= dayKey(); S.set = SETS[0]; newDeck(idxsFor(S.set)); anim = 'set-change'; break;
     case 'pick':
+      if (action.day){ S.lang = L.id; S.day = action.day; S.lastSet = action.lastSet; S.shuffle = loadShuffle(); }   // at boot
       S.set = action.set; newDeck(idxsFor(S.set)); anim = 'set-change'; break;
     case 'shuffle':
       S.shuffle = !S.shuffle; saveShuffle(S.shuffle); newDeck(idxsFor(S.set)); anim = 'set-change'; break;
@@ -70,6 +75,7 @@ export function dispatch(action){
       S.quiz = !S.quiz; changed = ['card', 'menu']; break;
     default: return null;
   }
+  if (SETS.includes(S.set)) S.lastSet = S.set;
   const result = { type: action.type, anim, changed, goalMet, food };
   hooks.update(result);
   scheduleSave();
