@@ -1,6 +1,6 @@
 /* The current language's pet: loading, saving, feeding and hatching. The rules are in pet-core.js. */
 import { L, WORDS, srs, goal, idxsFor } from './state.js';
-import { toRecord, feed, hatch, familiarCount, care, evolve, knownCount, earnItems } from './pet-core.js';
+import { toRecord, feed, hatch, familiarCount, answeredCount, hatchAt, care, evolve, knownCount, earnItems } from './pet-core.js';
 import { dayKey, recordDay } from './srs-core.js';
 
 export const PET_PREFIX = 'vocab-pet-v1-';
@@ -24,7 +24,8 @@ export function countPetCard(ok){
 /* Where the pet stands. justHatched is true only on the call that hatched it. */
 export function petState(){
   const old = load(), ids = WORDS.map(w => w.id), familiar = familiarCount(srs, ids), known = knownCount(srs, ids);
-  let rec = hatch(old, familiar);
+  const answered = answeredCount(srs, ids);
+  let rec = hatch(old, answered, goal);
   const justHatched = rec !== old;
   // a creature from before hunger existed starts counting today, so it is never gone on arrival
   if (rec.s !== null && !rec.born) rec = { ...rec, born: dayKey() };
@@ -38,6 +39,6 @@ export function petState(){
   const had = rec.items;
   rec = earnItems(rec, WORDS, srs);
   if (rec !== old) save(rec);
-  return { species: rec.s, familiar, justHatched, mood, back, form: rec.f, evolvedFrom: rec.f > form ? form : null, known,
+  return { species: rec.s, answered, hatchAt: hatchAt(goal), familiar, justHatched, mood, back, form: rec.f, evolvedFrom: rec.f > form ? form : null, known,
     items: rec.items, newItems: rec.items.filter(id => !had.includes(id)), done: rec.days[today]?.g ?? 0, goal };
 }

@@ -375,6 +375,7 @@ test('no errors in a normal session', async ({ page }) => {
 test('screenshots match the references', async ({ page }, info) => {
   const scheme = info.project.name;
   const shot = (name) => expect(page, name).toHaveScreenshot(`${name}_${scheme}.png`, { maxDiffPixelRatio: 0.04, threshold: 0.25 });
+  await page.addInitScript(() => { Math.random = () => .1; });   // the egg hatches during this test: always the same creature
   await page.goto('./');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
@@ -599,11 +600,14 @@ async function seed(page, count, box) {
   await expect(page.locator('#posBig')).toHaveText('1');
 }
 
-test('a new learner starts with an egg, and ten Familiar words hatch it for good', async ({ page }) => {
+test('a new learner starts with an egg, and ten answers, right or wrong, hatch it for good', async ({ page }) => {
   const errors = await fresh(page);
   await expect(page.locator('#floor')).toHaveAttribute('data-form', 'egg');
-  await expect(page.locator('#petName')).toHaveText('Egg · 0 of 10 words Familiar to hatch');
-  await seed(page, 10, 3);
+  await expect(page.locator('#petName')).toHaveText('Egg · 0 of 10 words answered to hatch');
+  for (let i = 0; i < 9; i++){ await reveal(page); await page.click(i % 2 ? '#okBtn' : '#missBtn'); }
+  await expect(page.locator('#petName')).toHaveText('Egg · 9 of 10 words answered to hatch');
+  await expect(page.locator('#floor')).toHaveAttribute('data-form', 'egg');
+  await reveal(page); await page.click('#missBtn');
   await expect(page.locator('#floor')).toHaveAttribute('data-form', 'creature');
   const name = await page.locator('#petName').innerText();
   await page.reload();
@@ -684,6 +688,15 @@ test('a full group earns its item, and the creature goes to play with it', async
   await page.mouse.click(box.x + box.width / 22, box.y + 60);    // the first spot along the back
   await expect(page.locator('#petName')).toHaveText('marbles · Little words');
   expect(errors).toEqual([]);
+});
+
+test('at a daily goal of 5 the egg hatches after five answers', async ({ page }) => {
+  await fresh(page);
+  await toggleMenu(page); await page.click('[data-goal="5"]'); await toggleMenu(page);
+  await grade(page, 4);
+  await expect(page.locator('#floor')).toHaveAttribute('data-form', 'egg');
+  await grade(page, 1);
+  await expect(page.locator('#floor')).toHaveAttribute('data-form', 'creature');
 });
 
 test('a hatched creature mutters now and then, clear of the card; an egg says nothing', async ({ page }) => {

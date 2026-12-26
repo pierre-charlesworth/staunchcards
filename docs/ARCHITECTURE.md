@@ -108,7 +108,7 @@ One per language, on the floor at the bottom. It never turns back into an egg or
 
 | Part | Rule |
 |---|---|
-| Hatching | At 10 Familiar words, into one of 5 lines (names in `LINES`) |
+| Hatching | Once 10 words have been answered, right or wrong (5 at a daily goal of 5), into one of 5 lines (names in `LINES`) |
 | Food | A word moving up a box drops one piece, once per word per day |
 | Fed | That language's cards alone meet the daily goal, or nothing is left due |
 | Neglect | Hungry after 1 day unfed, sad after 3, bag after 7, gone after 14. Two goal days bring it back |

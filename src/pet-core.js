@@ -6,7 +6,9 @@
    items: the home items earned, by id } */
 import { stageOf } from './srs-core.js';
 
-export const HATCH_AT = 10;   // words at Familiar or better
+/* Words answered, right or wrong, before the egg hatches: low enough to happen in the first session. */
+export const hatchAt = goal => goal === 5 ? 5 : 10;
+export const answeredCount = (srs, ids) => ids.filter(id => srs[id]?.n > 0).length;
 
 /* Five lines per language, three forms each, in the order of the rows in public/pet/sprites.png (tools/make_sprites.py). */
 export const LINES = {
@@ -27,11 +29,11 @@ export const LINES = {
 };
 
 export const familiarCount = (srs, ids) => ids.filter(id => { const s = stageOf(srs[id]); return s === 'familiar' || s === 'known'; }).length;
-export const cracks = n => n >= 7 ? 2 : n >= 3 ? 1 : 0;
+export const cracks = (n, at) => n >= .7 * at ? 2 : n >= .3 * at ? 1 : 0;
 
 /* The sprite sheet row: three egg rows, then 5 lines x 3 forms for Arabic, then the same for Italian. */
-export const spriteRow = (lang, species, form, familiar = 0) =>
-  species === null ? cracks(familiar) : 3 + (lang === 'it' ? 15 : 0) + species * 3 + form;
+export const spriteRow = (lang, species, form, answered = 0, at = 10) =>
+  species === null ? cracks(answered, at) : 3 + (lang === 'it' ? 15 : 0) + species * 3 + form;
 
 export const ITEM_AT = 15;   // words at Familiar or better in one group
 /* In the order of the cells in public/pet/items.png (tools/make_items.py). */
@@ -77,8 +79,8 @@ export function feed(rec, id, today){
 }
 
 /* Hatches once, into a random line, and never goes back to being an egg. */
-export function hatch(rec, familiar, random = Math.random){
-  if (rec.s !== null || familiar < HATCH_AT) return rec;
+export function hatch(rec, answered, goal, random = Math.random){
+  if (rec.s !== null || answered < hatchAt(goal)) return rec;
   return { ...rec, s: Math.floor(random() * 5) };
 }
 

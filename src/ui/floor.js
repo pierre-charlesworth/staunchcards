@@ -2,7 +2,7 @@
    With reduced motion nothing moves: the picture is redrawn only when something changes. */
 import { $ } from '../dom.js';
 import { L, S, WORDS, srs, missed } from '../state.js';
-import { LINES, HATCH_AT, RETURN_DAYS, MIDDLE_AT, FINAL_AT, ITEMS, spriteRow, chatter } from '../pet-core.js';
+import { LINES, RETURN_DAYS, MIDDLE_AT, FINAL_AT, ITEMS, spriteRow, chatter } from '../pet-core.js';
 import { petState } from '../pet.js';
 import { reduced } from '../motion.js';
 
@@ -88,7 +88,7 @@ function label(){
   const next = state.form === 0 ? Math.min(state.familiar, MIDDLE_AT) + '/' + MIDDLE_AT + ' Familiar to evolve'
     : state.form === 1 ? Math.min(state.known, FINAL_AT) + '/' + FINAL_AT + ' Known to evolve' : 'fully grown';
   const text = named ? named.id + ' · ' + named.group : hatching > 0 ? 'Hatching…' : evolving > 0 ? line.names[from] + ' is evolving…' : !line
-    ? 'Egg · ' + Math.min(state.familiar, HATCH_AT) + ' of ' + HATCH_AT + ' words Familiar to hatch'
+    ? 'Egg · ' + Math.min(state.answered, state.hatchAt) + ' of ' + state.hatchAt + ' words answered to hatch'
     : showWords ? line.words + ' · ' + next : feeling[state.mood];
   box.dataset.stage = String(state.form);
   box.dataset.mood = state.mood;
@@ -286,7 +286,7 @@ function draw(t){
   if (!still && pet.hop > 0) lift = Math.sin((.5 - pet.hop) / .5 * Math.PI) * 8;
   // while evolving it flickers between the old form and the new, faster and faster
   const done = 1 - evolving / EVOLVE, flicker = evolving > 0 && Math.floor(done * done * 24) % 2 === 0;
-  const row = hatching > 0 ? 2 : spriteRow(lang, state.species, flicker ? from : state.form, state.familiar);
+  const row = hatching > 0 ? 2 : spriteRow(lang, state.species, flicker ? from : state.form, state.answered, state.hatchAt);
   const w = Math.round(32 / sy), h = Math.round(32 * sy), eating = pet.eat > 0;
 
   ctx.clearRect(0, 0, W, H);

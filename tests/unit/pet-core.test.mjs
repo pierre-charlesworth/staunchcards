@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LINES, HATCH_AT, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
+import { LINES, hatchAt, answeredCount, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
 import { makeBackup, parseBackup } from '../../src/srs-core.js';
 
 test('five lines of three forms in each language, on their own sprite rows', () => {
@@ -14,11 +14,22 @@ test('five lines of three forms in each language, on their own sprite rows', () 
   assert.equal(Math.max(...rows), 32);
 });
 
-test('only Familiar and Known words count towards hatching, and the egg cracks on the way', () => {
-  const srs = { a: { b: 1 }, b: { b: 2 }, c: { b: 3 }, d: { b: 5 } };
-  assert.equal(familiarCount(srs, ['a', 'b', 'c', 'd', 'e']), 2);
+test('the egg waits for 10 answered words, or 5 at a daily goal of 5', () => {
+  assert.deepEqual([5, 10, 20].map(hatchAt), [5, 10, 10]);
+});
+
+test('every answered word counts, right or wrong; a seeded one not yet answered does not', () => {
+  const srs = { right: { b: 3, n: 2, ok: 2 }, wrong: { b: 1, n: 1, ok: 0 }, seeded: { b: 1, n: 0 } };
+  assert.equal(answeredCount(srs, ['right', 'wrong', 'seeded', 'unseen']), 2);
+});
+
+test('the egg cracks on the way, sooner when fewer answers are needed', () => {
   assert.deepEqual([0, 3, 7].map(n => spriteRow('ar', null, 0, n)), [0, 1, 2]);
-  assert.equal(cracks(2), 0);
+  assert.deepEqual([0, 1, 2, 3, 4].map(n => cracks(n, 5)), [0, 0, 1, 1, 2]);
+});
+
+test('only Familiar and Known words count as Familiar', () => {
+  assert.equal(familiarCount({ a: { b: 1 }, b: { b: 2 }, c: { b: 3 }, d: { b: 5 } }, ['a', 'b', 'c', 'd', 'e']), 2);
 });
 
 test('a word drops food once a day', () => {
@@ -31,11 +42,13 @@ test('a word drops food once a day', () => {
 
 test('hatches at the threshold, once, and stays hatched', () => {
   const egg = toRecord(null);
-  assert.equal(hatch(egg, HATCH_AT - 1).s, null);
-  const born = hatch(egg, HATCH_AT, () => .5);
+  assert.equal(hatch(egg, 9, 10).s, null);
+  assert.equal(hatch(egg, 4, 5).s, null);
+  assert.equal(hatch(egg, 5, 5, () => 0).s, 0);
+  const born = hatch(egg, 10, 20, () => .5);
   assert.equal(born.s, 2);
-  assert.equal(hatch(born, 0).s, 2);
-  assert.equal(hatch(born, 99, () => .9).s, 2);
+  assert.equal(hatch(born, 0, 10).s, 2);
+  assert.equal(hatch(born, 99, 10, () => .9).s, 2);
 });
 
 test('a broken record becomes a fresh egg', () => {
