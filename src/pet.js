@@ -1,6 +1,6 @@
 /* Each language's pet: loading, saving, feeding, hatching and retiring. The rules are in pet-core.js. */
 import { L, WORDS, srs, goal, idxsFor } from './state.js';
-import { toRecord, feed, hatch, familiarCount, answeredCount, hatchAt, eggAnswers, isLater, fedDays, retire, rename, fullName, dressEgg, greet, cheer, LINES, care, evolve, knownCount, earnItems } from './pet-core.js';
+import { toRecord, feed, hatch, familiarCount, answeredCount, hatchAt, eggAnswers, isLater, fedDays, retire, rename, fullName, dressEgg, collection, greet, cheer, LINES, care, evolve, knownCount, earnItems } from './pet-core.js';
 import { dayKey, recordDay } from './srs-core.js';
 
 export const PET_PREFIX = 'vocab-pet-v1-';
@@ -80,4 +80,9 @@ export function cheerPet(id, entry, ok){
   const { rec, jump } = cheer(load(), id, entry, ok, dayKey());
   if (jump) save(rec);
   return jump;
+}
+/* The book, one part per language: its five lines with their forms' names, met and rare. */
+export function book(langs){
+  return langs.filter(({ id }) => LINES[id]).map(({ id, name }) => ({ lang: id, language: name,
+    lines: collection(load(id)).map((forms, s) => forms.map((c, f) => ({ ...c, s, f, name: LINES[id][s].names[f] }))) }));
 }

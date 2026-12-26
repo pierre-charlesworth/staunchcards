@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EGGS, dressEgg, RARE_CHANCE, leeches, leechToName, bugSpot, floorTap, greet, cheer, GREETINGS, cleanNick, fullName, rename, LINES, RETIRE_AFTER, fedDays, canRetire, retire, isLater, eggAnswers, LATER_MIDDLE_AT, LATER_FINAL_AT, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
+import { collection, EGGS, dressEgg, RARE_CHANCE, leeches, leechToName, bugSpot, floorTap, greet, cheer, GREETINGS, cleanNick, fullName, rename, LINES, RETIRE_AFTER, fedDays, canRetire, retire, isLater, eggAnswers, LATER_MIDDLE_AT, LATER_FINAL_AT, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
 import { makeBackup, parseBackup } from '../../src/srs-core.js';
 
 test('five lines of three forms in each language, on their own sprite rows', () => {
@@ -374,4 +374,14 @@ test('an egg is given a design once, which stays until the next egg', () => {
   assert.equal(dressEgg(toRecord({ s: 2 })).egg, undefined);                 // not for one already hatched
   assert.equal(hatch(egg, 10, 10, () => .5).egg, 1);                         // still needed while it hatches
   assert.equal(retire(grown(30, { egg: 1 }), '2026-03-01').egg, undefined);  // the next egg rolls again
+});
+
+test('the book has every form each creature has been through, rare ones marked, retired ones included', () => {
+  const rec = toRecord({ s: 1, f: 1, retired: [{ s: 4, f: 2, rare: true }, { s: 1, f: 0 }] });
+  const got = collection(rec);
+  assert.deepEqual(got[1].map(c => c.met), [true, true, false]);
+  assert.deepEqual(got[4].map(c => [c.met, c.rare]), [[true, true], [true, true], [true, true]]);
+  assert.equal(got[1][0].rare, false);
+  assert.equal(got.flat().filter(c => c.met).length, 5);
+  assert.equal(collection(toRecord(null)).flat().some(c => c.met), false);
 });

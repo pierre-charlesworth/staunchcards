@@ -7,11 +7,12 @@ import { dispatch } from '../actions.js';
 import { RETIRE_AFTER, IDLES, spriteRow, pickIdle, idlePose, isDark } from '../pet-core.js';
 import { drawCreature } from './pet-draw.js';
 import { sheetFor, onSheets } from './sheets.js';
+import { renderBook } from './book.js';
 import { reduced } from '../motion.js';
 
 const SCALE = 2, TOP = 36, ROW = 30, MIN_H = 80;
 const canvas = $('sanctuary'), ctx = canvas.getContext('2d');
-onSheets(() => draw(0));
+onSheets(() => { if (sanctuaryOpen()) renderSanctuary(); });
 
 let herd = [], asked = null, frame = 0, last = 0;
 const between = (a, b) => a + Math.random() * (b - a);
@@ -64,6 +65,7 @@ export function renderSanctuary(){
   }));
   if (asked && !living.some(c => c.lang === asked.lang && c.fed >= RETIRE_AFTER)) asked = null;
   $('retireConfirm').hidden = !asked;
+  renderBook();
 }
 function ask(c){
   asked = c;

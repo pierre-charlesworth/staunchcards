@@ -1224,3 +1224,13 @@ test('an egg keeps the design it was given, and each design looks different', as
   await expect(page.locator('#floor')).toHaveAttribute('data-form', 'egg');
   expect((await shot()).equals(first)).toBe(false);
 });
+
+test('the book names the forms met in both languages and keeps the rest as silhouettes', async ({ page }) => {
+  const errors = await fresh(page);
+  await keeper(page, { ar: 1 }, { ar: { s: 1, f: 1, retired: [{ s: 4, f: 2, rare: true, born: '2026-01-01', on: '2026-03-01' }] } });
+  await openSanctuary(page);
+  await expect(page.locator('#book figure')).toHaveCount(30);
+  await expect(page.locator('#book figure.met figcaption')).toHaveText(['Jamal', 'Jameel', 'Hilalarva ★', 'Qamoth ★', 'Badr Moth ★']);
+  await expect(page.locator('#book figure.unmet figcaption').first()).toHaveText('?');
+  expect(errors).toEqual([]);
+});

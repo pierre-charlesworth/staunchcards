@@ -138,6 +138,16 @@ export function retire(rec, today){
   return { ...rest, s: null, f: 0, born: '', answers: 0, ate: 0,
     retired: [...rec.retired, { s: rec.s, f: rec.f, born: rec.born, on: today, ...(nick ? { nick } : {}), ...(rare ? { rare } : {}) }] };
 }
+/* The collection book, worked out from the records, so creatures from before it count too and nothing new is saved.
+   Per line and form: { met, rare }. A creature in form f has been through every form before it. */
+export function collection(rec){
+  const had = [...rec.retired, ...(rec.s === null ? [] : [rec])];
+  return [0, 1, 2, 3, 4].map(s => [0, 1, 2].map(f => {
+    const these = had.filter(c => c.s === s && c.f >= f);
+    return { met: these.length > 0, rare: these.some(c => c.rare) };
+  }));
+}
+
 /* Whether this egg or creature came after a retirement, and so goes by its own answers and food rather than the word totals
    (which would hatch and grow it at once). */
 export const isLater = rec => rec.retired.length > 0;

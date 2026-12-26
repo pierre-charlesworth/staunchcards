@@ -47,6 +47,7 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/ui/pet-draw.js` | Draws a creature in a pose: which parts move for which creature |
 | `src/ui/rename.js` | Renaming the floor's creature from the menu |
 | `src/ui/sanctuary.js` | The sanctuary section of the menu, and retiring |
+| `src/ui/book.js` | The collection book inside the sanctuary section |
 | `src/ui/sheets.js` | Loads the creature and egg sprite sheets |
 | `src/ui/floor.js` | Draws the floor, creature, food, items and speech bubble |
 | `src/styles/` | CSS, one file per area; colours are in `tokens.css` |
@@ -180,6 +181,11 @@ changes form after 100 and then 300 pieces of food dropped since it hatched.
 
 The language's pet record (`vocab-pet-v1-<lang>`) holds it: `retired` (each `{ s, f, born, on, nick, rare }`), `answers` and `ate`.
 A record saved before this has none of them and reads as nobody retired. Export and import carry the record as it is.
+
+**The book** sits at the foot of the same section: all 10 lines by 3 forms. A form met shows in colour with its name, with
+its rare colour and a star if it has been had in rare; the rest are silhouettes without names. It is worked out from the
+current and retired creatures (`collection()`), so earlier ones count and nothing extra is saved. A creature counts every
+form up to its own as met.
 
 ## Offline and updates
 `vite-plugin-pwa` precaches everything except audio. MP3s are cached as they are played (up to 1,200).
