@@ -7,7 +7,11 @@ Nothing in progress.
 - On a real phone: stroking (the page must still scroll up and down from the floor), the five taps, and the chirps.
 - The scratch is one added paw in the head's colour on every line; see if any line wants its own.
 - Temperaments move the groggy and curled hours a little (table in ARCHITECTURE.md); confirm that is wanted.
-- On a real phone: how the card lifts, tilts, flips and flies off.
+- On a real phone: how the card lifts, tilts, flips and flies off, and picking it up again while it springs back.
+- Walking now goes by the ground covered, so grown creatures take slower, longer steps; see if the pace looks right.
+- The sanctuary's creatures do their idle moves without the small z's, hearts and puffs the floor shows; see if it wants them.
+- A long caption (after time away, or a tap) takes a second line from the card, which jumps a little shorter and back.
+- The grown forms overlap in a full sanctuary: they are wider than its 44-pixel places.
 - The progress dots in the menu still use the old orange shades, not the frame metals.
 - On a real phone: the idle moves, especially how readable the slow chew is at phone size.
 - On a real phone: the new creature sprites walking, sleeping and evolving. The grown ones are tall and hop less.
@@ -79,6 +83,8 @@ Ask the owner before building any of these.
 - Quizzing inside speech bubbles: bubbles are deliberately idle.
 
 ## Done
+- An animation audit: shared timings, no jumps when a card is let go or a menu is stopped part way, a steady 30 frames a
+  second, feet that don't slide, and creatures kept whole at the edges of the floor.
 - A livelier creature: time of day, temperaments, tap and stroke, study reactions, things to say and find after time
   away, a welcome back, lazy days, hunger from 2 days and optional chirps.
 - Build, modules, tests and deploy on push; self-hosted fonts; offline support and install.

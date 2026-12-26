@@ -3,8 +3,8 @@ import { S } from './state.js';
 import { dispatch, go, mark } from './actions.js';
 import { speak } from './audio.js';
 import { setMenu, isMenuOpen } from './ui/menu.js';
-import { finishAll } from './ui/anim.js';
-import { DUR, EASE, gesture, reduced } from './motion.js';
+import { finishAll, cardPose, pickUp, springBack } from './ui/anim.js';
+import { gesture, reduced } from './motion.js';
 
 /* Grab and swipe on the card, and keyboard shortcuts. A press lifts the card, which then follows the finger.
    A quick move under 8 px counts as a tap; a longer hold is only a grab, so letting go doesn't turn the card. */
@@ -33,10 +33,12 @@ card.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   if (st || e.target.closest('button,form') || S.done || !S.order.length) return;
   finishAll();
+  const from = cardPose();
   st = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, box: card.getBoundingClientRect(),
          drag: false, dx: 0, dy: 0, vx: 0, lastX: e.clientX, lastT: e.timeStamp };
   card.classList.add('held');
   pose(e.clientX, e.clientY, 0, 0);
+  pickUp(from);
 });
 card.addEventListener('pointermove', e => {
   if (!st || e.pointerId !== st.id) return;
@@ -64,13 +66,13 @@ function end(e, cancelled){
   if (s.drag || e.timeStamp - s.t > HOLD){ suppress = true; setTimeout(() => { suppress = false; }, 60); }
   const sideways = Math.abs(s.dx) > Math.abs(e.clientY - s.y);
   const pass = s.drag && !cancelled && sideways && (Math.abs(s.dx) > THRESHOLD || (Math.abs(s.vx) > .6 && Math.abs(s.dx) > 30));
-  if (pass && shown()){
-    gesture.dx = s.dx; gesture.dy = s.dy;
-    mark(s.dx > 0);
-    return;
+  if (pass){                                                       // a swipe marks the back, and turns the front
+    gesture.from = cur;
+    if (shown()){ gesture.dx = s.dx; gesture.dy = s.dy; } else gesture.side = s.dx > 0 ? 1 : -1;
+    if (shown() ? mark(s.dx > 0) : dispatch({ type: 'reveal' })) return;
+    gesture.dx = gesture.dy = 0; gesture.side = 1; gesture.from = '';     // a card that has to be earned stays
   }
-  if (cur && !reduced()) card.animate([{ transform: cur }, { transform: 'none' }], { duration: DUR.slow, easing: EASE.spring });
-  if (pass && !shown()){ gesture.side = s.dx > 0 ? 1 : -1; dispatch({ type: 'reveal' }); }   // on the front, a swipe turns the card
+  springBack(cur);
 }
 card.addEventListener('pointerup', e => end(e, false));
 card.addEventListener('pointercancel', e => end(e, true));

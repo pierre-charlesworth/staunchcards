@@ -1,6 +1,6 @@
 /* Draws an egg or a creature on a canvas. Eggs come from public/pet/eggs.png; each creature has a sheet of its own,
    loaded the first time it is wanted. */
-import { CELL, FEET, artId, clipsFor } from '../pet-sheets.js';
+import { CELL, FEET, CLIPS, artId, clipsFor } from '../pet-sheets.js';
 
 const sheets = new Map(), waiting = new Set();
 /* fn runs whenever another sheet has arrived. */
@@ -18,8 +18,9 @@ export function art(lang, species, form, rare){
   return sheet.complete && sheet.naturalWidth ? sheet : null;
 }
 
-/* How tall a creature stands, and how far it reaches to one side, read off its first frame. */
-const sizes = new Map(), UNKNOWN = { tall: 32, half: 16 };
+/* How tall a creature stands, and how far it reaches to one side, read off its first frame. under: how many pixels below
+   its feet its lowest pose goes (lying down, or a long tail), so that it can be kept clear of the bottom edge. */
+const sizes = new Map(), UNKNOWN = { tall: 32, half: 16, under: 2 };
 export function sizeOf(lang, species, form, rare){
   const id = artId(lang, species, form, rare), sheet = art(lang, species, form, rare);
   if (sizes.has(id)) return sizes.get(id);
@@ -33,15 +34,24 @@ export function sizeOf(lang, species, form, rare){
     if (!data[4 * (y * CELL + x) + 3]) continue;
     top = Math.min(top, y); half = Math.max(half, CELL / 2 - x, x + 1 - CELL / 2);
   }
-  const size = { tall: CELL - FEET - top, half };
+  const wide = c.width = sheet.naturalWidth;             // every clip's rows below the feet, one clip under another
+  Object.keys(CLIPS).forEach((_, row) => ctx.drawImage(sheet, 0, CELL * (row + 1) - FEET, wide, FEET, 0, row * FEET, wide, FEET));
+  const low = ctx.getImageData(0, 0, wide, CELL).data;
+  let under = 0;
+  for (let y = 0; y < FEET * Object.keys(CLIPS).length; y++) for (let x = 0; x < wide; x++)
+    if (low[4 * (y * wide + x) + 3]) under = Math.max(under, y % FEET + 1);
+  const size = { tall: CELL - FEET - top, half, under };
   sizes.set(id, size);
   return size;
 }
 
+/* The furthest down a creature may stand on a floor h pixels high with all its poses in view. */
+export const lowest = (h, { under }) => h - 2 - under;
+
 function shadow(to, x, y, wide, lift){
   const off = Math.max(.5, 1 - lift / 20);            // a smaller shadow the higher it floats
   to.fillStyle = 'rgba(0,0,0,.16)';
-  to.beginPath(); to.ellipse(x, y, wide * off, 2.5 * off, 0, 0, 7); to.fill();
+  to.beginPath(); to.ellipse(Math.round(x), Math.round(y), wide * off, 2.5 * off, 0, 0, 7); to.fill();
 }
 
 export function drawEgg(to, sheet, { x, y, row, frame = 0, squash = 1, lift = 0 }){
@@ -56,6 +66,9 @@ export function drawCreature(to, { x, y, lang, species, form, rare, show, lift =
   const sheet = art(lang, species, form, rare);
   if (!sheet) return false;
   const { tall } = sizeOf(lang, species, form, rare);
+  // never off the top: a tall one lifts and stretches less
+  const sy = Math.min(show.sy, Math.max(1, (y + 2) / tall));
+  lift = Math.max(0, Math.min(lift, y + 2 - tall * sy));
   if (glow){
     const mid = y - tall / 2, r = Math.max(22, tall * .8);
     const light = to.createRadialGradient(x, mid, 3, x, mid, r);
@@ -67,7 +80,7 @@ export function drawCreature(to, { x, y, lang, species, form, rare, show, lift =
   to.save();
   to.translate(Math.round(x), Math.round(y + 2 - lift));
   if (show.lean) to.transform(1, 0, show.lean, 1, 0, 0);             // feet stay put
-  to.scale(show.sx, show.sy);
+  to.scale(show.sx, sy);
   to.drawImage(sheet, CELL * show.col, CELL * row, CELL, CELL, -CELL / 2, FEET - CELL, CELL, CELL);
   to.restore();
   return true;

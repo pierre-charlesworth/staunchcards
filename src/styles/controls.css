@@ -1,7 +1,7 @@
 /* Progress and buttons */
 .progress{display:flex;flex-direction:column;gap:6px}
 .track{height:4px;border-radius:999px;background:var(--line);overflow:hidden}
-.fill{height:100%;width:0;background:var(--bright);transition:width .2s}
+.fill{height:100%;width:0;background:var(--bright);transition:width var(--base) var(--enter)}
 .stat{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums;min-height:20px}
 .btn{flex:1;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:16px;font-size:19px;font-weight:700;cursor:pointer}
 .btn:disabled{opacity:.4;cursor:default}

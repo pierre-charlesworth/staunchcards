@@ -16,6 +16,8 @@ export const isMenuOpen = () => $('menu').dataset.open === 'true';
 export function setMenu(open){
   const menu = $('menu'), scrim = $('scrim');
   if (open === isMenuOpen()) return;
+  // stopped part way, it carries on from there
+  const css = getComputedStyle, from = !menu.hidden && { x: css(menu).transform, o: css(scrim).opacity };
   anims.forEach(a => a.cancel()); anims = [];
   menu.dataset.open = scrim.dataset.open = String(open);
   $('menuBtn').setAttribute('aria-expanded', String(open));
@@ -27,20 +29,21 @@ export function setMenu(open){
     menu.focus({ preventScroll: true });
     if (!instant){
       const o = { duration: DUR.base, easing: EASE.enter, fill: 'none' };
-      anims = [menu.animate([{ transform: 'translateX(-100%)' }, { transform: 'none' }], o),
-               scrim.animate([{ opacity: 0 }, { opacity: 1 }], o)];
+      anims = [menu.animate([{ transform: from ? from.x : 'translateX(-100%)' }, { transform: 'none' }], o),
+               scrim.animate([{ opacity: from ? from.o : 0 }, { opacity: 1 }], o)];
     }
   } else {
-    setProgress(false);
-    setSanctuary(false);
-    setRename(false);
     if (menu.contains(document.activeElement)) $('menuBtn').focus({ preventScroll: true });
-    const done = () => { if (!isMenuOpen()) menu.hidden = scrim.hidden = true; };
+    const done = () => {
+      if (isMenuOpen()) return;
+      menu.hidden = scrim.hidden = true;
+      setProgress(false); setSanctuary(false); setRename(false);      // out of sight, so nothing collapses as it slides away
+    };
     if (instant) done();
     else {
       const o = { duration: DUR.fast, easing: EASE.exit, fill: 'forwards' };
-      anims = [menu.animate([{ transform: 'none' }, { transform: 'translateX(-100%)' }], o),
-               scrim.animate([{ opacity: 1 }, { opacity: 0 }], o)];
+      anims = [menu.animate([{ transform: from.x }, { transform: 'translateX(-100%)' }], o),
+               scrim.animate([{ opacity: from.o }, { opacity: 0 }], o)];
       anims[0].onfinish = done;
     }
   }

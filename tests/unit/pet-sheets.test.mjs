@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CELL, clipsFor, artId, frameFor, STILL_AT } from '../../src/pet-sheets.js';
+import { CELL, clipsFor, artId, frameFor, stepGait, STRIDE, STILL_AT } from '../../src/pet-sheets.js';
 import { LINES, IDLES, idlePose, stillPose } from '../../src/pet-core.js';
 
 const every = ['ar', 'it'].flatMap(lang => LINES[lang].flatMap((_, species) => [0, 1, 2].map(form => ({ lang, species, form }))));
@@ -42,4 +42,22 @@ test('every act has a clip in every sheet, and holds one telling frame with redu
     }
     assert.equal(frameFor(creature, { t, still: true, act }).col, Math.floor(STILL_AT[act] * clip.frames));
   }
+});
+
+test('walking goes by the ground covered, within reason, and flying by the clock', () => {
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' ' + b);
+  for (const form of [0, 1, 2]) near(stepGait(1, { lang: 'it', species: 2, form }, STRIDE[form], 1), 2);
+  const c = { lang: 'it', species: 2, form: 0 };
+  near(stepGait(0, c, .1, 1), .6);                                 // never stuck
+  near(stepGait(0, c, 500, 1), 2.5);                               // nor a blur
+  for (const moved of [1, 40]) near(stepGait(0, { lang: 'ar', species: 0, form: 2 }, moved, .8), 1);
+});
+
+test('a bee keeps its wings going with its eyes shut, and its clips beat them at a like rate', () => {
+  const bee = { lang: 'ar', species: 0 }, cols = [0, 1 / 16, 2 / 16].map(t => frameFor(bee, { t, eyes: 'shut' }).col);
+  assert.deepEqual(cols, [29, 30, 29]);
+  assert.equal(frameFor({ lang: 'it', species: 0 }, { t: 1.7, eyes: 'shut' }).col, 15);
+  const clips = clipsFor(bee);
+  for (const name of ['idle', 'walkR', 'walkL', 'turn', 'tilt', 'scratch', 'back'])
+    assert.ok(clips[name].frames / clips[name].dur >= 13, name);
 });

@@ -35,7 +35,7 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/prefs.js` | Theme and romanisation settings |
 | `src/audio.js` | Plays MP3s, falls back to the browser voice |
 | `src/input.js` | Grab, swipe and keyboard shortcuts |
-| `src/motion.js` | Timings, easing, reduced-motion check |
+| `src/motion.js` | Timings and easing (for the CSS too), the 30-a-second ticker, reduced-motion check |
 | `src/pet-core.js` | Pure rules: hatching, feeding, moods, evolution, items, speech |
 | `src/pet-life.js` | Pure rules: time of day, temperament, touch, study reactions, coming back, chirp notes |
 | `src/chirp.js` | Plays the creature's chirps with WebAudio |
@@ -123,6 +123,12 @@ closed or when a card is marked. The frame (`.frame` in `index.html`,
 styled in `card.css`) shows the tier: bronze New, silver Learning, gold Familiar, purple Known, holographic Mastered.
 A press lifts the card, which follows the finger; a sideways swipe on the back marks it, right for got it. A hold
 over 0.3 s is not a tap. The card drifts while idle, less on the back; with reduced motion nothing floats, tilts or flips.
+
+Every change to the card starts from where the card is just then (let go mid-swipe, tilted by a press, part way through
+its float) and ends where the float begins, so nothing jumps (`beforeUpdate()` in `anim.js`). Timings: `fast` 140 ms for a
+press, a hold or something leaving, `base` 220 for something moving or arriving, `slow` 320 for the card turning, flying
+off or springing back. They live in `motion.js`, which hands them to the CSS as `--fast`, `--base`, `--slow`, `--enter`,
+`--exit` and `--spring`. Only the slow light and float of the card keep times of their own, in `card.css`.
 
 ## The look
 Pixel art: square corners, hard shadows, round pixel buttons and pixel icons (`pixel.css`), with Handjet for headings
@@ -217,7 +223,14 @@ off when no word qualifies (with reduced motion it just goes). It changes nothin
 A creature at home and stood still (full or only hungry, not curled up, with no food, visit or bubble) now and then does an idle move:
 all of them nap, yawn and look around, and each line has one of its own, kept through its forms (`LINES[..].move`, the
 choreography in `IDLES` and `idlePose()`). A tap wakes it. The moves shift and squash the sheet's frames, and use its
-sleep, turn and walk clips (`frameFor()` in `pet-sheets.js`).
+sleep, turn and walk clips (`frameFor()` in `pet-sheets.js`). One thing at a time: a bubble or the day's hello waits for
+an idle move to end, and the creature gets where it is going, and stands still while it talks, before it sets off again.
+
+**Moving.** The floor and the sanctuary are drawn 30 times a second (`ticker()`); the sanctuary only while it is on screen.
+Walking frames go by the ground covered (`stepGait()`, `STRIDE` by form), so feet don't slide; bees and moths flap by the
+clock. A creature is kept whole on the canvas: `lowest()` keeps lying-down poses and tails off the bottom edge, tall ones
+hop, float and stretch less at the top, and a bag, tear or thought beside it swaps sides at the edge. It rides the
+skateboard and suitcase standing on top (`RIDES`).
 
 | Line | Move | Line | Move |
 |---|---|---|---|

@@ -5,16 +5,21 @@ import { LANGS } from '../state.js';
 import { sanctuary } from '../pet.js';
 import { dispatch } from '../actions.js';
 import { RETIRE_AFTER, IDLES, pickIdle, idlePose, isDark } from '../pet-core.js';
-import { drawCreature, sizeOf, onArt } from './pet-draw.js';
-import { frameFor } from '../pet-sheets.js';
+import { drawCreature, sizeOf, lowest, onArt } from './pet-draw.js';
+import { frameFor, stepGait } from '../pet-sheets.js';
 import { renderBook } from './book.js';
-import { reduced } from '../motion.js';
+import { reduced, onReduced, ticker } from '../motion.js';
 
 const SCALE = 2, TOP = 50, ROW = 38, MIN_H = 96;
 const canvas = $('sanctuary'), ctx = canvas.getContext('2d');
-onArt(() => draw(0));
+onArt(() => draw());
 
-let herd = [], asked = null, frame = 0, last = 0;
+let herd = [], asked = null, clock = 0, seen = false;
+const loop = ticker((t, dt) => { clock = t; for (const c of herd) move(c, dt); draw(); });
+/* It runs only while the canvas is on screen: not with the section or the menu shut, nor scrolled out of view. */
+const run = () => { if (seen && !reduced()) loop.start(); else loop.stop(); };
+new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); }).observe(canvas);
+onReduced(() => { for (const c of herd){ c.idle = null; c.walking = false; } run(); draw(); });
 const between = (a, b) => a + Math.random() * (b - a);
 const nice = key => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }); };
 
@@ -23,8 +28,7 @@ export function setSanctuary(open){
   $('sanctuaryBody').hidden = !open;
   $('sanctuaryBtn').setAttribute('aria-expanded', String(open));
   asked = null;
-  cancelAnimationFrame(frame); frame = 0;
-  if (open){ renderSanctuary(); if (!reduced()) frame = requestAnimationFrame(loop); }
+  if (open) renderSanctuary();
 }
 
 export function renderSanctuary(){
@@ -38,12 +42,12 @@ export function renderSanctuary(){
       canvas.width = W; canvas.height = H;
       herd = retired.map((c, i) => {
         const x = (i % across + .5) * W / across, y = TOP + Math.floor(i / across) * ROW + (i % 2) * 6;
-        return { ...c, x, y, home: { x, y }, tx: x, ty: y, wait: between(1, 5), idle: null, flip: false, walking: false };
+        return { ...c, x, y, home: { x, y }, tx: x, ty: y, wait: between(1, 5), idle: null, flip: false, walking: false, gait: 0 };
       });
     }
     ctx.imageSmoothingEnabled = false;
     canvas.setAttribute('aria-label', 'Creatures in the sanctuary: ' + retired.map(c => c.name).join(', '));
-    draw(0);
+    draw();
   }
   $('sanctuaryNote').textContent = n ? '' : 'Nobody here yet. A creature fed on ' + RETIRE_AFTER + ' days can retire here.';
   $('retirees').replaceChildren(...retired.map(c => {
@@ -83,44 +87,45 @@ $('retireYes').addEventListener('click', () => {
   $('sanctuaryBtn').focus({ preventScroll: true });
 });
 
+const sizeFor = c => sizeOf(c.lang, c.s, c.f, c.rare);
+const within = (c, x) => { const edge = Math.max(12, sizeFor(c).half); return Math.max(edge, Math.min(canvas.width - edge, x)); };
+const footing = (c, y) => Math.max(TOP, Math.min(lowest(canvas.height, sizeFor(c)), y));
+/* The moves that travel do so towards the middle. */
+const way = c => c.x < canvas.width / 2 ? 1 : -1;
 function move(c, dt){
+  c.x = within(c, c.x); c.y = footing(c, c.y);
   if (c.idle){
     c.idle.t += dt;
-    if (c.idle.t >= IDLES[c.idle.name].dur){ c.idle = null; c.wait = between(2, 7); }
+    if (c.idle.t >= IDLES[c.idle.name].dur){
+      c.x = c.tx = within(c, c.x + way(c) * idlePose(c.idle.name, 1).x);        // it stays where the move left it, and walks home later
+      c.idle = null; c.wait = between(2, 7);
+    }
     return;
   }
   const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy), s = 9 * dt;
+  if (!c.walking) c.gait = 0;
   c.walking = d > s;
-  if (c.walking){ c.x += dx / d * s; c.y += dy / d * s; c.flip = dx > 0; return; }
+  if (c.walking){ c.gait = stepGait(c.gait, { lang: c.lang, species: c.s, form: c.f }, s, dt); c.x += dx / d * s; c.y += dy / d * s; c.flip = dx > 0; return; }
   if ((c.wait -= dt) > 0) return;
   if (Math.random() < .4) c.idle = { name: pickIdle(c.lang, c.s, { dark: isDark(new Date().getHours()) }), t: 0 };
   else {
     // never far from its own spot, so a full sanctuary doesn't end up in one heap
-    c.tx = Math.max(24, Math.min(canvas.width - 24, c.home.x + between(-22, 22)));
-    c.ty = Math.max(TOP, Math.min(canvas.height - 4, c.home.y + between(-9, 9)));
+    c.tx = within(c, c.home.x + between(-22, 22));
+    c.ty = footing(c, c.home.y + between(-9, 9));
     c.wait = between(2, 7);
   }
 }
-function draw(t){
+function draw(){
   if (!herd.length || canvas.hidden) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const still = reduced();
+  // each a little out of step with the rest
   for (const c of [...herd].sort((a, b) => a.y - b.y)){
     const p = c.idle ? c.idle.t / IDLES[c.idle.name].dur : 0, pose = c.idle && idlePose(c.idle.name, p);
-    // the moves that travel do so towards the middle, and these creatures end up where they began
-    const dir = c.x < canvas.width / 2 ? 1 : -1;
-    const show = frameFor({ lang: c.lang, species: c.s }, { t: still ? 0 : t + c.x / 17, still, walking: c.walking, right: c.flip, pose,
+    const dir = way(c);
+    const show = frameFor({ lang: c.lang, species: c.s }, { t: still ? 0 : clock + c.home.x / 17, still, gait: c.gait, walking: c.walking, right: c.flip, pose,
       idle: pose && { move: c.idle.name, p, dir, travel: IDLES[c.idle.name].travel } });
-    const edge = Math.max(12, sizeOf(c.lang, c.s, c.f, c.rare).half);
-    drawCreature(ctx, { x: Math.max(edge, Math.min(canvas.width - edge, c.x + dir * show.x)), y: c.y,
+    drawCreature(ctx, { x: within(c, c.x + dir * show.x), y: footing(c, c.y),
       lang: c.lang, species: c.s, form: c.f, rare: c.rare, show, glow: pose?.glow });
   }
-}
-function loop(ms){
-  frame = requestAnimationFrame(loop);
-  const t = ms / 1000;
-  if (t - last < 1 / 30) return;
-  const dt = Math.min(.05, t - last); last = t;
-  for (const c of herd) move(c, dt);
-  draw(t);
 }

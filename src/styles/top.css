@@ -12,7 +12,7 @@
 .goal>*{grid-area:1/1}
 .goal svg{width:20px;height:20px;fill:none;stroke-width:2}
 .ring-track{stroke:var(--line)}
-.ring-arc{stroke:var(--bright);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .22s}
+.ring-arc{stroke:var(--bright);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset var(--base) var(--enter)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--bright)}
 .goal[data-met] .dot{width:16px;height:16px}
 .goal[data-met] svg{visibility:hidden}
