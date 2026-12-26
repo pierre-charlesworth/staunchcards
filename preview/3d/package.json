@@ -1,0 +1,7 @@
+{
+  "name": "preview-3d",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "devDependencies": { "three": "^0.188.0" }
+}
