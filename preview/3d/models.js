@@ -3,6 +3,7 @@
    Positions are written in sprite coordinates (x right, y DOWN, 0-32) so they can be checked against the Python. */
 import * as THREE from 'three';
 import { LINES } from '../../src/pet-core.js';
+import { clipsFor } from './clips.js';
 
 THREE.ColorManagement.enabled = false;           // hex colours reach the screen untouched, so the palette stays exact
 
@@ -249,7 +250,7 @@ function bee(st){
     cheeks(b, 16, 4, 6, 8, head.inner);
     b.stamp('smile', 16, 5, 10, head.inner);
   }
-  return { b, head, body, eyes: e, wings, move: 'fly' };
+  return { b, head, body, eyes: e, wings, move: 'fly', buzz: true };
 }
 
 function camel(st){
@@ -663,7 +664,7 @@ function giraffe(st){
     skull(7.5, -1.5, 6, 5.5, 3.5, 2.1);
     e = eyes(b, 7.5, -3, 3.4, 8.6, head.inner);
     crown(b, 7.5, -6, 2, 2.2, head.inner);
-    for (const [x, y] of [[10, 11], [13, 14], [16, 14.5], [19, 13], [21.5, 10]]) b.stamp('flower', x, y, 9);    // a garland
+    for (const [x, y] of [[10, 11], [13, 14], [16, 14.5], [19, 13], [21.5, 10]]) b.stamp('flower', x, y, 9, b.root, null);    // a garland
   }
   return { b, head, body, legs: l, eyes: e, kind: 'lead', mid };
 }
@@ -792,13 +793,6 @@ export function makeModel(id){
 
 /* ---- animation ------------------------------------------------------------------------------------------------- */
 
-export const CLIPS = {                               // seconds, and frames in the sprite sheet
-  idle: { dur: 4, frames: 16 },
-  walkR: { dur: .8, frames: 8 }, walkL: { dur: .8, frames: 8 },
-  sleep: { dur: 3, frames: 8 },
-  turn: { dur: 2.4, frames: 16 },
-};
-
 /* Puts the model in the pose of clip at p (0 to 1 round the loop). */
 export function pose(m, clip, p){
   const wave = (n = 1, off = 0) => Math.sin((p * n + off) * Math.PI * 2);
@@ -837,8 +831,14 @@ export function pose(m, clip, p){
   m.feet.forEach((foot, i) => { foot.position.y = foot.userData.y + (walking && wave(1, (i % 2) / 2) > .5 ? 1 : 0); });
   m.segs?.forEach((seg, i) => { seg.position.y = m.b.Y(30) + (walking ? Math.max(0, Math.round(2 * wave(1, -i * .28))) : 0); });
   for (const tail of m.tails) tail.rotation.z = asleep ? 0 : .18 * wave(walking ? 1 : 4);
+  // a bee hovers, its wings up one frame and down and forward the next
+  const stroke = Math.floor(p * clipsFor(m)[clip].frames + 1e-6) % 2;
+  if (m.buzz && !asleep && !walking) r.position.y = Math.round(2 + wave(2));
   for (const w of m.wings){
-    if (w.fold){
+    if (m.buzz){
+      w.g.rotation.z = w.side * (asleep ? -.35 : stroke ? .5 : -.3);
+      w.g.rotation.y = w.side * (asleep ? .8 : stroke ? .1 : -.35);
+    } else if (w.fold){
       w.g.rotation.y = w.side * (walking ? .55 + .55 * wave(1) : asleep ? 1.05 : clip === 'idle' ? .25 + .25 * wave(2) : .2);
       w.g.rotation.z = asleep ? -w.side * .35 : 0;
     } else {

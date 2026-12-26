@@ -1,7 +1,8 @@
 /* The review page: every creature as the app's own 2D code draws it, above its baked sheet. */
 import { drawCreature } from '../../src/ui/pet-draw.js';
 import { LINES, spriteRow, idlePose } from '../../src/pet-core.js';
-import { FORMS, CLIPS } from './models.js';
+import { FORMS } from './models.js';
+import { CLIPS, clipsFor } from './clips.js';
 import { CELL, FEET } from './render.js';
 
 const $ = id => document.getElementById(id);
@@ -28,7 +29,7 @@ function draw2d(ctx, f, x, t, clip){
 }
 const SHADOW = [7, 11, 18];
 function drawSheet(ctx, f, x, t, clip){
-  const row = Object.keys(CLIPS).indexOf(clip), n = CLIPS[clip].frames, col = Math.floor(t / CLIPS[clip].dur * n) % n;
+  const clips = clipsFor(f), row = Object.keys(clips).indexOf(clip), n = clips[clip].frames, col = Math.floor(t / clips[clip].dur * n) % n;
   ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.beginPath(); ctx.ellipse(x, GROUND, SHADOW[f.form], 2.5, 0, 0, 7); ctx.fill();
   ctx.drawImage(sheets[f.id], col * CELL, row * CELL, CELL, CELL, Math.round(x - CELL / 2), GROUND + 2 - (CELL - FEET), CELL, CELL);
 }

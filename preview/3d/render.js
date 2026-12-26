@@ -47,18 +47,45 @@ export function makeRenderer(){
   material.uniforms.scene.value = target.texture; material.uniforms.depth.value = target.depthTexture;
   const full = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material); full.frustumCulled = false; screen.add(full);
 
-  const v = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Quaternion();
+  const v = new THREE.Vector3(), n = new THREE.Vector3(), head = new THREE.Vector3(), q = new THREE.Quaternion();
+  const body = new Uint8Array(CELL * CELL * 4);
+  const solid = (x, y) => x >= 0 && x < CELL && y >= 0 && y < CELL && body[4 * (y * CELL + x) + 3] > 0;
+  /* Whether every pixel of a stamp, with its bottom left corner at (x, y), has model under it and beside it. */
+  const inside = (s, x, y) => {
+    const { data, width } = s.quad.material.uniforms.map.value.image, left = x + CELL / 2, low = y + FEET;
+    for (let i = 0; i < data.length / 4; i++){
+      if (!data[4 * i + 3]) continue;
+      const px = left + i % width, py = low + Math.floor(i / width);
+      if (![[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => solid(px + dx, py + dy))) return false;
+    }
+    return true;
+  };
   return {
     canvas: renderer.domElement,
     renderer,
     draw(model){
       scene.clear(); scene.add(model.holder);
       model.holder.updateMatrixWorld(true);
+      // the model alone first, to know its silhouette
+      for (const s of model.b.stamps) s.quad.visible = false;
+      renderer.setRenderTarget(target); renderer.render(scene, camera);
+      renderer.readRenderTargetPixels(target, 0, 0, CELL, CELL, body);
+      model.head.getWorldPosition(head);
       for (const s of model.b.stamps){
         s.anchor.getWorldPosition(v);
-        s.quad.visible = !s.hidden && (!s.facing || n.copy(s.facing).applyQuaternion(s.anchor.getWorldQuaternion(q)).z > .2);
+        const towards = s.facing ? n.copy(s.facing).applyQuaternion(s.anchor.getWorldQuaternion(q)).z : 1;
+        s.quad.visible = !s.hidden && towards > .2;
         // whole pixels, whatever the size: an odd width centres on a half pixel
-        s.quad.position.set(Math.round(v.x - s.w / 2) + s.w / 2, Math.round(v.y - s.h / 2) + s.h / 2, v.z + 1);
+        let x = Math.round(v.x - s.w / 2);
+        const y = Math.round(v.y - s.h / 2);
+        // A detail on a surface never pokes past the outline, where it would clot into a black lump: it slides in
+        // towards the head, and is dropped if it still doesn't fit. Seen nearly head on, it stays where it is.
+        if (s.facing && s.quad.visible && towards < .9){
+          const way = Math.sign(head.x - v.x) || 1, fit = [0, 1, 2, 3, 4].find(d => inside(s, x + way * d, y));
+          if (fit === undefined) s.quad.visible = false;
+          else x += way * fit;
+        }
+        s.quad.position.set(x + s.w / 2, y + s.h / 2, v.z + (s.facing ? 4 : 1));
       }
       renderer.setRenderTarget(target); renderer.render(scene, camera);
       renderer.setRenderTarget(null); renderer.render(screen, flat);
