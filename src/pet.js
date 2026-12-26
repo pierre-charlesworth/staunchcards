@@ -30,19 +30,19 @@ export function petState(){
   const answered = eggAnswers(old, answeredCount(srs, ids));
   let rec = hatch(old, answered, goal);
   const justHatched = rec !== old;
-  // a creature from before hunger existed starts counting today, so it is never gone on arrival
+  // a creature from before hunger existed starts counting today, so it is never asleep on arrival
   if (rec.s !== null && !rec.born) rec = { ...rec, born: dayKey() };
   // a goal lowered to what has already been done today counts as met
   const today = dayKey(), d = rec.days[today];
   if (d && !d.goal && d.g >= goal) rec = { ...rec, days: { ...rec.days, [today]: { ...d, goal: true } } };
-  const { mood, back } = rec.s === null ? { mood: 'full', back: 0 } : care(rec.born, rec.days, today);
-  // grows only while at home, and not in the same breath as hatching
+  const { mood, woken } = rec.s === null ? { mood: 'full', woken: 0 } : care(rec.born, rec.days, today);
+  // grows only while awake, and not in the same breath as hatching
   const form = rec.f;
-  if (!justHatched && mood !== 'gone') rec = evolve(rec, familiar, known);
+  if (!justHatched && mood !== 'asleep') rec = evolve(rec, familiar, known);
   const had = rec.items;
   rec = earnItems(rec, WORDS, srs);
   if (rec !== old) save(rec);
-  return { species: rec.s, later: isLater(rec), ate: rec.ate, answered, hatchAt: hatchAt(goal), familiar, justHatched, mood, back, form: rec.f, evolvedFrom: rec.f > form ? form : null, known,
+  return { species: rec.s, later: isLater(rec), ate: rec.ate, answered, hatchAt: hatchAt(goal), familiar, justHatched, mood, woken, form: rec.f, evolvedFrom: rec.f > form ? form : null, known,
     items: rec.items, newItems: rec.items.filter(id => !had.includes(id)), done: rec.days[today]?.g ?? 0, goal };
 }
 

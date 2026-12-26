@@ -13,8 +13,6 @@ Nothing in progress.
 
 ## Ideas, not agreed
 Ask the owner before building any of these.
-- **Asleep instead of running away.** The owner is considering it; not designed. Retiring takes no notice of running away
-  for now, so settle that with it.
 - **Breeding,** after the sanctuary: the new egg can be bred from two retired creatures, including an Arabic and an
   Italian one (body from one, colours from the other, a pun name).
 - **Quirks:** a word missed 4 times gives the creature an odd mark; getting it to Known makes it a permanent trait
@@ -45,4 +43,4 @@ Ask the owner before building any of these.
 - Idle moves: all creatures nap, yawn and look around, and each line has its own.
 - A finished Due round with nothing waiting offers the sets instead of an empty restart.
 - Touch targets of at least 44 px (the word map's dots excepted).
-- Pet: hatching and feeding, hunger and running away, evolution, home items, speech bubbles.
+- Pet: hatching and feeding, hunger and sleep, evolution, home items, speech bubbles.

@@ -2,7 +2,7 @@
    With reduced motion nothing moves: the picture is redrawn only when something changes. */
 import { $ } from '../dom.js';
 import { L, S, WORDS, srs, missed } from '../state.js';
-import { LINES, RETURN_DAYS, MIDDLE_AT, FINAL_AT, LATER_MIDDLE_AT, LATER_FINAL_AT, ITEMS, spriteRow, chatter, itemSpot, itemAt,
+import { LINES, WAKE_DAYS, MIDDLE_AT, FINAL_AT, LATER_MIDDLE_AT, LATER_FINAL_AT, ITEMS, spriteRow, chatter, itemSpot, itemAt,
   IDLES, STILL_FOR, pickIdle, idlePose, stillPose, isDark } from '../pet-core.js';
 import { drawCreature } from './pet-draw.js';
 import { petState } from '../pet.js';
@@ -25,11 +25,11 @@ const ICON = {
   puff: [['.ss..', 'swwss', 'swwws', '.sss.'], { s: '#a0a8b8', w: '#fff' }],
   drop: [['.b.', '.b.', 'bwb', 'bbb', '.b.'], { b: '#58a8e8', w: '#fff' }],
   bag: [['.........kk', '........kk.', '.......kk..', '..kk..kk...', '...kkkk....', '.krrrrrrk..', 'krrwrrrrrk.', 'krrrrrwrrk.', 'krrwrrrrrk.', '.krrrrrrk..', '..kkkkkk...'], { k: '#282030', r: '#d85058', w: '#fff' }],
-  sign: [['kkkkkkkkkkk', 'kwwwwwwwwwk', 'kwkkkwkkwwk', 'kwwwwwwwwwk', 'kwkkwkkkkwk', 'kwwwwwwwwwk', 'kkkkkkkkkkk', '....kok....', '....kok....', '....kok....'], { k: '#282030', w: '#fff4d8', o: '#a86830' }],
   ar: [['...k...', '..kbk..', '.kbwbk.', '.kbwbk.', '.kbbbk.', '.kbbdk.', '..kkk..'], { k: '#282030', b: '#a85828', w: '#e8a060', d: '#783818' }],
   it: [['kkkkkkkkk', 'koooooook', '.kyrryyk.', '.kyrryyk.', '..kyyrk..', '...kyk...', '....k....'], { k: '#282030', o: '#c87830', y: '#ffd942', r: '#d84050' }],
 };
 
+const ASLEEP_POSE = { ...stillPose('nap'), sx: 1.18, sy: .68 };
 const box = $('floor'), canvas = $('petCanvas'), caption = $('petName'), ctx = canvas.getContext('2d');
 const sheet = new Image();
 sheet.onload = () => draw(0);
@@ -50,7 +50,7 @@ const FIRST = [8, 14], EVERY = [30, 60], STAYS = 5;
 const between = ([a, b]) => a + Math.random() * (b - a);
 let said = null, now = 0, nextTalk = Infinity;
 const onScreen = () => S.done ? null : WORDS[S.order[S.pos]] || null;
-const canTalk = () => state && !box.hidden && state.species !== null && state.mood !== 'gone' && hatching <= 0 && evolving <= 0;
+const canTalk = () => state && !box.hidden && state.species !== null && state.mood !== 'asleep' && hatching <= 0 && evolving <= 0;
 function hush(){ said = null; bubble.hidden = true; }
 function say(group = null){
   if (!canTalk()) return;
@@ -133,10 +133,10 @@ function reset(){ food = []; bits = []; pet.eat = 0; pet.meal = null; pet.hop = 
 
 function label(){
   const line = state.species === null ? null : LINES[lang][state.species];
-  const name = line?.names[state.form], left = RETURN_DAYS - state.back;
+  const name = line?.names[state.form], left = WAKE_DAYS - state.woken;
   const so = ' · ' + Math.min(state.done, state.goal) + '/' + state.goal + ' ' + L.name + ' cards today';
   const feeling = { full: name, hungry: name + ' is hungry' + so, sad: name + ' is sad' + so, bag: name + ' is packing a bag' + so,
-    gone: name + ' ran away · ' + left + ' ' + (left === 1 ? 'more ' : '') + L.name + ' goal ' + (left === 1 ? 'day' : 'days') + ' to bring it home' };
+    asleep: name + ' is asleep · ' + left + ' ' + (left === 1 ? 'more ' : '') + L.name + ' goal ' + (left === 1 ? 'day' : 'days') + ' to wake it' };
   const toGo = (have, need, what) => Math.min(have, need) + '/' + need + ' ' + what + ' to evolve';
   const next = state.form === 2 ? 'fully grown'
     : state.later ? toGo(state.ate, state.form ? LATER_FINAL_AT : LATER_MIDDLE_AT, 'food')
@@ -151,7 +151,7 @@ function label(){
   box.dataset.food = String(food.length);
   box.dataset.items = String(state.items.length);
   box.dataset.doing = visit && visit.started ? visit.id : '';
-  canvas.setAttribute('aria-label', state.mood === 'gone' ? name + ' is away' : line ? name + ', your ' + L.name + ' creature' : 'Your ' + L.name + ' egg');
+  canvas.setAttribute('aria-label', state.mood === 'asleep' ? name + ' is asleep' : line ? name + ', your ' + L.name + ' creature' : 'Your ' + L.name + ' egg');
 }
 
 /* Called after every change to the app's state. res.food: a word just moved up. */
@@ -164,6 +164,7 @@ export function renderFloor(res){
   const next = petState(), before = switched || res?.type === 'retire' ? null : state;
   if (next.justHatched){ showWords = false; if (!reduced()) hatching = 1.8; }
   state = next;
+  if (state.mood === 'asleep'){ visit = null; pet.hop = 0; pet.eat = 0; pet.walking = false; }
   if (said && (!canTalk() || said.id === onScreen()?.id)) hush();     // never give away the card now showing
   if (next.evolvedFrom !== null){ from = next.evolvedFrom; showWords = false; if (!reduced()) evolving = EVOLVE; }
   if (!reduced()) for (const id of next.newItems){ drops[id] = -8; queue.push(id); }   // they drop in, and get a visit
@@ -189,14 +190,14 @@ window.addEventListener('resize', () => { if (state){ resize(); pet.x = Math.min
 canvas.addEventListener('click', e => {
   if (!state) return;
   const at = canvas.getBoundingClientRect(), x = (e.clientX - at.left) * W / at.width, y = (e.clientY - at.top) * H / at.height;
-  const onPet = state.mood !== 'gone' && Math.abs(x - pet.x) < 11 && y > pet.y - 26;
+  const onPet = Math.abs(x - pet.x) < 11 && y > pet.y - 26;
   const item = !onPet && itemAt(x, y, state.items, W, BACK);
   clearTimeout(namedTimer); named = null;
   if (item){
     named = item; namedTimer = setTimeout(() => { named = null; label(); }, 2500);
   } else {
     if (idle) endIdle();                          // a tap wakes it
-    if (state.mood !== 'gone') pet.hop = .5;
+    if (state.mood !== 'asleep') pet.hop = .5;
     if (state.species !== null) showWords = !showWords;
   }
   label();
@@ -261,7 +262,7 @@ function move(dt){
     drops[id] += 70 * dt;
     if (drops[id] >= BACK){ delete drops[id]; bits.push({ name: 'spark', x: spot(id), y: BACK - 14, vx: 0, vy: -10, life: 1 }); }
   }
-  if (state.mood === 'gone'){ if (idle) setIdle(null); return; }   // nobody home: food just waits
+  if (state.mood === 'asleep'){ if (idle) setIdle(null); return; }   // fast asleep: food just waits
   if (hatching > 0){
     hatching -= dt;
     if (hatching <= 0){ burst('spark', 6); label(); }
@@ -355,7 +356,11 @@ function draw(t){
   ctx.clearRect(0, 0, W, H);
   const layers = food.map(f => ({ y: f.y, run: () => icon(lang, f.x, f.y, eating && f === pet.meal ? Math.max(.2, pet.eat / 1.2) : 1) }));
   for (const id of state.items) layers.push({ y: BACK, run: () => drawItem(id) });
-  if (state.mood === 'gone') layers.push({ y: 46, run: () => icon('sign', W * .3, 46) });
+  if (state.mood === 'asleep' && !egg) layers.push({ y: pet.y + .5, run: () => {
+    // lying flat with its eyes shut, and small z's: nothing about it moves
+    drawCreature(ctx, sheet, { x: pet.x, y: pet.y, lang, species: state.species, form: state.form, row, frame: 2, pose: ASLEEP_POSE });
+    icon('z', pet.x + 12, pet.y - 15); icon('z', pet.x + 17, pet.y - 21);
+  } });
   else layers.push({ y: pet.y + .5, run: () => {
     drawCreature(ctx, sheet, { x, y: pet.y, lang, species: egg ? null : state.species, form: flicker ? from : state.form, row, frame,
       squash: sy, lift, flip: pet.flip && !egg, pose });

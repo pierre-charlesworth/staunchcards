@@ -62,9 +62,9 @@ test('the pet goes into a progress backup and comes back', () => {
 
 const met = (...keys) => Object.fromEntries(keys.map(k => [k, { goal: true }]));
 
-test('unfed, it gets hungry, then sad, packs a bag, then leaves', () => {
+test('unfed, it gets hungry, then sad, packs a bag, then falls asleep', () => {
   const on = day => care('2026-01-01', {}, '2026-01-' + day).mood;
-  assert.deepEqual(['01', '02', '04', '08', '14', '15'].map(on), ['full', 'hungry', 'sad', 'bag', 'bag', 'gone']);
+  assert.deepEqual(['01', '02', '04', '08', '14', '15'].map(on), ['full', 'hungry', 'sad', 'bag', 'bag', 'asleep']);
 });
 
 test('meeting the goal fills it up again', () => {
@@ -72,9 +72,9 @@ test('meeting the goal fills it up again', () => {
   assert.equal(care('2026-01-01', met('2026-01-10', '2026-01-20'), '2026-01-21').mood, 'hungry');
 });
 
-test('a runaway comes home after two goal days, which need not be in a row', () => {
-  assert.deepEqual(care('2026-01-01', met('2026-02-01'), '2026-02-01'), { mood: 'gone', back: 1 });
-  assert.equal(care('2026-01-01', met('2026-02-01'), '2026-03-01').mood, 'gone');
+test('a sleeper wakes after two goal days, which need not be in a row', () => {
+  assert.deepEqual(care('2026-01-01', met('2026-02-01'), '2026-02-01'), { mood: 'asleep', woken: 1 });
+  assert.equal(care('2026-01-01', met('2026-02-01'), '2026-03-01').mood, 'asleep');
   assert.equal(care('2026-01-01', met('2026-02-01', '2026-03-05'), '2026-03-05').mood, 'full');
 });
 

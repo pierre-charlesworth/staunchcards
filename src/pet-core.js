@@ -139,22 +139,22 @@ export function evolve(rec, familiar, known){
 }
 
 /* Days unfed before each mood. Meeting the daily goal is a feed. */
-export const HUNGRY = 1, SAD = 3, BAG = 7, GONE = 14, RETURN_DAYS = 2;
+export const HUNGRY = 1, SAD = 3, BAG = 7, ASLEEP = 14, WAKE_DAYS = 2;
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 
-/* Worked out afresh from the goal days since hatching, so nothing about running away needs saving.
-   mood: full, hungry, sad, bag or gone. back: goal days met since it left. */
+/* Worked out afresh from the goal days since hatching, so nothing about falling asleep needs saving.
+   mood: full, hungry, sad, bag or asleep. woken: goal days met since it dozed off. */
 export function care(born, days, today){
-  let last = born, gone = false, back = 0;
+  let last = born, asleep = false, woken = 0;
   for (const d of Object.keys(days).filter(k => days[k]?.goal && k >= born && k <= today).sort()){
-    if (!gone && daysBetween(last, d) >= GONE){ gone = true; back = 0; }
-    if (gone && ++back >= RETURN_DAYS) gone = false;
+    if (!asleep && daysBetween(last, d) >= ASLEEP){ asleep = true; woken = 0; }
+    if (asleep && ++woken >= WAKE_DAYS) asleep = false;
     last = d;
   }
   const gap = daysBetween(last, today);
-  if (!gone && gap >= GONE){ gone = true; back = 0; }
-  const mood = gone ? 'gone' : gap >= BAG ? 'bag' : gap >= SAD ? 'sad' : gap >= HUNGRY ? 'hungry' : 'full';
-  return { mood, back: gone ? back : 0 };
+  if (!asleep && gap >= ASLEEP){ asleep = true; woken = 0; }
+  const mood = asleep ? 'asleep' : gap >= BAG ? 'bag' : gap >= SAD ? 'sad' : gap >= HUNGRY ? 'hungry' : 'full';
+  return { mood, woken: asleep ? woken : 0 };
 }
 
 export const SAY_MAX = 30;       // longest example sentence that fits in a bubble

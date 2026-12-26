@@ -119,8 +119,8 @@ One per language, on the floor at the bottom. A creature never turns back into a
 | Hatching | Once 10 words have been answered, right or wrong (5 at a daily goal of 5), into one of 5 lines (names in `LINES`) |
 | Food | A word moving up a box drops one piece, once per word per day |
 | Fed | That language's cards alone meet the daily goal, or nothing is left due |
-| Neglect | Hungry after 1 day unfed, sad after 3, bag after 7, gone after 14. Two goal days bring it back |
-| Evolving | Middle at 100 Familiar, final at 200 Known. Not while away |
+| Neglect | Hungry after 1 day unfed, sad after 3, bag after 7, asleep after 14: it lies still with small z's, says nothing and doesn't evolve. Two goal days wake it. Its items stay |
+| Evolving | Middle at 100 Familiar, final at 200 Known. Not while asleep |
 | Items | 15 Familiar words in a set earns its item for good. The creature visits and plays with it |
 | Speech | Words already met, mostly shaky ones, never the card on screen. Meaning shows only while shaky |
 

@@ -617,7 +617,7 @@ test('a new learner starts with an egg, and ten answers, right or wrong, hatch i
   expect(errors).toEqual([]);
 });
 
-test('a neglected creature runs away and two goal days bring it home', async ({ page }) => {
+test('a neglected creature falls asleep, keeps its items and wakes after two goal days', async ({ page }) => {
   const errors = await fresh(page);
   const set = async metDaysAgo => {
     await page.goto('./data/languages.json');
@@ -630,11 +630,15 @@ test('a neglected creature runs away and two goal days bring it home', async ({ 
     await expect(page.locator('#posBig')).toHaveText('1');
   };
   const floor = page.locator('#floor');
-  for (const [ago, mood] of [[[20, 1], 'gone'], [[20, 10, 0], 'full'], [[25, 14, 1], 'hungry'], [[24, 14, 4], 'sad'], [[30, 20, 8], 'bag'], [[], 'gone']]){
+  for (const [ago, mood] of [[[20, 1], 'asleep'], [[20, 10, 0], 'full'], [[25, 14, 1], 'hungry'], [[24, 14, 4], 'sad'], [[30, 20, 8], 'bag'], [[], 'asleep']]){
     await set(ago);
     await expect(floor, String(ago)).toHaveAttribute('data-mood', mood);
   }
-  await expect(page.locator('#petName')).toHaveText('Hubblet ran away · 2 Arabic goal days to bring it home');
+  await expect(page.locator('#petName')).toHaveText('Hubblet is asleep · 2 Arabic goal days to wake it');
+  await expect(page.locator('#petCanvas')).toHaveAttribute('aria-label', 'Hubblet is asleep');
+  await page.locator('#petCanvas').click({ position: { x: 120, y: 80 } });      // a tap explains the name and wakes nothing
+  await expect(page.locator('#petName')).toContainText('love');
+  await expect(floor).toHaveAttribute('data-mood', 'asleep');
   expect(errors).toEqual([]);
 });
 
