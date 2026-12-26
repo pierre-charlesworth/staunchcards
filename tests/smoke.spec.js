@@ -939,3 +939,63 @@ test('a finished Due round with nothing waiting offers the sets instead of an em
   await expect(page.locator('#setsBtn')).toBeHidden();             // a set can still be restarted
   await expect(page.locator('#againBtn')).toBeVisible();
 });
+
+/* Idle moves. A creature of a given line is put on the floor, and chance is fixed so it does that line's own move. */
+async function idler(page, { species, lang = 'ar', random = .1, hour = 12 }) {
+  await page.clock.install({ time: new Date(2026, 2, 10, hour, 0) });
+  await page.addInitScript(r => { Math.random = () => r; }, random);
+  await page.goto('./data/languages.json');
+  await page.evaluate(([lang, species]) => {
+    localStorage.clear(); localStorage.setItem('vocab-language-v1', lang);
+    localStorage.setItem('vocab-pet-v1-' + lang, JSON.stringify({ s: species, born: '2026-03-10' }));
+  }, [lang, species]);
+  await page.goto('./');
+  await expect(page.locator('#posBig')).toHaveText('1');
+}
+const MOVES = { ar: ['heart', 'chew', 'tail', 'dash', 'glow'], it: ['pounce', 'spin', 'stretch', 'hover', 'bob'] };
+/* Runs the clock until the creature is doing something, and says what. */
+async function nextIdle(page) {
+  for (let i = 0; i < 200; i++) {
+    const move = await page.locator('#floor').getAttribute('data-idle');
+    if (move) return move;
+    await page.clock.runFor(250);
+  }
+  return '';
+}
+
+for (const motion of ['no-preference', 'reduce']) test(`each line does its own move, and stops, with motion ${motion}`, async ({ page }) => {
+  test.setTimeout(120000);
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.emulateMedia({ reducedMotion: motion });
+  for (const lang of ['ar', 'it']) for (let species = 0; species < 5; species++) {
+    await idler(page, { species, lang, hour: 22 });
+    expect(await nextIdle(page)).toBe(MOVES[lang][species]);
+    await page.clock.runFor(7000);
+    await expect(page.locator('#floor')).toHaveAttribute('data-idle', '');
+  }
+  expect(errors).toEqual([]);
+});
+
+test('every creature also naps, and Hilalarva keeps its glow for after dark', async ({ page }) => {
+  await idler(page, { species: 4, hour: 12 });
+  expect(await nextIdle(page)).toBe('nap');
+});
+
+test('a reduced-motion pose is a picture that holds still', async ({ page }) => {
+  await idler(page, { species: 1, lang: 'it' });
+  const shot = () => page.locator('#petCanvas').screenshot();
+  const rest = await shot();
+  await nextIdle(page);
+  const posed = await shot();
+  expect(posed.equals(rest)).toBe(false);
+  await page.clock.runFor(1500);
+  expect((await shot()).equals(posed)).toBe(true);
+});
+
+test('a tap wakes it', async ({ page }) => {
+  await idler(page, { species: 0, random: .5 });                 // chance .5: a common move
+  expect(['nap', 'yawn', 'look']).toContain(await nextIdle(page));
+  await page.locator('#petCanvas').click({ position: { x: 20, y: 20 } });
+  await expect(page.locator('#floor')).toHaveAttribute('data-idle', '');
+});

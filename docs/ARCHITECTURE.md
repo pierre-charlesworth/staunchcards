@@ -44,6 +44,7 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/ui/menu.js` | Slide-out menu |
 | `src/ui/progress-view.js` | Progress section, export and import |
 | `src/ui/anim.js` | Card flip and fly-off, strip and end-of-round animations |
+| `src/ui/pet-draw.js` | Puts a sprite together for a pose: which parts move for which creature |
 | `src/ui/floor.js` | Draws the floor, creature, food, items and speech bubble |
 | `src/styles/` | CSS, one file per area; colours are in `tokens.css` |
 | `tools/validate.py` | Checks the word lists |
@@ -125,7 +126,20 @@ One per language, on the floor at the bottom. It never turns back into an egg or
 Speech: the baby says a word, the middle form adds "!" or "?", the final form says an example of 30 characters or fewer.
 The first bubble comes after 8 to 14 seconds, then every 30 to 60, each for 5. Bubbles take no taps and change nothing.
 
-With reduced motion the creature does not move or visit items; bubbles still appear.
+A creature at home and stood still (full or only hungry, with no food, visit or bubble) now and then does an idle move:
+all of them nap, yawn and look around, and each line has one of its own, kept through its forms (`LINES[..].move`, the
+choreography in `IDLES` and `idlePose()`). A tap wakes it. The moves shift, squash and slice the existing sprite.
+
+| Line | Move | Line | Move |
+|---|---|---|---|
+| Hubblet | floats a heart | Miciao | washes, then pounces |
+| Jamal | chews slowly | Gufino | turns its head right round |
+| Kalboo | chases its tail | Grazietta | stretches its neck up |
+| Shwayama | dozes, then dashes | Amorino | hovers |
+| Hilalarva | glows, 19:00 to 06:00 | Allorino | bobs its head |
+
+With reduced motion the creature does not move or visit items: an idle move shows as one still pose for a few seconds
+(`stillPose()`). Bubbles still appear.
 
 ## Offline and updates
 `vite-plugin-pwa` precaches everything except audio. MP3s are cached as they are played (up to 1,200).

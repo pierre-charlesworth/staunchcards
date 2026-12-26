@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LINES, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
+import { LINES, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
 import { makeBackup, parseBackup } from '../../src/srs-core.js';
 
 test('five lines of three forms in each language, on their own sprite rows', () => {
@@ -144,4 +144,49 @@ test('an item takes taps 44px wide and tall, and the nearer of two neighbours wi
   const next = itemSpot('skateboard', W);
   assert.equal(itemAt(at + 7, 30, ['ball', 'skateboard'], W, back).id, 'ball');
   assert.equal(itemAt(next - 7, 30, ['ball', 'skateboard'], W, back).id, 'skateboard');
+});
+
+const own = lang => LINES[lang].map(l => l.move);
+
+test('each line has its own move, the one asked for', () => {
+  assert.deepEqual(own('ar'), ['heart', 'chew', 'tail', 'dash', 'glow']);       // Hubblet, Jamal, Kalboo, Shwayama, Hilalarva
+  assert.deepEqual(own('it'), ['pounce', 'spin', 'stretch', 'hover', 'bob']);   // Miciao, Gufino, Grazietta, Amorino, Allorino
+  assert.deepEqual(Object.keys(IDLES).sort(), [...COMMON, ...own('ar'), ...own('it')].sort());
+});
+
+test('every creature naps, yawns and looks around, and only its own line does its move', () => {
+  for (const lang of ['ar', 'it']) for (let s = 0; s < 5; s++){
+    let n = 0;
+    const seen = new Set(Array.from({ length: 300 }, () => pickIdle(lang, s, { dark: true }, () => (n = (n + .137) % 1))));
+    assert.deepEqual([...seen].sort(), [...COMMON, LINES[lang][s].move].sort());
+  }
+});
+
+test('Hilalarva glows only after dark', () => {
+  assert.deepEqual([18, 19, 23, 0, 5, 6, 12].map(isDark), [false, true, true, true, true, false, false]);
+  assert.equal(pickIdle('ar', 4, { dark: true }, () => 0), 'glow');
+  assert.ok(COMMON.includes(pickIdle('ar', 4, { dark: false }, () => 0)));
+});
+
+const moved = p => p.x || p.lift || p.sx !== 1 || p.sy !== 1 || p.lean || p.frame || p.glow || p.neck || p.head || p.muzzle;
+
+test('every move changes the creature along the way, and ends where it can stand', () => {
+  for (const [name, idle] of Object.entries(IDLES)){
+    const poses = Array.from({ length: 101 }, (_, i) => idlePose(name, i / 100));
+    assert.ok(poses.some(moved), name);
+    for (const p of poses) for (const v of [p.x, p.lift, p.sx, p.sy, p.lean, p.glow, p.neck]) assert.ok(Number.isFinite(v), name);
+    for (const p of poses) assert.ok(Math.abs(p.x) <= 45 && p.neck <= 7 && p.lift >= 0 && p.lift <= 12, name);
+    const end = idlePose(name, 1);
+    assert.ok(!end.lift, name);                     // 0 or -0
+    if (!idle.travel) assert.ok(!end.x, name);
+    for (const [at] of idle.puffs) assert.ok(at > 0 && at < 1, name);
+  }
+});
+
+test('with reduced motion every move has a still pose of its own that goes nowhere', () => {
+  for (const name of Object.keys(IDLES)){
+    const still = stillPose(name);
+    assert.ok(moved(still) || IDLES[name].mark, name);
+    assert.ok(!still.x, name);
+  }
 });

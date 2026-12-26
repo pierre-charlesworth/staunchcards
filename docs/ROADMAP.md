@@ -6,6 +6,8 @@ Nothing in progress.
 ## To check
 - On a real phone: how the card lifts, tilts, flips and flies off.
 - The progress dots in the menu still use the old orange shades, not the frame metals.
+- On a real phone: the idle moves, especially how readable the slow chew is at phone size.
+- Whether to draw a back-of-head frame for Gufino's head turn; for now the face is mirrored as it spins. Ask the owner first.
 - On a real phone: the creature's moods, evolution, home items and speech bubbles. So far they are checked by tests and local screenshots.
 - A fluent speaker should spot-check the words, romanisation and sentences, which were machine-written for the most part.
   `npm run validate` also lists sentences that don't contain the word as written; inflected forms are expected there.
@@ -42,6 +44,7 @@ Ask the owner before building any of these.
 - Pixel style across the app, with a trading-card layout on the back of each card.
 - Collectible card frames by mastery, with a Mastered tier; the card flips, floats, can be picked up and swiped away.
 - The egg hatches in the first session.
+- Idle moves: all creatures nap, yawn and look around, and each line has its own.
 - A finished Due round with nothing waiting offers the sets instead of an empty restart.
 - Touch targets of at least 44 px (the word map's dots excepted).
 - Pet: hatching and feeding, hunger and running away, evolution, home items, speech bubbles.

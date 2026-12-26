@@ -13,18 +13,18 @@ export const answeredCount = (srs, ids) => ids.filter(id => srs[id]?.n > 0).leng
 /* Five lines per language, three forms each, in the order of the rows in public/pet/sprites.png (tools/make_sprites.py). */
 export const LINES = {
   ar: [
-    { names: ['Hubblet', 'Habibee', 'Queen Habeebti'], words: 'ḥubb love · ḥabībī my love', fx: 'heart' },
-    { names: ['Jamal', 'Jameel', 'Jamalik'], words: 'jamal camel · jamīl beautiful · malik king', fx: 'spark' },
-    { names: ['Kalboo', 'Qalbi', 'Qalbi Kabeer'], words: 'kalb dog · qalb heart · kabīr big', fx: 'heart' },
-    { names: ['Shwayama', 'Yallama', 'Khalaslama'], words: 'shwayya a little · yalla let’s go · khalaṣ done', fx: 'spark' },
-    { names: ['Hilalarva', 'Qamoth', 'Badr Moth'], words: 'hilāl crescent · qamar moon · badr full moon', fx: 'moon' },
+    { move: 'heart', names: ['Hubblet', 'Habibee', 'Queen Habeebti'], words: 'ḥubb love · ḥabībī my love', fx: 'heart' },
+    { move: 'chew', names: ['Jamal', 'Jameel', 'Jamalik'], words: 'jamal camel · jamīl beautiful · malik king', fx: 'spark' },
+    { move: 'tail', names: ['Kalboo', 'Qalbi', 'Qalbi Kabeer'], words: 'kalb dog · qalb heart · kabīr big', fx: 'heart' },
+    { move: 'dash', names: ['Shwayama', 'Yallama', 'Khalaslama'], words: 'shwayya a little · yalla let’s go · khalaṣ done', fx: 'spark' },
+    { move: 'glow', names: ['Hilalarva', 'Qamoth', 'Badr Moth'], words: 'hilāl crescent · qamar moon · badr full moon', fx: 'moon' },
   ],
   it: [
-    { names: ['Miciao', 'Ciaow', 'Ciaone'], words: 'micio kitty · ciao hi · ciaone big cheeky bye', fx: 'note' },
-    { names: ['Gufino', 'Buongufo', 'Gufissimo'], words: 'gufo owl · buongiorno good day · -issimo very', fx: 'sun' },
-    { names: ['Grazietta', 'Graziraffe', 'Milleraffe'], words: 'grazie thanks · mille a thousand', fx: 'flower' },
-    { names: ['Amorino', 'Amoray', 'Amorone'], words: 'amore love · amorino little cupid · -one big', fx: 'heart' },
-    { names: ['Allorino', 'Allorikeet', 'Alloro'], words: 'allora so, well then · alloro laurel', fx: 'leaf' },
+    { move: 'pounce', names: ['Miciao', 'Ciaow', 'Ciaone'], words: 'micio kitty · ciao hi · ciaone big cheeky bye', fx: 'note' },
+    { move: 'spin', names: ['Gufino', 'Buongufo', 'Gufissimo'], words: 'gufo owl · buongiorno good day · -issimo very', fx: 'sun' },
+    { move: 'stretch', names: ['Grazietta', 'Graziraffe', 'Milleraffe'], words: 'grazie thanks · mille a thousand', fx: 'flower' },
+    { move: 'hover', names: ['Amorino', 'Amoray', 'Amorone'], words: 'amore love · amorino little cupid · -one big', fx: 'heart' },
+    { move: 'bob', names: ['Allorino', 'Allorikeet', 'Alloro'], words: 'allora so, well then · alloro laurel', fx: 'leaf' },
   ],
 };
 
@@ -155,3 +155,71 @@ export function chatter(words, srs, missed, { form = 0, avoid = null, group = nu
   const mark = form === 0 ? '' : random() < .5 ? '!' : ar ? '؟' : '?';
   return { id: w.id, text: w.term + mark, help: help(w.en) };
 }
+
+/* Idle behaviour. Every creature naps, yawns and looks around; each line also has a move of its own (LINES[..].move),
+   kept through its evolutions. The moves shift, squash and slice the sprite that is already there; ui/pet-draw.js draws them.
+   dur: seconds. puffs: [when 0-1, icon, x, y] thrown off along the way, x and y from the creature's feet. travel: it moves
+   across the floor. still: the pose held instead with reduced motion, with mark, an [icon, x, y] that does not move. */
+export const COMMON = ['nap', 'yawn', 'look'];
+export const SIGNATURE_SHARE = .5;
+export const STILL_FOR = 4;      // seconds a reduced-motion pose is held
+export const IDLES = {
+  nap: { dur: 6, puffs: [.1, .3, .5, .7, .85].map(at => [at, 'z', 9, -20]), still: { frame: 2, sy: .92 }, mark: ['z', 11, -22] },
+  yawn: { dur: 2.6, puffs: [[.45, 'puff', 12, -14]], still: { frame: 2, sy: 1.12 }, mark: ['puff', 13, -14] },
+  look: { dur: 3.2, puffs: [], still: { lean: -.16 } },
+  heart: { dur: 3.6, puffs: [[.05, 'heart', 0, -28], [.45, 'heart', 3, -28]], still: { frame: 2 }, mark: ['heart', 0, -30] },
+  chew: { dur: 5, puffs: [], still: { frame: 2, muzzle: [2, 0] } },
+  tail: { dur: 2.6, puffs: [[.25, 'puff', -13, -2], [.6, 'puff', 13, -2]], still: { lean: .22 }, mark: ['puff', -13, -4] },
+  dash: { dur: 5.5, travel: true, puffs: [[.1, 'z', 9, -20], [.3, 'z', 9, -20], [.5, 'z', 9, -20], [.7, 'puff', -8, -2], [.85, 'puff', 8, -2]], still: { frame: 2, sy: .92 }, mark: ['z', 11, -22] },
+  glow: { dur: 6, puffs: [[.25, 'moon', -13, -18], [.6, 'moon', 13, -20]], still: { glow: .8 } },
+  pounce: { dur: 4.5, travel: true, puffs: [[.93, 'puff', 0, -2]], still: { frame: 2, sx: 1.1, sy: .82 } },
+  spin: { dur: 3, puffs: [], still: { head: { dx: 0, dy: 0, sx: .45 } } },
+  stretch: { dur: 3.8, puffs: [], still: { neck: 7 } },
+  hover: { dur: 4.5, puffs: [[.3, 'spark', -10, -6], [.55, 'spark', 10, -6], [.8, 'heart', 0, -4]], still: { lift: 8 } },
+  bob: { dur: 3, puffs: [[.1, 'note', 10, -22], [.55, 'note', -10, -22]], still: { head: { dx: 0, dy: 2, sx: 1 } } },
+};
+
+/* After dark, for the moves that only show then. hour: 0-23, local time. */
+export const isDark = hour => hour >= 19 || hour < 6;
+
+export function pickIdle(lang, species, { dark = false } = {}, random = Math.random){
+  const own = LINES[lang][species].move;
+  if ((own !== 'glow' || dark) && random() < SIGNATURE_SHARE) return own;
+  return COMMON[Math.floor(random() * COMMON.length)];
+}
+
+const REST = { x: 0, lift: 0, sx: 1, sy: 1, lean: 0, frame: 0, glow: 0, neck: 0, head: null, muzzle: null };
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const span = (p, from, to) => clamp01((p - from) / (to - from));
+const wave = (p, times) => Math.sin(p * times * 2 * Math.PI);
+/* Rises over the first part, holds, and falls over the last. */
+const hold = (p, edge) => Math.min(1, p / edge, (1 - p) / edge);
+
+/* The pose at p, 0 to 1 through the move. x is forwards, lift is up, both in canvas pixels. */
+const POSES = {
+  nap: p => ({ frame: 2, sy: .93 + .03 * wave(p, 3) }),
+  yawn: p => { const q = Math.sin(Math.PI * span(p, .2, .85)); return q ? { frame: 2, sy: 1 + .14 * q, sx: 1 - .07 * q } : {}; },
+  look: p => ({ lean: p < .1 || p > .9 ? 0 : p < .42 ? -.16 : p < .58 ? 0 : .16, frame: p > .46 && p < .54 ? 2 : 0 }),
+  heart: p => ({ lift: Math.round(2 * Math.sin(Math.PI * p)), frame: p > .5 ? 2 : 0 }),
+  chew: p => ({ frame: p > .2 && p < .8 ? 2 : 0, muzzle: [Math.round(2 * wave(p, 5)), wave(p + .05, 5) > .3 ? 1 : 0] }),
+  tail: p => { const c = Math.cos(p * 3 * 2 * Math.PI); return { x: Math.round(6 * wave(p, 3)), sx: (c < 0 ? -1 : 1) * Math.max(.65, Math.abs(c)), lean: .2 * wave(p, 3), frame: Math.floor(p * 16) % 2 }; },
+  dash: p => {
+    if (p < .62) return { frame: 2, sy: .92 };
+    if (p < .68) return { lift: 4 };
+    const q = span(p, .68, 1);
+    return { x: Math.round(42 * Math.sin(Math.PI * q)), lean: q < .5 ? -.25 : .25, frame: Math.floor(p * 60) % 2 };
+  },
+  glow: p => ({ glow: hold(p, .2) * (.8 + .2 * wave(p, 4)) }),
+  pounce: p => {
+    if (p < .55){ const lick = Math.floor(p * 30) % 2; return { frame: 2, head: { dx: -2 * lick, dy: 2 * lick, sx: 1 } }; }   // washing
+    if (p < .76) return { x: Math.floor(p * 40) % 2, sy: .82, sx: 1.1 };                                           // ready...
+    const q = span(p, .76, .93);
+    return q < 1 ? { x: Math.round(18 * q), lift: Math.round(11 * Math.sin(Math.PI * q)), sy: 1.08 } : { x: 18, sy: .9 };
+  },
+  spin: p => { const c = Math.cos(2 * Math.PI * span(p, .15, .85)); return { head: { dx: 0, dy: 0, sx: (c < 0 ? -1 : 1) * Math.max(.15, Math.abs(c)) } }; },
+  stretch: p => ({ neck: Math.round(7 * hold(p, .3)) }),
+  hover: p => ({ lift: Math.round(hold(p, .2) * (8 + 2 * wave(p, 3))), frame: Math.floor(p * 36) % 2 }),
+  bob: p => { const down = p < .96 && Math.floor(p * 10) % 2; return { head: { dx: 0, dy: down ? 2 : 0, sx: 1 }, frame: p > .7 ? 2 : 0 }; },
+};
+export const idlePose = (move, p) => ({ ...REST, ...POSES[move](clamp01(p)) });
+export const stillPose = move => ({ ...REST, ...IDLES[move].still });

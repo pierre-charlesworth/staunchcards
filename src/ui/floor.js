@@ -2,7 +2,9 @@
    With reduced motion nothing moves: the picture is redrawn only when something changes. */
 import { $ } from '../dom.js';
 import { L, S, WORDS, srs, missed } from '../state.js';
-import { LINES, RETURN_DAYS, MIDDLE_AT, FINAL_AT, ITEMS, spriteRow, chatter, itemSpot, itemAt } from '../pet-core.js';
+import { LINES, RETURN_DAYS, MIDDLE_AT, FINAL_AT, ITEMS, spriteRow, chatter, itemSpot, itemAt,
+  IDLES, STILL_FOR, pickIdle, idlePose, stillPose, isDark } from '../pet-core.js';
+import { composeSprite, PAD } from './pet-draw.js';
 import { petState } from '../pet.js';
 import { reduced } from '../motion.js';
 
@@ -20,6 +22,7 @@ const ICON = {
   sun: [['y.y.y', '.ooo.', 'yooyy', '.ooo.', 'y.y.y'], { y: '#f8b838', o: '#f89828' }],
   flower: [['.p.', 'pyp', '.p.'], { p: '#f080a0', y: '#f8c030' }],
   leaf: [['..gg', '.ggg', 'ggg.', 'g...'], { g: '#48a858' }],
+  puff: [['.ss..', 'swwss', 'swwws', '.sss.'], { s: '#a0a8b8', w: '#fff' }],
   drop: [['.b.', '.b.', 'bwb', 'bbb', '.b.'], { b: '#58a8e8', w: '#fff' }],
   bag: [['.........kk', '........kk.', '.......kk..', '..kk..kk...', '...kkkk....', '.krrrrrrk..', 'krrwrrrrrk.', 'krrrrrwrrk.', 'krrwrrrrrk.', '.krrrrrrk..', '..kkkkkk...'], { k: '#282030', r: '#d85058', w: '#fff' }],
   sign: [['kkkkkkkkkkk', 'kwwwwwwwwwk', 'kwkkkwkkwwk', 'kwwwwwwwwwk', 'kwkkwkkkkwk', 'kwwwwwwwwwk', 'kkkkkkkkkkk', '....kok....', '....kok....', '....kok....'], { k: '#282030', w: '#fff4d8', o: '#a86830' }],
@@ -36,7 +39,10 @@ things.onload = () => draw(0);
 things.src = import.meta.env.BASE_URL + 'pet/items.png';
 
 let state = null, lang = '', W = 180, food = [], bits = [], showWords = false, hatching = 0, evolving = 0, from = 0, aura = 0;
-let visit = null, queue = [], drops = {}, named = null, namedTimer = 0, clock = 0;   // visit: { id, left, started }
+let visit = null, queue = [], drops = {}, named = null, namedTimer = 0;   // visit: { id, left, started }
+// idle: { move, t, dur, dir } while a nap, a yawn or some other move is under way. FIRST_IDLE and IDLE_EVERY: seconds stood still.
+const FIRST_IDLE = [3, 6], IDLE_EVERY = [6, 14];
+let idle = null, idleWait = 0;
 const EVOLVE = 2.4;
 const bubble = $('petSays');
 // muttering: the first one soon after arriving, then every so often; each stays a few seconds
@@ -77,7 +83,53 @@ function talk(t){
 }
 const pet = { x: 40, y: 44, tx: 40, ty: 44, wait: 2, flip: false, eat: 0, meal: null, hop: 0 };
 
-function reset(){ food = []; bits = []; pet.eat = 0; pet.meal = null; pet.hop = 0; hatching = 0; evolving = 0; aura = 1; visit = null; queue = []; drops = {}; named = null; showWords = false; pet.x = pet.tx = Math.round(W * .3); pet.y = pet.ty = 44; hush(); nextTalk = Infinity; }
+/* Idling is for a creature at home with nothing else going on. A sad one, or one packing to leave, has its own look. */
+const atEase = () => state.species !== null && (state.mood === 'full' || state.mood === 'hungry') && hatching <= 0 && evolving <= 0
+  && !food.length && !queue.length && !visit && pet.eat <= 0;
+function setIdle(next){
+  idle = next;
+  box.dataset.idle = idle ? idle.move : '';
+}
+function startIdle(){
+  const move = pickIdle(lang, state.species, { dark: isDark(new Date().getHours()) });
+  const dir = pet.x < W / 2 ? 1 : -1;           // towards the roomier side
+  // bubbles keep their own time, so a move that travels waits rather than running into one
+  if (IDLES[move].travel && !reduced()){
+    if (nextTalk - now < IDLES[move].dur){ idleWait = 2; return; }
+    pet.flip = dir > 0;
+  }
+  setIdle({ move, t: 0, dur: reduced() ? STILL_FOR : IDLES[move].dur, dir });
+}
+function endIdle(){
+  // it stays where it is drawn, whether the move ran out or was cut short
+  if (!reduced()){
+    const x = idlePose(idle.move, idle.t / idle.dur).x;
+    if (x) pet.x = pet.tx = Math.max(12, Math.min(W - 12, pet.x + idle.dir * x));
+  }
+  setIdle(null); idleWait = between(IDLE_EVERY); pet.wait = Math.max(pet.wait, 2);
+}
+/* Counts down to the next move and carries it on. True when what should be on screen has changed. */
+function idling(dt){
+  if (idle && !atEase()){ endIdle(); return true; }
+  if (!idle){
+    if (!atEase() || said || pet.walking || (pet.hop > 0 && !reduced()) || (idleWait -= dt) > 0) return false;
+    startIdle();
+    return !!idle;
+  }
+  const before = idle.t / idle.dur;
+  idle.t += dt;
+  const now = idle.t / idle.dur, { puffs, travel } = IDLES[idle.move];
+  if (!reduced()) for (const [at, name, x, y] of puffs){
+    if (before > at || now <= at) continue;
+    const from = pet.x + idle.dir * idlePose(idle.move, at).x;
+    bits.push({ name, x: from + (travel ? idle.dir * x : x), y: pet.y + y, vx: x / 4, vy: name === 'heart' ? -5 : -8, life: name === 'heart' ? 2.2 : 1.3 });
+  }
+  if (now < 1) return false;
+  endIdle();
+  return true;
+}
+
+function reset(){ food = []; bits = []; pet.eat = 0; pet.meal = null; pet.hop = 0; hatching = 0; evolving = 0; aura = 1; visit = null; queue = []; drops = {}; named = null; showWords = false; setIdle(null); idleWait = between(FIRST_IDLE); pet.x = pet.tx = Math.round(W * .3); pet.y = pet.ty = 44; hush(); nextTalk = Infinity; }
 
 function label(){
   const line = state.species === null ? null : LINES[lang][state.species];
@@ -140,6 +192,7 @@ canvas.addEventListener('click', e => {
   if (item){
     named = item; namedTimer = setTimeout(() => { named = null; label(); }, 2500);
   } else {
+    if (idle) endIdle();                          // a tap wakes it
     if (state.mood !== 'gone') pet.hop = .5;
     if (state.species !== null) showWords = !showWords;
   }
@@ -205,7 +258,7 @@ function move(dt){
     drops[id] += 70 * dt;
     if (drops[id] >= BACK){ delete drops[id]; bits.push({ name: 'spark', x: spot(id), y: BACK - 14, vx: 0, vy: -10, life: 1 }); }
   }
-  if (state.mood === 'gone') return;           // nobody home: food just waits
+  if (state.mood === 'gone'){ if (idle) setIdle(null); return; }   // nobody home: food just waits
   if (hatching > 0){
     hatching -= dt;
     if (hatching <= 0){ burst('spark', 6); label(); }
@@ -242,6 +295,7 @@ function move(dt){
     if (visit.left <= 0){ visit = null; pet.wait = 2; label(); }
     return;
   }
+  if (idling(dt) || idle){ pet.walking = false; return; }
   // a creature at home goes to play: new arrivals first, otherwise now and then
   if (!meal && !visit && state.species !== null && queue.length && !Object.keys(drops).length) visit = { id: queue.shift(), left: PLAY };
   if (meal){ pet.tx = meal.x + (pet.x < meal.x ? -9 : 9); pet.ty = meal.land; }
@@ -283,26 +337,44 @@ function draw(t){
   if (act === 'suitcase') lift = 8;
   if (act === 'skateboard') lift = 5;
   if (!still && pet.hop > 0) lift = Math.sin((.5 - pet.hop) / .5 * Math.PI) * 8;
+  const pose = idle && !egg ? (still ? stillPose(idle.move) : idlePose(idle.move, idle.t / idle.dur)) : null;
+  let x = pet.x, wide = 1, lean = 0;
+  if (pose){
+    frame = pose.frame; sy = pose.sy; wide = pose.sx; lean = pose.lean; lift = pose.lift;
+    x = Math.max(12, Math.min(W - 12, pet.x + idle.dir * pose.x));
+    if (IDLES[idle.move].travel) lean *= idle.dir;
+  }
   // while evolving it flickers between the old form and the new, faster and faster
   const done = 1 - evolving / EVOLVE, flicker = evolving > 0 && Math.floor(done * done * 24) % 2 === 0;
   const row = hatching > 0 ? 2 : spriteRow(lang, state.species, flicker ? from : state.form, state.answered, state.hatchAt);
-  const w = Math.round(32 / sy), h = Math.round(32 * sy), eating = pet.eat > 0;
+  const w = pose ? 32 : Math.round(32 / sy), h = pose ? 32 * sy : Math.round(32 * sy), eating = pet.eat > 0;
 
   ctx.clearRect(0, 0, W, H);
   const layers = food.map(f => ({ y: f.y, run: () => icon(lang, f.x, f.y, eating && f === pet.meal ? Math.max(.2, pet.eat / 1.2) : 1) }));
   for (const id of state.items) layers.push({ y: BACK, run: () => drawItem(id) });
   if (state.mood === 'gone') layers.push({ y: 46, run: () => icon('sign', W * .3, 46) });
   else layers.push({ y: pet.y + .5, run: () => {
+    if (pose?.glow){
+      const light = ctx.createRadialGradient(x, pet.y - 10, 3, x, pet.y - 10, 22);
+      light.addColorStop(0, 'rgba(255,214,60,' + pose.glow + ')'); light.addColorStop(1, 'rgba(255,214,60,0)');
+      ctx.fillStyle = light; ctx.fillRect(x - 22, pet.y - 32, 44, 44);
+    }
     ctx.fillStyle = 'rgba(0,0,0,.16)';
-    ctx.beginPath(); ctx.ellipse(pet.x, pet.y, 11, 2.5, 0, 0, 7); ctx.fill();
+    const off = pose ? Math.max(.5, 1 - pose.lift / 20) : 1;        // a smaller shadow the higher it floats
+    ctx.beginPath(); ctx.ellipse(x, pet.y, 11 * off, 2.5 * off, 0, 0, 7); ctx.fill();
     ctx.save();
-    ctx.translate(Math.round(pet.x), Math.round(pet.y + 2 - lift));
+    ctx.translate(Math.round(x), Math.round(pet.y + 2 - lift));
+    if (lean) ctx.transform(1, 0, lean, 1, 0, 0);                  // feet stay put
     if (pet.flip && !egg && state.species === 0 && lang === 'it') ctx.scale(-1, 1);   // only the cat has a side
-    ctx.drawImage(sheet, 32 * frame, 32 * row, 32, 32, -w / 2, -h, w, h);
+    ctx.scale(wide, 1);
+    const sprite = composeSprite(sheet, { lang, species: egg ? null : state.species, form: flicker ? from : state.form, frame, row, pose });
+    ctx.drawImage(sprite, -w / 2, -h * (32 + PAD) / 32, w, h * (32 + PAD) / 32);
     ctx.restore();
+    const mark = still && pose && IDLES[idle.move].mark;
+    if (mark) icon(mark[0], x + mark[1], pet.y + mark[2]);
     if (state.mood === 'bag') icon('bag', pet.x + 17, pet.y + 2);
     if (state.mood === 'sad') icon('drop', pet.x + 13, pet.y - 18 + (still ? 0 : Math.floor(t * 4) % 4));   // a tear, always
-    if (state.mood === 'hungry' && !said && (still || t % 4 < 2)){     // thinking about food
+    if (state.mood === 'hungry' && !said && !pose && (still || t % 4 < 2)){     // thinking about food
       ctx.fillStyle = '#fff'; ctx.strokeStyle = '#282030'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.ellipse(pet.x + 17, pet.y - 30, 8, 7, 0, 0, 7); ctx.fill(); ctx.stroke();
       ctx.fillRect(pet.x + 9, pet.y - 23, 2, 2);
@@ -321,7 +393,7 @@ function loop(ms){
   const dt = Math.min(.05, t - last); last = t;
   if (!state || box.hidden) return;
   talk(t);                              // a bubble is not motion, so it shows with reduced motion too
-  if (reduced()) return;
+  if (reduced()){ pet.walking = false; if (idling(dt)) draw(t); return; }
   move(dt);
   bits = bits.filter(b => (b.life -= dt) > 0);
   for (const b of bits){ b.x += b.vx * dt; b.y += b.vy * dt; }
