@@ -7,7 +7,7 @@ import { CELL, FEET } from './render.js';
 const $ = id => document.getElementById(id);
 const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 const H = 52, GROUND = 44, W = 180;              // the app's floor, in canvas pixels, shown at about 2x
-const homeX = i => W / 6 + i * W / 3;
+const homeX = i => [24, 68, 136][i];             // more room for the grown forms
 
 let action = 'idle', sprites;
 const sheets = {}, rows = [];
@@ -26,9 +26,10 @@ function draw2d(ctx, f, x, t, clip){
   drawCreature(ctx, sprites, { x, y: GROUND, lang: f.lang, species: f.species, form: f.form,
     row: spriteRow(f.lang, f.species, f.form), frame, squash, lift, pose: p });
 }
+const SHADOW = [7, 11, 18];
 function drawSheet(ctx, f, x, t, clip){
   const row = Object.keys(CLIPS).indexOf(clip), n = CLIPS[clip].frames, col = Math.floor(t / CLIPS[clip].dur * n) % n;
-  ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.beginPath(); ctx.ellipse(x, GROUND, 11, 2.5, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.beginPath(); ctx.ellipse(x, GROUND, SHADOW[f.form], 2.5, 0, 0, 7); ctx.fill();
   ctx.drawImage(sheets[f.id], col * CELL, row * CELL, CELL, CELL, Math.round(x - CELL / 2), GROUND + 2 - (CELL - FEET), CELL, CELL);
 }
 

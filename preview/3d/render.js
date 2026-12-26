@@ -1,7 +1,7 @@
 /* Draws one posed model into a tiny transparent picture: flat two-tone colours, no smoothing, 1px ink outlines. */
 import * as THREE from 'three';
 
-export const CELL = 48;          // pixels each way: the 32px sprite plus room to turn, hop and flap
+export const CELL = 64;          // pixels each way: the largest forms, plus room to turn, hop and flap
 export const FEET = 6;           // rows kept below the feet
 
 const post = {
