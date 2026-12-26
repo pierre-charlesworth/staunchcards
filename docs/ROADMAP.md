@@ -89,3 +89,9 @@ Ask the owner before building any of these.
 - A finished Due round with nothing waiting offers the sets instead of an empty restart.
 - Touch targets of at least 44 px (the word map's dots excepted).
 - Pet: hatching and feeding, hunger and sleep, evolution, home items, speech bubbles.
+- A neglected creature falls asleep on the floor after 14 unfed days.
+- Nicknames, asked after hatching and changeable from the menu.
+- A 1 in 20 rare colour for each line.
+- Two egg designs for each language.
+- A hello once a day, a jump for a once-missed word, and a leech bug for words that keep being missed.
+- A collection book in the sanctuary.
