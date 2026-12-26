@@ -3,10 +3,12 @@
 import { $ } from '../dom.js';
 import { L, S, WORDS, srs, missed } from '../state.js';
 import { LINES, WAKE_DAYS, MIDDLE_AT, FINAL_AT, LATER_MIDDLE_AT, LATER_FINAL_AT, ITEMS, spriteRow, chatter, itemSpot, itemAt,
-  IDLES, STILL_FOR, pickIdle, idlePose, stillPose, isDark } from '../pet-core.js';
+  IDLES, STILL_FOR, fullName, pickIdle, idlePose, stillPose, isDark } from '../pet-core.js';
 import { drawCreature } from './pet-draw.js';
 import { petState } from '../pet.js';
 import { reduced } from '../motion.js';
+import { dispatch } from '../actions.js';
+import { fitCard } from './card.js';
 
 const SCALE = 2, H = 52, MAX_FOOD = 8, BACK = 37, PLAY = 2.8;   // BACK: the line the home items stand on
 // how far to the side of an item the creature stands; 0 means on or under it (18 for the rest, so the item stays in view)
@@ -29,6 +31,10 @@ const ICON = {
   it: [['kkkkkkkkk', 'koooooook', '.kyrryyk.', '.kyrryyk.', '..kyyrk..', '...kyk...', '....k....'], { k: '#282030', o: '#c87830', y: '#ffd942', r: '#d84050' }],
 };
 
+const form = $('nameForm'), nameInput = $('nameInput');
+const answer = name => { dispatch({ type: 'name', lang, name }); };
+form.addEventListener('submit', e => { e.preventDefault(); nameInput.blur(); answer(nameInput.value); });
+$('nameSkip').addEventListener('click', () => answer(null));
 const ASLEEP_POSE = { ...stillPose('nap'), sx: 1.18, sy: .68 };
 const box = $('floor'), canvas = $('petCanvas'), caption = $('petName'), ctx = canvas.getContext('2d');
 const sheet = new Image();
@@ -133,7 +139,7 @@ function reset(){ food = []; bits = []; pet.eat = 0; pet.meal = null; pet.hop = 
 
 function label(){
   const line = state.species === null ? null : LINES[lang][state.species];
-  const name = line?.names[state.form], left = WAKE_DAYS - state.woken;
+  const name = line && fullName(line.names[state.form], state.nick), left = WAKE_DAYS - state.woken;
   const so = ' · ' + Math.min(state.done, state.goal) + '/' + state.goal + ' ' + L.name + ' cards today';
   const feeling = { full: name, hungry: name + ' is hungry' + so, sad: name + ' is sad' + so, bag: name + ' is packing a bag' + so,
     asleep: name + ' is asleep · ' + left + ' ' + (left === 1 ? 'more ' : '') + L.name + ' goal ' + (left === 1 ? 'day' : 'days') + ' to wake it' };
@@ -141,12 +147,18 @@ function label(){
   const next = state.form === 2 ? 'fully grown'
     : state.later ? toGo(state.ate, state.form ? LATER_FINAL_AT : LATER_MIDDLE_AT, 'food')
     : state.form ? toGo(state.known, FINAL_AT, 'Known') : toGo(state.familiar, MIDDLE_AT, 'Familiar');
-  const text = named ? named.id + ' · ' + named.group : hatching > 0 ? 'Hatching…' : evolving > 0 ? line.names[from] + ' is evolving…' : !line
+  const text = named ? named.id + ' · ' + named.group : hatching > 0 ? 'Hatching…' : evolving > 0 ? fullName(line.names[from], state.nick) + ' is evolving…' : !line
     ? 'Egg · ' + Math.min(state.answered, state.hatchAt) + ' of ' + state.hatchAt + (state.later ? ' answers to hatch' : ' words answered to hatch')
     : showWords ? line.words + ' · ' + next : feeling[state.mood];
   box.dataset.stage = String(state.form);
   box.dataset.mood = state.mood;
   if (caption.textContent !== text) caption.textContent = text;
+  // the nickname prompt takes the caption's place once a new creature is out of its egg; study carries on around it
+  const asking = !!line && state.naming && hatching <= 0;
+  if (asking === form.hidden){
+    form.hidden = !asking; caption.hidden = asking; nameInput.value = '';
+    fitCard();
+  }
   box.dataset.form = line && !(hatching > 0) ? 'creature' : 'egg';
   box.dataset.food = String(food.length);
   box.dataset.items = String(state.items.length);
@@ -159,7 +171,7 @@ export function renderFloor(res){
   box.hidden = !LINES[L.id];
   if (box.hidden) return;
   const switched = lang !== L.id;
-  if (switched){ lang = L.id; resize(); reset(); }
+  if (switched){ lang = L.id; resize(); reset(); nameInput.value = ''; }
   else if (res?.type === 'retire' && res.lang === lang) reset();        // it left: the new egg starts clean
   const next = petState(), before = switched || res?.type === 'retire' ? null : state;
   if (next.justHatched){ showWords = false; if (!reduced()) hatching = 1.8; }

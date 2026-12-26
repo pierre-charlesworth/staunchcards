@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LINES, RETIRE_AFTER, fedDays, canRetire, retire, isLater, eggAnswers, LATER_MIDDLE_AT, LATER_FINAL_AT, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
+import { cleanNick, fullName, rename, LINES, RETIRE_AFTER, fedDays, canRetire, retire, isLater, eggAnswers, LATER_MIDDLE_AT, LATER_FINAL_AT, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
 import { makeBackup, parseBackup } from '../../src/srs-core.js';
 
 test('five lines of three forms in each language, on their own sprite rows', () => {
@@ -246,4 +246,36 @@ test('the sanctuary reads back from storage, goes into a backup, and nonsense in
   assert.deepEqual([bad.answers, bad.ate], [0, 0]);
   const file = parseBackup(JSON.stringify(makeBackup([['vocab-pet-v1-it', JSON.stringify(rec)]], '2026-03-01')));
   assert.deepEqual(toRecord(JSON.parse(file['vocab-pet-v1-it'])).retired, rec.retired);
+});
+
+test('a nickname is trimmed, cut at 12 characters and shown before the species', () => {
+  assert.equal(cleanNick('  Bo  the\nbee '), 'Bo the bee');
+  assert.equal(cleanNick('abcdefghijklmnop'), 'abcdefghijkl');
+  assert.equal(cleanNick('abcdefghijk lmn'), 'abcdefghijk');
+  assert.equal([...cleanNick('🐝'.repeat(20))].length, 12);
+  assert.equal(cleanNick(7), '');
+  assert.equal(fullName('Jamal', 'Sandy'), 'Sandy · Jamal');
+  assert.equal(fullName('Jamal', ''), 'Jamal');
+  assert.equal(fullName('Jamal', 'نور'), '\u2068نور\u2069 · Jamal');
+});
+
+test('a new creature is asked its name once; saving, skipping and renaming', () => {
+  const born = hatch(toRecord(null), 10, 10, () => .5);
+  assert.equal(born.naming, true);
+  assert.deepEqual([rename(born, 'Zu').nick, rename(born, 'Zu').naming], ['Zu', undefined]);
+  assert.deepEqual([rename(born, null).nick, rename(born, null).naming], [undefined, undefined]);
+  const zu = rename(born, 'Zu');
+  assert.equal(rename(zu, null).nick, 'Zu');
+  assert.equal(rename(zu, '  ').nick, undefined);
+  assert.equal(rename(toRecord(null), 'egg').nick, undefined);
+  assert.equal(toRecord({ s: 1 }).naming, undefined);       // hatched before nicknames: not asked
+});
+
+test('each creature keeps its own name, also in the sanctuary and in a backup', () => {
+  const rec = retire(grown(30, { nick: 'Zu' }), '2026-03-01');
+  assert.equal(rec.nick, undefined);
+  assert.equal(rec.retired[0].nick, 'Zu');
+  assert.deepEqual(toRecord(JSON.parse(JSON.stringify(rec))), rec);
+  const file = parseBackup(JSON.stringify(makeBackup([['vocab-pet-v1-ar', JSON.stringify(rec)]], '2026-03-01')));
+  assert.equal(toRecord(JSON.parse(file['vocab-pet-v1-ar'])).retired[0].nick, 'Zu');
 });

@@ -6,6 +6,7 @@ import { LANGS } from '../state.js';
 import { DUR, EASE, reduced } from '../motion.js';
 import { stageBar, setProgress, initProgressView } from './progress-view.js';
 import { setSanctuary } from './sanctuary.js';
+import { setRename, renderRename } from './rename.js';
 import { WORDS } from '../state.js';
 
 /* The menu is a left slide-out over a dimmed scrim. The page behind is inert while it is open, so focus and taps stay inside. */
@@ -21,6 +22,7 @@ export function setMenu(open){
   document.querySelector('main').inert = open;
   const instant = reduced();
   if (open){
+    renderRename();                  // a creature may have hatched since the menu was last drawn
     menu.hidden = scrim.hidden = false;
     menu.focus({ preventScroll: true });
     if (!instant){
@@ -31,6 +33,7 @@ export function setMenu(open){
   } else {
     setProgress(false);
     setSanctuary(false);
+    setRename(false);
     if (menu.contains(document.activeElement)) $('menuBtn').focus({ preventScroll: true });
     const done = () => { if (!isMenuOpen()) menu.hidden = scrim.hidden = true; };
     if (instant) done();

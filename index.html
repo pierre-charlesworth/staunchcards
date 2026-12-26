@@ -130,6 +130,11 @@
     <canvas id="petCanvas" width="180" height="52" role="img"></canvas>
     <div id="petSays" class="says-bubble" aria-hidden="true" hidden></div>
     <p id="petName" aria-live="polite"></p>
+    <form class="name-form" id="nameForm" hidden>
+      <input id="nameInput" type="text" maxlength="12" autocomplete="off" aria-label="Nickname for your new creature" placeholder="Nickname">
+      <button class="tog" type="submit">Save</button>
+      <button class="tog" id="nameSkip" type="button">Skip</button>
+    </form>
   </div>
 
 </main>
@@ -192,6 +197,12 @@
         <button class="tog" id="importNo" type="button">Cancel</button>
       </div>
     </div>
+    <button class="tog disclose" id="renameBtn" type="button" aria-expanded="false" aria-controls="renameForm" hidden></button>
+    <form class="name-form" id="renameForm" hidden>
+      <input id="renameInput" type="text" maxlength="12" autocomplete="off" aria-label="Nickname" placeholder="Nickname">
+      <button class="tog" type="submit">Save</button>
+      <button class="tog" id="renameCancel" type="button">Cancel</button>
+    </form>
     <button class="tog disclose" id="sanctuaryBtn" type="button" aria-expanded="false" aria-controls="sanctuaryBody">Sanctuary</button>
     <div class="progress-body" id="sanctuaryBody" hidden>
       <canvas class="sanctuary" id="sanctuary" width="150" height="80" role="img" hidden></canvas>

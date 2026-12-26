@@ -4,7 +4,8 @@
    f: form, 0 baby, 1 middle, 2 final,
    days: this language's own daily-goal record, in the same shape as the app's (see recordDay),
    items: the home items earned, by id,
-   retired: the creatures gone to the sanctuary, each { s, f, born, on: the day it retired },
+   nick: this creature's nickname, if it has one. naming: true from hatching until the nickname prompt is answered,
+   retired: the creatures gone to the sanctuary, each { s, f, born, on: the day it retired, nick },
    answers: cards graded since this egg arrived, ate: food this creature has had. Both only matter once one has retired } */
 import { stageOf } from './srs-core.js';
 
@@ -84,14 +85,30 @@ export function toRecord(raw){
     born: typeof r.born === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.born) ? r.born : '',
     days: r.days && typeof r.days === 'object' && !Array.isArray(r.days) ? r.days : {},
     items: Array.isArray(r.items) ? ITEMS.map(i => i.id).filter(id => r.items.includes(id)) : [],
-    retired: Array.isArray(r.retired) ? r.retired.filter(isCreature).map(c => ({ s: c.s, f: c.f, born: day(c.born), on: day(c.on) })) : [],
+    retired: Array.isArray(r.retired) ? r.retired.filter(isCreature).map(c => ({ s: c.s, f: c.f, born: day(c.born), on: day(c.on), ...named(c) })) : [],
     answers: count(r.answers),
     ate: count(r.ate),
+    ...named(r),
+    ...(r.naming === true ? { naming: true } : {}),
   };
 }
 const isCreature = c => !!c && typeof c === 'object' && Number.isInteger(c.s) && c.s >= 0 && c.s < 5 && [0, 1, 2].includes(c.f);
 const count = n => Number.isInteger(n) && n > 0 ? n : 0;
 const day = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k) ? k : '';
+const named = r => { const nick = cleanNick(r.nick); return nick ? { nick } : {}; };
+
+/* Nicknames: trimmed, at most NICK_MAX characters, and only ever shown as plain text. */
+export const NICK_MAX = 12;
+export const cleanNick = text => typeof text !== 'string' ? '' : [...text.replace(/\s+/g, ' ').trim()].slice(0, NICK_MAX).join('').trim();
+/* "Nickname · Species", or just the species. A right-to-left nickname is isolated, so the dot stays between the two. */
+export const fullName = (species, nick) => !nick ? species
+  : (/[\u0590-\u08ff\ufb1d-\ufefc]/.test(nick) ? '\u2068' + nick + '\u2069' : nick) + ' · ' + species;
+/* Names (or renames) the creature; empty text takes the nickname away. null: the prompt was skipped, the name stays. */
+export function rename(rec, text){
+  if (rec.s === null) return rec;
+  const { naming, nick, ...rest } = rec, next = text === null ? nick : cleanNick(text);
+  return next ? { ...rest, nick: next } : rest;
+}
 
 /* The sanctuary. A creature fed on RETIRE_AFTER days may retire there, if the person chooses. */
 export const RETIRE_AFTER = 30;
@@ -102,7 +119,9 @@ export const canRetire = (rec, today) => fedDays(rec, today) >= RETIRE_AFTER;
 /* The creature goes to the sanctuary and a new egg takes the floor. The goal days, the items and today's food stay. */
 export function retire(rec, today){
   if (!canRetire(rec, today)) return rec;
-  return { ...rec, s: null, f: 0, born: '', answers: 0, ate: 0, retired: [...rec.retired, { s: rec.s, f: rec.f, born: rec.born, on: today }] };
+  const { nick, naming, ...rest } = rec;
+  return { ...rest, s: null, f: 0, born: '', answers: 0, ate: 0,
+    retired: [...rec.retired, { s: rec.s, f: rec.f, born: rec.born, on: today, ...(nick ? { nick } : {}) }] };
 }
 /* Whether this egg or creature came after a retirement, and so goes by its own answers and food rather than the word totals
    (which would hatch and grow it at once). */
@@ -120,7 +139,7 @@ export function feed(rec, id, today){
 /* Hatches once, into a random line, and never goes back to being an egg: after a retirement it is a new egg. */
 export function hatch(rec, answered, goal, random = Math.random){
   if (rec.s !== null || answered < hatchAt(goal)) return rec;
-  return { ...rec, s: Math.floor(random() * 5) };
+  return { ...rec, s: Math.floor(random() * 5), naming: true };
 }
 
 export const MIDDLE_AT = 100;   // words at Familiar or better

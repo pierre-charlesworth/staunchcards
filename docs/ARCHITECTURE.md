@@ -45,6 +45,7 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/ui/progress-view.js` | Progress section, export and import |
 | `src/ui/anim.js` | Card flip and fly-off, strip and end-of-round animations |
 | `src/ui/pet-draw.js` | Draws a creature in a pose: which parts move for which creature |
+| `src/ui/rename.js` | Renaming the floor's creature from the menu |
 | `src/ui/sanctuary.js` | The sanctuary section of the menu, and retiring |
 | `src/ui/floor.js` | Draws the floor, creature, food, items and speech bubble |
 | `src/styles/` | CSS, one file per area; colours are in `tokens.css` |
@@ -63,7 +64,7 @@ Each language has 500 words in 11 sets. Line order is the order new words are in
 |---|---|
 | `vocab-srs-v1-<lang>` | Review record per word id; `r` counts due reviews got right since Known |
 | `vocab-missed-v1-<lang>` | Missed word ids |
-| `vocab-pet-v1-<lang>` | Creature: species, form, birth day, its own goal days, food given today, items |
+| `vocab-pet-v1-<lang>` | Creature: species, form, birth day, its own goal days, food given today, items, nickname |
 | `vocab-days-v1`, `vocab-goal-v1` | Cards per day, chosen goal (both languages together) |
 | `vocab-awards-v1` | Milestones and their dates |
 | `vocab-session-v1` | Current deck and position, the study day (`day`) and last named set (`lastSet`); older records lack the last two |
@@ -124,6 +125,12 @@ One per language, on the floor at the bottom. A creature never turns back into a
 | Items | 15 Familiar words in a set earns its item for good. The creature visits and plays with it |
 | Speech | Words already met, mostly shaky ones, never the card on screen. Meaning shows only while shaky |
 
+Nickname: after the hatch animation the floor asks for one, with Save and Skip, where its caption sits; study carries on
+around it, and it is still asked after a reload until answered (`naming`). Up to 12 characters, trimmed, plain text.
+**Rename** in the menu changes it (empty removes it). It shows as "Nickname · Species", stays with that creature through
+its forms and into the sanctuary (`nick`), and a tap still explains the species' name. Creatures hatched before
+nicknames are not asked.
+
 Speech: the baby says a word, the middle form adds "!" or "?", the final form says an example of 30 characters or fewer.
 The first bubble comes after 8 to 14 seconds, then every 30 to 60, each for 5. Bubbles take no taps and change nothing.
 
@@ -152,7 +159,7 @@ The first egg and creature of a language go by the word totals in the table abov
 by those, so they go by their own: the egg hatches after 10 answers given since it arrived (5 at goal 5), and the creature
 changes form after 100 and then 300 pieces of food dropped since it hatched.
 
-The language's pet record (`vocab-pet-v1-<lang>`) holds it: `retired` (each `{ s, f, born, on }`), `answers` and `ate`.
+The language's pet record (`vocab-pet-v1-<lang>`) holds it: `retired` (each `{ s, f, born, on, nick }`), `answers` and `ate`.
 A record saved before this has none of them and reads as nobody retired. Export and import carry the record as it is.
 
 ## Offline and updates

@@ -1,6 +1,6 @@
 /* Each language's pet: loading, saving, feeding, hatching and retiring. The rules are in pet-core.js. */
 import { L, WORDS, srs, goal, idxsFor } from './state.js';
-import { toRecord, feed, hatch, familiarCount, answeredCount, hatchAt, eggAnswers, isLater, fedDays, retire, LINES, care, evolve, knownCount, earnItems } from './pet-core.js';
+import { toRecord, feed, hatch, familiarCount, answeredCount, hatchAt, eggAnswers, isLater, fedDays, retire, rename, fullName, LINES, care, evolve, knownCount, earnItems } from './pet-core.js';
 import { dayKey, recordDay } from './srs-core.js';
 
 export const PET_PREFIX = 'vocab-pet-v1-';
@@ -42,7 +42,7 @@ export function petState(){
   const had = rec.items;
   rec = earnItems(rec, WORDS, srs);
   if (rec !== old) save(rec);
-  return { species: rec.s, later: isLater(rec), ate: rec.ate, answered, hatchAt: hatchAt(goal), familiar, justHatched, mood, woken, form: rec.f, evolvedFrom: rec.f > form ? form : null, known,
+  return { species: rec.s, nick: rec.nick ?? '', naming: !!rec.naming, later: isLater(rec), ate: rec.ate, answered, hatchAt: hatchAt(goal), familiar, justHatched, mood, woken, form: rec.f, evolvedFrom: rec.f > form ? form : null, known,
     items: rec.items, newItems: rec.items.filter(id => !had.includes(id)), done: rec.days[today]?.g ?? 0, goal };
 }
 
@@ -52,13 +52,23 @@ export function sanctuary(langs){
   for (const { id, name } of langs){
     if (!LINES[id]) continue;
     const rec = load(id);
-    for (const c of rec.retired) retired.push({ ...c, lang: id, name: LINES[id][c.s].names[c.f] });
-    if (rec.s !== null) living.push({ lang: id, language: name, name: LINES[id][rec.s].names[rec.f], fed: fedDays(rec, today) });
+    for (const c of rec.retired) retired.push({ ...c, lang: id, name: fullName(LINES[id][c.s].names[c.f], c.nick) });
+    if (rec.s !== null) living.push({ lang: id, language: name, name: fullName(LINES[id][rec.s].names[rec.f], rec.nick), fed: fedDays(rec, today) });
   }
   return { retired: retired.sort((a, b) => a.on < b.on ? -1 : a.on > b.on ? 1 : 0), living };
 }
 /* True if that language's creature went to the sanctuary. */
 export function retirePet(lang){
   const old = load(lang), rec = retire(old, dayKey());
+  return rec !== old && save(rec, lang);
+}
+/* The creature on that language's floor, for the menu's Rename: null while there is none. */
+export function petName(lang){
+  const rec = load(lang);
+  return rec.s === null || !LINES[lang] ? null : { nick: rec.nick ?? '', species: LINES[lang][rec.s].names[rec.f] };
+}
+/* text null: the nickname prompt was skipped. */
+export function namePet(lang, text){
+  const old = load(lang), rec = rename(old, text);
   return rec !== old && save(rec, lang);
 }

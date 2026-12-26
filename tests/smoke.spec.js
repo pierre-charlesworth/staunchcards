@@ -1101,3 +1101,44 @@ test('the sanctuary moves with motion on and holds still with reduced motion', a
   await page.waitForTimeout(1200);
   expect((await shot()).equals(moving)).toBe(false);
 });
+
+test('a new creature can be named or skipped, renamed, and keeps the name in the sanctuary', async ({ page }) => {
+  const errors = await fresh(page);
+  const form = page.locator('#nameForm'), name = page.locator('#petName');
+  await toggleMenu(page); await page.click('[data-goal="5"]'); await toggleMenu(page);
+  await grade(page, 5);                                         // hatches, with cards still to go
+  await expect(form).toBeVisible();
+  await expect(page.locator('#nameInput')).not.toBeFocused();
+  await reveal(page); await page.click('#okBtn');               // studying goes on around it
+  await page.reload();
+  await expect(form).toBeVisible();                             // still waiting for an answer
+  await page.fill('#nameInput', '  <b>Zu</b>  ');
+  await page.press('#nameInput', 'Enter');
+  await expect(form).toBeHidden();
+  await expect(name).toContainText('<b>Zu</b> · ');
+  await page.locator('#petCanvas').click();
+  await expect(name).toContainText('to evolve');                // a tap still explains the species
+  await toggleMenu(page);
+  await page.click('#renameBtn');
+  await page.fill('#renameInput', 'Bo');
+  await page.press('#renameInput', 'Enter');
+  await expect(page.locator('#renameBtn')).toContainText('Rename Bo · ');
+  await page.click('#sanctuaryBtn');
+  await expect(page.locator('#retirers')).toContainText('Bo · ');
+  await keeper(page, { ar: 30 }, { ar: { nick: 'Bo' } });
+  await openSanctuary(page);
+  await page.locator('#retirers button').click();
+  await page.click('#retireYes');
+  await expect(page.locator('#retirees li span:first-child')).toHaveText('Bo · Hubblet');
+  expect(errors).toEqual([]);
+});
+
+test('skipping the nickname leaves just the species', async ({ page }) => {
+  await fresh(page);
+  await grade(page, 10);
+  await page.click('#nameSkip');
+  await expect(page.locator('#nameForm')).toBeHidden();
+  await expect(page.locator('#petName')).not.toContainText('·');
+  await page.reload();
+  await expect(page.locator('#nameForm')).toBeHidden();
+});
