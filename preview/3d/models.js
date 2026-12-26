@@ -363,7 +363,8 @@ function hound(st){
     const [x, y] = at([...hip, z, 0]);
     const g = b.group(x, y, z * f), far = z < 0;                                  // its own outline, so crossing legs stay apart
     const id = far ? 214 : HIDE;
-    run(joints.slice(0, -1), coat, g.inner, id);
+    run(joints.slice(0, 2), [coat[0], coat[0]], g.inner);                          // the thigh is one piece with the body, unshaded
+    run(joints.slice(1, -1), coat, g.inner, id);
     run(joints.slice(-2), silk, g.inner, id);
     const [px, py, pz] = joints.at(-1);
     ball([px - 1, py, pz], 2.6, 1.5, 2.1, silk, g.inner, far ? 215 : 201);        // long hare-like paws
@@ -383,7 +384,7 @@ function hound(st){
 
   const [tx, ty] = at([33, 12, -.5, 0]), tail = b.group(tx, ty, -.5 * f);
   const curve = [[32.5, 11, -.5, 1.6], [36.5, 13, -.5, 1.3], [40.5, 12, -.5, 1.1], [43.5, 8.5, -.5, 1], [44, 5, -.5, .8]];
-  run(curve, pale, tail.inner, 202);
+  run(curve, pale, tail.inner);                                              // no line where it leaves the rump
   const full = st === 2 ? 1 : .7;
   run([[37, 15.5, -1.2, 1.4 * full], [41, 15.5, -1.2, 2.8 * full], [44.5, 12, -1.2, 3 * full], [46.5, 7.5, -1.2, 2.3 * full], [46.5, 3.5, -1.2, 1]], silk, tail.inner, 202);
   run([[17, 12, 0, 4.4], [13.4, 5, .5, 2.5], [10, -4, .8, 2.4]], coat, undefined);
