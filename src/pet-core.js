@@ -10,6 +10,7 @@
    greeted: the study day of its last hello. cheerDay, cheered: the day and the word ids it has jumped for,
    retired: the creatures gone to the sanctuary, each { s, f, born, on: the day it retired, nick, rare },
    temper, seen, find, back: see pet-life.js,
+   genes: what breeding will pass on, see genes.js. A retired creature keeps its own,
    answers: cards graded since this egg arrived, ate: food this creature has had. Both only matter once one has retired } */
 import { stageOf } from './srs-core.js';
 import { TEMPERS, FINDS } from './pet-life.js';
@@ -95,12 +96,13 @@ export function toRecord(raw){
     born: typeof r.born === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.born) ? r.born : '',
     days: r.days && typeof r.days === 'object' && !Array.isArray(r.days) ? r.days : {},
     items: Array.isArray(r.items) ? ITEMS.map(i => i.id).filter(id => r.items.includes(id)) : [],
-    retired: Array.isArray(r.retired) ? r.retired.filter(isCreature).map(c => ({ s: c.s, f: c.f, born: day(c.born), on: day(c.on), ...named(c), ...colour(c) })) : [],
+    retired: Array.isArray(r.retired) ? r.retired.filter(isCreature).map(c => ({ s: c.s, f: c.f, born: day(c.born), on: day(c.on), ...named(c), ...colour(c), ...genes(c) })) : [],
     answers: count(r.answers),
     ate: count(r.ate),
     ...(r.egg === 0 || r.egg === 1 ? { egg: r.egg } : {}),
     ...named(r),
     ...colour(r),
+    ...genes(r),
     ...(Object.hasOwn(TEMPERS, r.temper) ? { temper: r.temper } : {}),
     ...(Number.isFinite(r.seen) && r.seen > 0 ? { seen: r.seen } : {}),
     ...(r.find && Object.hasOwn(FINDS, r.find.id) && day(r.find.on) ? { find: { id: r.find.id, on: r.find.on } } : {}),
@@ -114,6 +116,11 @@ const isCreature = c => !!c && typeof c === 'object' && Number.isInteger(c.s) &&
 const count = n => Number.isInteger(n) && n > 0 ? n : 0;
 const day = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k) ? k : '';
 const colour = r => r.rare === true ? { rare: true } : {};
+/* Saved genes, kept only when whole (see genes.js). */
+const pair = (g, ok) => Array.isArray(g) && g.length === 2 && g.every(ok);
+const isMove = m => Object.values(LINES).some(lines => lines.some(l => l.move === m));
+const genes = ({ genes: g }) => g && pair(g.colour, a => a === 'n' || a === 'r') && pair(g.move, isMove) && pair(g.temper, t => Object.hasOwn(TEMPERS, t))
+  ? { genes: { colour: [...g.colour], move: [...g.move], temper: [...g.temper] } } : {};
 const named = r => { const nick = cleanNick(r.nick); return nick ? { nick } : {}; };
 
 /* Nicknames: trimmed, at most NICK_MAX characters, and only ever shown as plain text. */
@@ -138,9 +145,9 @@ export const canRetire = (rec, today) => fedDays(rec, today) >= RETIRE_AFTER;
 /* The creature goes to the sanctuary and a new egg takes the floor. The goal days, the items and today's food stay. */
 export function retire(rec, today){
   if (!canRetire(rec, today)) return rec;
-  const { nick, naming, rare, egg, temper, find, ...rest } = rec;
+  const { nick, naming, rare, egg, temper, find, genes: kept, ...rest } = rec;
   return { ...rest, s: null, f: 0, born: '', answers: 0, ate: 0,
-    retired: [...rec.retired, { s: rec.s, f: rec.f, born: rec.born, on: today, ...(nick ? { nick } : {}), ...(rare ? { rare } : {}) }] };
+    retired: [...rec.retired, { s: rec.s, f: rec.f, born: rec.born, on: today, ...(nick ? { nick } : {}), ...(rare ? { rare } : {}), ...(kept ? { genes: kept } : {}) }] };
 }
 /* The collection book, worked out from the records, so creatures from before it count too and nothing new is saved.
    Per line and form: { met, rare }. A creature in form f has been through every form before it. */

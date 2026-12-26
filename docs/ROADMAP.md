@@ -1,7 +1,10 @@
 # Roadmap
 
 ## Now
-Nothing in progress.
+Breeding, in steps. Step 1 is done: creatures carry genes and keep them in the sanctuary. Agreed for the next step, not
+yet asked for: a bred egg from any two retired creatures, one each time a creature retires, hatched by answers in both
+parents' languages (one if they share it); the baby takes either parent's body and speaks the language of its floor; it
+inherits colour, signature move and temperament. Markings (plain, freckles or a star) come after that, then new habits.
 
 ## To check
 - On a real phone: stroking (the page must still scroll up and down from the floor), the five taps, and the chirps.
@@ -70,8 +73,6 @@ creature) gives a scholar form: today's final form with one extra thing to wear.
 
 ## Ideas, not agreed
 Ask the owner before building any of these.
-- **Breeding,** after the sanctuary: the new egg can be bred from two retired creatures, including an Arabic and an
-  Italian one (body from one, colours from the other, a pun name).
 - **Quirks:** a word missed 4 times gives the creature an odd mark; getting it to Known makes it a permanent trait
   that can be inherited. Would replace the leech bug.
 - **Friend links:** breed with a friend's creature through a link that carries its traits, with no server.

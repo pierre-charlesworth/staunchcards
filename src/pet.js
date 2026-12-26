@@ -2,6 +2,7 @@
 import { L, WORDS, srs, goal, idxsFor } from './state.js';
 import { toRecord, feed, hatch, familiarCount, answeredCount, hatchAt, eggAnswers, isLater, fedDays, retire, rename, fullName, dressEgg, collection, greet, cheer, LINES, care, evolve, knownCount, earnItems } from './pet-core.js';
 import { giveTemper, visit, findOn, gentle } from './pet-life.js';
+import { giveGenes } from './genes.js';
 import { dayKey, recordDay } from './srs-core.js';
 
 export const PET_PREFIX = 'vocab-pet-v1-';
@@ -33,6 +34,7 @@ export function petState(){
   let rec = hatch(dressed, answered, goal);
   const justHatched = rec !== dressed;
   rec = giveTemper(rec);                     // new hatchlings, and creatures from before temperaments
+  rec = giveGenes(rec, L.id);                // likewise, and those already in the sanctuary
   // a creature from before hunger existed starts counting today, so it is never asleep on arrival
   if (rec.s !== null && !rec.born) rec = { ...rec, born: dayKey() };
   // a goal lowered to what has already been done today counts as met
@@ -73,8 +75,9 @@ export function sanctuary(langs){
 }
 /* True if that language's creature went to the sanctuary. */
 export function retirePet(lang){
-  const old = load(lang), rec = retire(old, dayKey());
-  return rec !== old && save(rec, lang);
+  // its temperament and genes are settled before it goes, as this language may not have been on screen since they came
+  const old = load(lang), ready = giveGenes(giveTemper(old), lang), rec = retire(ready, dayKey());
+  return rec !== ready && save(rec, lang);
 }
 /* The creature on that language's floor, for the menu's Rename: null while there is none. */
 export function petName(lang){

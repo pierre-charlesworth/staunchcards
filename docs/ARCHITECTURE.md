@@ -36,6 +36,7 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/audio.js` | Plays MP3s, falls back to the browser voice |
 | `src/input.js` | Grab, swipe and keyboard shortcuts |
 | `src/motion.js` | Timings and easing (for the CSS too), the 30-a-second ticker, reduced-motion check |
+| `src/genes.js` | Pure rules: the genes a creature carries, kept for breeding |
 | `src/pet-core.js` | Pure rules: hatching, feeding, moods, evolution, items, speech |
 | `src/pet-life.js` | Pure rules: time of day, temperament, touch, study reactions, coming back, chirp notes |
 | `src/chirp.js` | Plays the creature's chirps with WebAudio |
@@ -78,7 +79,7 @@ Each language has 500 words in 11 sets. Line order is the order new words are in
 |---|---|
 | `vocab-srs-v1-<lang>` | Review record per word id; `r` counts due reviews got right since Known |
 | `vocab-missed-v1-<lang>` | Missed word ids |
-| `vocab-pet-v1-<lang>` | Creature: species, form, birth day, its own goal days, food given today, items, nickname, last hello, today's cheered words, `rare`, `egg`, `temper`, `seen` (ms of the last visit), `find` (`{ id, on }`), `back` (day of the last welcome) |
+| `vocab-pet-v1-<lang>` | Creature: species, form, birth day, its own goal days, food given today, items, nickname, last hello, today's cheered words, `rare`, `egg`, `temper`, `seen` (ms of the last visit), `find` (`{ id, on }`), `back` (day of the last welcome), `genes` (see **Genes**) |
 | `vocab-days-v1`, `vocab-goal-v1` | Cards per day, chosen goal (both languages together) |
 | `vocab-awards-v1` | Milestones and their dates |
 | `vocab-session-v1` | Current deck and position, the study day (`day`) and last named set (`lastSet`); older records lack the last two |
@@ -249,6 +250,12 @@ With reduced motion the creature does not move or visit items: an idle move show
 (`stillPose()`), and groggy, curled, tilted, scratching and turned away each hold one frame (`STILL_AT`). Hearts and the
 question mark show still. Bubbles still appear.
 
+### Genes
+Nothing shows them yet; they are kept so that breeding can pass them on (`genes.js`). Each creature has two copies of
+`colour` (`'n'` or `'r'`; rare only with two `'r'`), `move` and `temper` (in both, the first copy is the one in use). They
+are given once, to match the creature as it is: a rare one gets two `'r'`, a normal one carries one `'r'` 1 time in 4.
+Creatures retired before genes get them too, with a temperament picked at random, as theirs wasn't kept. An egg has none.
+
 ## The sanctuary
 One section in the menu for both languages. A creature fed on 30 days (days its language's goal was met since it hatched)
 can be retired there, by choice and after a confirmation. It wanders with the others, never gets hungry, and does its idle
@@ -258,7 +265,7 @@ The first egg and creature of a language go by the word totals in the table abov
 by those, so they go by their own: the egg hatches after 10 answers given since it arrived (5 at goal 5), and the creature
 changes form after 100 and then 300 pieces of food dropped since it hatched.
 
-The language's pet record (`vocab-pet-v1-<lang>`) holds it: `retired` (each `{ s, f, born, on, nick, rare }`), `answers` and `ate`.
+The language's pet record (`vocab-pet-v1-<lang>`) holds it: `retired` (each `{ s, f, born, on, nick, rare, genes }`), `answers` and `ate`.
 A record saved before this has none of them and reads as nobody retired. Export and import carry the record as it is.
 
 **The book** sits at the foot of the same section: all 10 lines by 3 forms. A form met shows in colour with its name, with

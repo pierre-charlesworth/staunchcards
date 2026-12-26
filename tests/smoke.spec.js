@@ -1067,6 +1067,10 @@ test('a creature retires by choice after 30 fed days, and a new egg takes its pl
   await expect(page.locator('#retirees li')).toContainText('Hubblet');
   await expect(page.locator('#sanctuary')).toBeVisible();
   await expect(page.locator('#retirers button')).toHaveCount(0);
+  const { genes, retired } = await petRecord(page, 'ar');
+  expect(retired[0].genes.move).toEqual(['heart', 'heart']);                // kept for breeding, with its temperament
+  expect(retired[0].genes.temper).toHaveLength(2);
+  expect(genes).toBeUndefined();                                            // the new egg has none yet
   await toggleMenu(page);
   await expect(page.locator('#floor')).toHaveAttribute('data-form', 'egg');
   await expect(page.locator('#floor')).toHaveAttribute('data-items', '1');  // earned items stay
