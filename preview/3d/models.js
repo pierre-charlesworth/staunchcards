@@ -351,25 +351,26 @@ function puppy(){
    low-set curving tail feathered underneath. The young one is the same dog, smaller, with less feathering. */
 function hound(st){
   const b = builder(st), coat = ['fff0d0', 'd8c098'], silk = ['ffffff', 'fff0d0'], tan = ['e8a860', 'b87840'], pale = ['f8c880', 'd89858'];
-  const f = st === 2 ? .9 : .7, h = st === 2 ? .92 : .84;              // body size, and the young one's bigger head for it
+  const f = st === 2 ? .9 : .7, h = st === 2 ? 1.08 : .98;              // body size, and the young one's bigger head for it
   // the grown dog's coordinates, shrunk about its feet; the head shrinks a little less, about the top of the neck
   const at = ([x, y, z, r]) => [22 + (x - 22) * f, 30 + (y - 30) * f, z * f, r * f];
-  const hx = 22 + (9 - 22) * f, hy = 30 - 35 * f;
+  const hx = 22 + (9 - 22) * f, hy = 30 - 34.5 * f;
   const up = ([x, y, z, r]) => [hx + (x - 11) * h, hy + (y + 1) * h, z * h, r * h];
   const ball = (p, rx, ry, rz, col, parent, id, place = at, k = f) => { const [x, y, z] = place([...p, 0]); b.ball(x, y, z, rx * k, ry * k, rz * k, ...col, parent, id); };
   const run = (points, col, parent, id = HIDE, place = at) => chain(b, points.map(place), ...col, parent, id);
 
   const leg = (hip, joints, z) => {
     const [x, y] = at([...hip, z, 0]);
-    const g = b.group(x, y, z * f);
-    run(joints.slice(0, -1), coat, g.inner);
-    run(joints.slice(-2), silk, g.inner);
+    const g = b.group(x, y, z * f), far = z < 0;                                  // the far pair sits back in shade
+    const upper = far ? ['d8c098', 'c8a880'] : coat, lower = far ? ['d8c098', 'c8a880'] : silk, id = far ? 214 : HIDE;
+    run(joints.slice(0, -1), upper, g.inner, id);
+    run(joints.slice(-2), lower, g.inner, id);
     const [px, py, pz] = joints.at(-1);
-    ball([px - .8, py, pz], 2, 1.2, 1.7, silk, g.inner, 201);                    // long hare-like paws
+    ball([px - 1, py, pz], 2.6, 1.5, 2.1, lower, g.inner, far ? 215 : 201);        // long hare-like paws
     return g;
   };
-  const fore = z => leg([15.5, 16], [[16, 14, z, 2.3], [14.8, 21, z, 1.4], [14.6, 29, z, 1.1]], z);
-  const hind = z => leg([29.5, 14], [[29.5, 13, z, 3.2], [27.8, 19.5, z, 2], [32.6, 23.8, z, 1.3], [31.6, 29, z, 1.1]], z);
+  const fore = z => leg([15.5, 16], [[16, 14, z, 2.8], [15, 21.5, z, 1.9], [14.8, 29, z, 1.65]], z);
+  const hind = z => leg([29.5, 14], [[29.5, 13, z, 3.8], [28.6, 19.5, z, 2.6], [31.8, 23.8, z, 1.8], [31.2, 29, z, 1.65]], z);
   const l = [fore(3.4), hind(-3.6), hind(3.4), fore(-3.6)];          // alternate legs swing opposite ways
 
   const body = b.group(at([22, 13, 0, 0])[0], at([22, 13, 0, 0])[1]);
@@ -385,34 +386,28 @@ function hound(st){
   run(curve, pale, tail.inner, 202);
   const full = st === 2 ? 1 : .7;
   run([[37, 15.5, -1.2, 1.4 * full], [41, 15.5, -1.2, 2.8 * full], [44.5, 12, -1.2, 3 * full], [46.5, 7.5, -1.2, 2.3 * full], [46.5, 3.5, -1.2, 1]], silk, tail.inner, 202);
-  if (st === 2){                                                     // feathering behind the thighs
-    for (const [g, z] of [[l[2], 3.4], [l[1], -3.6]])
-      for (const [x, y] of [[31.5, 15], [31, 18.5]]) b.rod(at([x, y, z, 1.3]), at([x + 2.6, y + 3.4, z, .2]), ...silk, g.inner, 204);
-  }
-
   run([[17, 12, 0, 4.4], [13.4, 5, .5, 2.5], [10, -4, .8, 2.4]], coat, undefined);
   run([[14.8, 12, 3, 2], [12.6, 5, 2.4, 1.3]], silk, undefined);
   // the collar, high on the long neck
   b.rod(at([13, 3.6, .5, 3.4]), at([12.4, 1.4, .6, 3.3]), ...(st === 2 ? GOLD : RED));
 
-  // the face looks out at you: a narrow skull, a long pale muzzle coming forward and down, fluffy ears each side
+  // the head is turned three-quarters (see yaw), so the long muzzle reads: a narrow skull, the muzzle coming
+  // straight forward to a black nose, a mouth line under it, and a long silky ear each side
   const head = b.group(hx, hy + 3 * h, 1);
-  ball([11, -2.5, 1.5], 5, 4.8, 4, coat, head.inner, 210, up, h);
-  run([[11, -1, .5, 3.8], [11, 1.5, 1, 3], [11, 3.5, 2, 2.2]], coat, head.inner, 210, up);   // the jaw, filling in between the ears
-  run([[11, 0, 4, 2.9], [11, 3, 5.5, 2.4], [11, 5, 6.3, 2.2]], silk, head.inner, 210, up);
-  run([[11, -6, 4.6, 1], [11, 0, 5.8, 1.2]], silk, head.inner, 210, up);                // the white blaze
-  const [nx, ny] = up([11, 3.8, 0, 0]);
-  b.stamp('houndnose', nx, ny, 12.5 * f, head.inner);
+  ball([11, -2.5, 1], 4.8, 4.6, 4.2, coat, head.inner, 210, up, h);
+  run([[11, -.6, 3, 3], [11, .8, 7, 2.2], [11, 2, 10.5, 1.6]], silk, head.inner, 210, up);
+  run([[11, 1.6, 2.5, 2.2], [11, 2.8, 6, 1.4], [11, 3.4, 9.5, 1]], coat, head.inner, 212, up);   // lower jaw: its edge draws the mouth
+  run([[11, -6, 3.6, 1], [11, -1, 5, 1.2]], silk, head.inner, 210, up);                  // the white blaze
+  ball([11, 1.7, 11.6], 1.5, 1.35, 1.4, [INK, INK], head.inner, 255, up, h);
   for (const s of sides){
-    const x = 11 + s * 5.6;
-    run([[11 + s * 3.4, -5.6, .5, 1.6], [x, -3.5, 0, 2.1], [x + s * 1.2, 1, 0, 2.2], [x + s * 1.6, 4.5, 0, 1.5]], tan, head.inner, 206 + s, up);
-    for (const [dx, y] of [[.2, 8], [3, 6]])                                              // soft locks
-      b.rod(up([x + s * 1.2, y - 5, 0, 1.1]), up([x + s * (dx + .8), st === 2 ? y : y - 1.5, 0, .7]), ...pale, head.inner, 206 + s);
+    const x = 11 + s * 5.4;
+    // long ears, set well back so they hang down the neck and not under the chin
+    run([[11 + s * 3.2, -5.6, -1, 1.6], [x, -3.5, -3.5, 2.2], [x, 2, -4, 2.5], [x - s * .5, 7, -4, 1.3]], tan, head.inner, 206 + s, up);
   }
   const [ex, ey] = up([11, -2.4, 0, 0]);
   const e = eyes(b, ex, ey, 3.1 * h, 7, head.inner);
   if (st === 2){ const [x, y] = up([11, -6.8, 0, 0]); crown(b, x, y, 1, 2.6, head.inner); }
-  return { b, head, body, legs: l, tails: [tail], eyes: e, kind: 'lead', mid: st === 2 ? 23 : 22.5 };
+  return { b, head, body, legs: l, tails: [tail], eyes: e, kind: 'lead', yaw: .75, mid: st === 2 ? 23 : 22.5 };
 }
 
 function llama(st){
@@ -885,6 +880,8 @@ export function pose(m, clip, p){
     m.head.rotation.z = m.kind === 'lead' ? .22 : .12;
   }
   if (clip === 'turn') t.rotation.y = p * Math.PI * 2;
+  // a head held three-quarters on: it looks to its left, or the way it is walking
+  if (m.yaw) m.head.rotation.y = walking ? dir * m.yaw - t.rotation.y : -m.yaw + (clip === 'idle' ? .2 * wave(1) : 0);
 
   m.legs.forEach((leg, i) => {
     leg.rotation.z = walking ? .45 * wave(1, i % 2 ? .5 : 0) * (dir < 0 ? 1 : -1) : 0;
