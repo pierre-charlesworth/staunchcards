@@ -1,6 +1,6 @@
 /* Each language's pet: loading, saving, feeding, hatching and retiring. The rules are in pet-core.js. */
 import { L, WORDS, srs, goal, idxsFor } from './state.js';
-import { toRecord, feed, hatch, familiarCount, answeredCount, hatchAt, eggAnswers, isLater, fedDays, retire, rename, fullName, greet, cheer, LINES, care, evolve, knownCount, earnItems } from './pet-core.js';
+import { toRecord, feed, hatch, familiarCount, answeredCount, hatchAt, eggAnswers, isLater, fedDays, retire, rename, fullName, dressEgg, greet, cheer, LINES, care, evolve, knownCount, earnItems } from './pet-core.js';
 import { dayKey, recordDay } from './srs-core.js';
 
 export const PET_PREFIX = 'vocab-pet-v1-';
@@ -28,8 +28,9 @@ export function countPetCard(ok){
 export function petState(){
   const old = load(), ids = WORDS.map(w => w.id), familiar = familiarCount(srs, ids), known = knownCount(srs, ids);
   const answered = eggAnswers(old, answeredCount(srs, ids));
-  let rec = hatch(old, answered, goal);
-  const justHatched = rec !== old;
+  const dressed = dressEgg(old);
+  let rec = hatch(dressed, answered, goal);
+  const justHatched = rec !== dressed;
   // a creature from before hunger existed starts counting today, so it is never asleep on arrival
   if (rec.s !== null && !rec.born) rec = { ...rec, born: dayKey() };
   // a goal lowered to what has already been done today counts as met
@@ -44,7 +45,7 @@ export function petState(){
   const hi = greet(rec, today);
   rec = hi.rec;
   if (rec !== old) save(rec);
-  return { hello: hi.hello, species: rec.s, rare: !!rec.rare, nick: rec.nick ?? '', naming: !!rec.naming, later: isLater(rec), ate: rec.ate, answered, hatchAt: hatchAt(goal), familiar, justHatched, mood, woken, form: rec.f, evolvedFrom: rec.f > form ? form : null, known,
+  return { hello: hi.hello, species: rec.s, rare: !!rec.rare, egg: rec.egg ?? 0, nick: rec.nick ?? '', naming: !!rec.naming, later: isLater(rec), ate: rec.ate, answered, hatchAt: hatchAt(goal), familiar, justHatched, mood, woken, form: rec.f, evolvedFrom: rec.f > form ? form : null, known,
     items: rec.items, newItems: rec.items.filter(id => !had.includes(id)), done: rec.days[today]?.g ?? 0, goal };
 }
 

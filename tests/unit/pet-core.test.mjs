@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RARE_CHANCE, leeches, leechToName, bugSpot, floorTap, greet, cheer, GREETINGS, cleanNick, fullName, rename, LINES, RETIRE_AFTER, fedDays, canRetire, retire, isLater, eggAnswers, LATER_MIDDLE_AT, LATER_FINAL_AT, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
+import { EGGS, dressEgg, RARE_CHANCE, leeches, leechToName, bugSpot, floorTap, greet, cheer, GREETINGS, cleanNick, fullName, rename, LINES, RETIRE_AFTER, fedDays, canRetire, retire, isLater, eggAnswers, LATER_MIDDLE_AT, LATER_FINAL_AT, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
 import { makeBackup, parseBackup } from '../../src/srs-core.js';
 
 test('five lines of three forms in each language, on their own sprite rows', () => {
@@ -353,4 +353,25 @@ test('1 hatch in 20 is rare, saved with the creature and kept in the sanctuary',
   assert.deepEqual(toRecord(JSON.parse(JSON.stringify(after))), after);
   const file = parseBackup(JSON.stringify(makeBackup([['vocab-pet-v1-it', JSON.stringify(rare)]], '2026-03-01')));
   assert.equal(toRecord(JSON.parse(file['vocab-pet-v1-it'])).rare, true);
+});
+
+test('every language has two egg designs, each with three crack stages on its own rows', () => {
+  assert.deepEqual(Object.keys(EGGS), Object.keys(LINES));
+  const rows = [];
+  for (const lang in EGGS){
+    assert.equal(EGGS[lang].length, 2);
+    for (const design of [0, 1]) for (const n of [0, 3, 7]) rows.push(spriteRow(lang, null, 0, n, 10, design));
+  }
+  assert.deepEqual(rows, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+});
+
+test('an egg is given a design once, which stays until the next egg', () => {
+  const egg = dressEgg(toRecord(null), () => .7);
+  assert.equal(egg.egg, 1);
+  assert.equal(dressEgg(egg, () => 0), egg);
+  assert.equal(dressEgg(toRecord(null), () => .2).egg, 0);
+  assert.deepEqual(toRecord(JSON.parse(JSON.stringify(egg))), egg);
+  assert.equal(dressEgg(toRecord({ s: 2 })).egg, undefined);                 // not for one already hatched
+  assert.equal(hatch(egg, 10, 10, () => .5).egg, 1);                         // still needed while it hatches
+  assert.equal(retire(grown(30, { egg: 1 }), '2026-03-01').egg, undefined);  // the next egg rolls again
 });

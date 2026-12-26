@@ -4,6 +4,7 @@
    f: form, 0 baby, 1 middle, 2 final,
    days: this language's own daily-goal record, in the same shape as the app's (see recordDay),
    items: the home items earned, by id,
+   egg: which of its language's two egg designs it has or came from, 0 or 1,
    rare: true for a creature in its line's rare colour, settled as it hatches,
    nick: this creature's nickname, if it has one. naming: true from hatching until the nickname prompt is answered,
    greeted: the study day of its last hello. cheerDay, cheered: the day and the word ids it has jumped for,
@@ -36,11 +37,18 @@ export const LINES = {
 export const familiarCount = (srs, ids) => ids.filter(id => { const s = stageOf(srs[id]); return s === 'familiar' || s === 'known'; }).length;
 export const cracks = (n, at) => n >= .7 * at ? 2 : n >= .3 * at ? 1 : 0;
 
-/* The sprite sheet row: three egg rows, then 5 lines x 3 forms for Arabic, then the same for Italian.
+/* Two egg designs per language, in the order of the rows in public/pet/eggs.png. A new language needs two of its own. */
+export const EGGS = { ar: ['tilework', 'night'], it: ['majolica', 'terrazzo'] };
+/* An egg without a design is given one, once. Its own roll: it says nothing about what will hatch. */
+export const dressEgg = (rec, random = Math.random) =>
+  rec.s !== null || rec.egg !== undefined ? rec : { ...rec, egg: random() < .5 ? 0 : 1 };
+
+/* The sprite sheet row. An egg's is in eggs.png: three crack stages per design. A creature's is in sprites.png: three
+   empty rows, then 5 lines x 3 forms for Arabic, then the same for Italian.
    After those come three rows, one per form, for the owl turning its head: its back, its face alone, and no face. */
 export const OWL_TURN_ROW = 33;
-export const spriteRow = (lang, species, form, answered = 0, at = 10) =>
-  species === null ? cracks(answered, at) : 3 + (lang === 'it' ? 15 : 0) + species * 3 + form;
+export const spriteRow = (lang, species, form, answered = 0, at = 10, egg = 0) =>
+  species === null ? ((lang === 'it' ? 2 : 0) + egg) * 3 + cracks(answered, at) : 3 + (lang === 'it' ? 15 : 0) + species * 3 + form;
 
 export const ITEM_AT = 15;   // words at Familiar or better in one group
 /* In the order of the cells in public/pet/items.png (tools/make_items.py). */
@@ -90,6 +98,7 @@ export function toRecord(raw){
     retired: Array.isArray(r.retired) ? r.retired.filter(isCreature).map(c => ({ s: c.s, f: c.f, born: day(c.born), on: day(c.on), ...named(c), ...colour(c) })) : [],
     answers: count(r.answers),
     ate: count(r.ate),
+    ...(r.egg === 0 || r.egg === 1 ? { egg: r.egg } : {}),
     ...named(r),
     ...colour(r),
     ...(r.naming === true ? { naming: true } : {}),
@@ -125,7 +134,7 @@ export const canRetire = (rec, today) => fedDays(rec, today) >= RETIRE_AFTER;
 /* The creature goes to the sanctuary and a new egg takes the floor. The goal days, the items and today's food stay. */
 export function retire(rec, today){
   if (!canRetire(rec, today)) return rec;
-  const { nick, naming, rare, ...rest } = rec;
+  const { nick, naming, rare, egg, ...rest } = rec;
   return { ...rest, s: null, f: 0, born: '', answers: 0, ate: 0,
     retired: [...rec.retired, { s: rec.s, f: rec.f, born: rec.born, on: today, ...(nick ? { nick } : {}), ...(rare ? { rare } : {}) }] };
 }

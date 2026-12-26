@@ -1206,3 +1206,21 @@ test('a rare hatch is saved and drawn in its own colours', async ({ page }) => {
   expect((await petRecord(page, 'ar')).rare).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('an egg keeps the design it was given, and each design looks different', async ({ page }) => {
+  await fresh(page);
+  const design = (await petRecord(page, 'ar')).egg;
+  expect([0, 1]).toContain(design);
+  const shot = () => page.locator('#petCanvas').screenshot();
+  const first = await shot();
+  await page.reload();
+  await expect(page.locator('#floor')).toHaveAttribute('data-form', 'egg');
+  expect((await petRecord(page, 'ar')).egg).toBe(design);
+  expect((await shot()).equals(first)).toBe(true);
+  await keeper(page, {});
+  await page.goto('./data/languages.json');
+  await page.evaluate(d => { localStorage.setItem('vocab-pet-v1-ar', JSON.stringify({ egg: 1 - d })); localStorage.removeItem('vocab-session-v1'); }, design);
+  await page.goto('./');
+  await expect(page.locator('#floor')).toHaveAttribute('data-form', 'egg');
+  expect((await shot()).equals(first)).toBe(false);
+});

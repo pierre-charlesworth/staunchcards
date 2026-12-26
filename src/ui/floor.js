@@ -5,7 +5,7 @@ import { L, S, WORDS, srs, missed } from '../state.js';
 import { LINES, WAKE_DAYS, MIDDLE_AT, FINAL_AT, LATER_MIDDLE_AT, LATER_FINAL_AT, ITEMS, spriteRow, chatter, itemSpot, itemAt,
   IDLES, STILL_FOR, GREETINGS, leeches, leechToName, bugSpot, floorTap, fullName, pickIdle, idlePose, stillPose, isDark } from '../pet-core.js';
 import { drawCreature } from './pet-draw.js';
-import { sheetFor, onSheets } from './sheets.js';
+import { sheetFor, eggSheet, onSheets } from './sheets.js';
 import { petState } from '../pet.js';
 import { reduced } from '../motion.js';
 import { dispatch } from '../actions.js';
@@ -381,9 +381,10 @@ function move(dt){
 }
 
 function draw(t){
-  const sheet = state && sheetFor(state.species !== null && hatching <= 0 && state.rare);
-  if (!state || box.hidden || !sheet.complete) return;
+  if (!state || box.hidden) return;
   const still = reduced(), egg = state.species === null || hatching > 0;
+  const sheet = egg ? eggSheet : sheetFor(state.rare);
+  if (!sheet.complete) return;
   let frame = 0, sy = 1, lift = 0;
   if (egg){
     // the egg shakes now and then, while walking to food, and hard while hatching
@@ -409,7 +410,9 @@ function draw(t){
   }
   // while evolving it flickers between the old form and the new, faster and faster
   const done = 1 - evolving / EVOLVE, flicker = evolving > 0 && Math.floor(done * done * 24) % 2 === 0;
-  const row = hatching > 0 ? 2 : spriteRow(lang, state.species, flicker ? from : state.form, state.answered, state.hatchAt);
+  // while hatching it is still the egg, fully cracked
+  const row = spriteRow(lang, egg ? null : state.species, flicker ? from : state.form,
+    hatching > 0 ? state.hatchAt : state.answered, state.hatchAt, state.egg);
   const eating = pet.eat > 0;
 
   ctx.clearRect(0, 0, W, H);

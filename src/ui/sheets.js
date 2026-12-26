@@ -7,5 +7,6 @@ function load(name){
   return image;
 }
 const normal = load('sprites.png'), rare = load('sprites-rare.png');
+export const eggSheet = load('eggs.png');
 export const sheetFor = isRare => isRare ? rare : normal;
 export const onSheets = fn => { waiting.push(fn); };
