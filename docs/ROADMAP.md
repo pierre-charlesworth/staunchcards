@@ -42,5 +42,6 @@ Ask the owner before building any of these.
 - Pixel style across the app, with a trading-card layout on the back of each card.
 - Collectible card frames by mastery, with a Mastered tier; the card flips, floats, can be picked up and swiped away.
 - The egg hatches in the first session.
+- A finished Due round with nothing waiting offers the sets instead of an empty restart.
 - Touch targets of at least 44 px (the word map's dots excepted).
 - Pet: hatching and feeding, hunger and running away, evolution, home items, speech bubbles.

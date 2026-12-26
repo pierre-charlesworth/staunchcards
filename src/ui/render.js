@@ -4,7 +4,7 @@ import { stopAudio, prefetchAudio } from '../audio.js';
 import { hasFlipped } from '../store.js';
 import { renderLangs, renderChips } from './menu.js';
 import { claimAwards } from '../awards.js';
-import { gainLines, tierOf } from '../srs-core.js';
+import { gainLines, tierOf, againOffer } from '../srs-core.js';
 import { today } from '../goal.js';
 import { progressOpen, renderProgressView } from './progress-view.js';
 import { DUR, EASE, reduced } from '../motion.js';
@@ -87,9 +87,8 @@ export function renderCard(){
       $('awardText').textContent = won.map(a => '🏅 ' + a.name + ': ' + a.when).join('\n');
       $('award').hidden = false;
     }
-    // a Due round with more waiting (the cap, or words that have since come due) offers the next one in place of a restart
-    const more = S.set === '__due' && idxsFor('__due').length > 0;
-    $('moreBtn').hidden = !more; $('againBtn').hidden = more;
+    const offer = againOffer(S.set, idxsFor('__due').length);
+    $('moreBtn').hidden = offer !== 'more'; $('setsBtn').hidden = offer !== 'sets'; $('againBtn').hidden = offer !== 'restart';
     $('reviewBtn').hidden = missN === 0;
     $('reviewBtn').textContent = 'Review missed (' + missN + ')';
     return;

@@ -864,7 +864,8 @@ test('a long backlog is capped with no new words, and Keep going brings the rest
   await markAll(page, '#okBtn');
   await expect(page.locator('#summary')).toBeVisible();
   await expect(page.locator('#moreBtn')).toBeHidden();
-  await expect(page.locator('#againBtn')).toBeVisible();
+  await expect(page.locator('#againBtn')).toBeHidden();
+  await expect(page.locator('#setsBtn')).toBeVisible();
 });
 
 test('the front says to tap until the first flip, then the swipe tip shows once', async ({ page }) => {
@@ -922,4 +923,19 @@ for (const [w, h] of [[390, 844], [360, 580]]) test(`every button is at least 44
   await markAll(page, '#missBtn');
   await expect(page.locator('#summary')).toBeVisible();
   expect(await tooSmall(page)).toEqual([]);
+});
+
+test('a finished Due round with nothing waiting offers the sets instead of an empty restart', async ({ page }) => {
+  await fresh(page);
+  await markAll(page, '#okBtn');                                  // the first visit opens on Due: today's 10 new words
+  await expect(page.locator('#summary')).toBeVisible();
+  await expect(page.locator('#againBtn')).toBeHidden();
+  await expect(page.locator('#moreBtn')).toBeHidden();
+  await page.click('#setsBtn');
+  await expect(page.locator('#menu')).toBeVisible();
+  await page.locator('.chip', { hasText: 'Verbs' }).first().click();
+  await expect(page.locator('#where')).toHaveText('Verbs');
+  await markAll(page, '#okBtn');
+  await expect(page.locator('#setsBtn')).toBeHidden();             // a set can still be restarted
+  await expect(page.locator('#againBtn')).toBeVisible();
 });

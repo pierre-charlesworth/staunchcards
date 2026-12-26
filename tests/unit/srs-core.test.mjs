@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gradeEntry, tierOf, dayKey, addDays, dueIds, newQuota, seedFromMissed, counts, stageOf, isDue, INTERVALS, recordDay, goalDays, trimDays, heatWeeks, heatLevel, makeBackup, parseBackup, AWARDS, awardKey, satisfied, cardGain, gainLines, dueDeck, CAP_GOALS } from '../../src/srs-core.js';
+import { gradeEntry, tierOf, dayKey, addDays, dueIds, newQuota, seedFromMissed, counts, stageOf, isDue, INTERVALS, recordDay, goalDays, trimDays, heatWeeks, heatLevel, makeBackup, parseBackup, AWARDS, awardKey, satisfied, cardGain, gainLines, dueDeck, CAP_GOALS, againOffer } from '../../src/srs-core.js';
 
 const T = '2026-12-19';
 
@@ -204,4 +204,11 @@ test('new words already started today count against the share', () => {
 
 test('records for words that are not in the list are left out', () => {
   assert.deepEqual(dueDeck({ gone: { b: 1, due: T } }, ['a'], T, 5), ['a']);
+});
+
+test('a finished Due round offers the rest, or the sets when nothing waits; other rounds restart', () => {
+  assert.equal(againOffer('__due', 3), 'more');
+  assert.equal(againOffer('__due', 0), 'sets');
+  assert.equal(againOffer('Verbs', 0), 'restart');
+  assert.equal(againOffer('__missed', 5), 'restart');
 });

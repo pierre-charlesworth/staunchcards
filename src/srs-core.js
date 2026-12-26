@@ -68,6 +68,11 @@ export function dueDeck(srs, ids, today, goal){
   return due.slice(0, cap).concat(ids.filter(id => !srs[id]).slice(0, room));
 }
 
+/* What the end of a round offers for another go. A Due round with more waiting (the cap, or words that have since come
+   due) offers the next one; with nothing waiting, restarting it would deal an empty deck, so it offers the sets.
+   Any other round can be restarted. */
+export const againOffer = (set, dueLeft) => set !== '__due' ? 'restart' : dueLeft > 0 ? 'more' : 'sets';
+
 /* Words on the old Missed list start in box 1, due today. */
 export function seedFromMissed(ids, today){
   const srs = {};
