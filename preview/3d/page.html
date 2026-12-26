@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Staunchcards 3D pet test</title>
-<meta name="claude:search" content="A side-by-side test of pixel-art creatures: the current 2D sprites, 3D models rendered live, and the same models baked to sprite sheets. Tap to see idle, walk, sleep and turning round, and run a speed test on your phone.">
+<title>Staunchcards creature redesign</title>
+<meta name="claude:search" content="All thirty forms of ten pixel-art pet creatures, each current 2D sprite shown above its new version made from a 3D model and baked to a sprite sheet. Buttons switch between idle, walk, sleep and turning round.">
 <style>
 :root{--bg:#e9e4d4;--card:#fffaf0;--ink:#383838;--muted:#6c6c6c;--line:#cfc6ae;--soft:#ded7c2;--px:#2b2233;--drop:rgba(43,34,51,.22);--accent:#d63a17;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1a28;--card:#2c2840;--ink:#f4efe0;--muted:#aaa3c0;--line:#4a4463;--soft:#39334f;--px:#0c0a12;--drop:rgba(0,0,0,.55);--accent:#ff6a45;color-scheme:dark}}
@@ -16,50 +16,27 @@ h1{font-size:18px;margin:0 0 8px}
 h2{font-size:14px;margin:14px 0 0}
 p{margin:4px 0;color:var(--muted);font-size:13px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+#actions{position:sticky;top:0;z-index:1;background:var(--bg);padding:6px 0;margin:0}
+.names{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-size:12px;color:var(--muted)}
+.tag{font-size:12px;color:var(--muted);margin:2px 0 -18px}
 button{min-height:44px;min-width:44px;padding:0 12px;border:0;background:var(--card);color:var(--ink);box-shadow:0 0 0 2px var(--px),3px 3px 0 2px var(--drop);font:inherit;margin:2px}
 button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--accent),3px 3px 0 3px var(--drop)}
 label{display:flex;align-items:center;gap:6px;min-height:44px;margin-right:12px}
 canvas{display:block;image-rendering:pixelated}
 .floor{margin:0 -16px;background:linear-gradient(to bottom,var(--bg) 58px,var(--line) 58px,var(--line) 61px,var(--soft) 61px)}
 .floor canvas{width:100%;height:104px}
-.close{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
-.close canvas{width:100%;background:var(--card);box-shadow:0 0 0 2px var(--px)}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:var(--card);padding:8px;min-height:2em}
 </style>
 </head>
 <body>
 <main>
-<h1>Pet test: 2D, live 3D, baked 3D</h1>
+<h1>All creatures, redesigned</h1>
 <div class="row" id="actions">
   <button value="idle" aria-pressed="true">Idle</button><button value="walk" aria-pressed="false">Walk</button><button value="sleep" aria-pressed="false">Sleep</button><button value="turn" aria-pressed="false">Turn</button>
 </div>
-<p>Left to right: Hilalarva, Qamoth, Badr Moth, Jamal. Same size as on the app's floor.</p>
-<h2>(a) 2D, as the app draws it now</h2>
-<div class="floor"><canvas id="floor-a" role="img" aria-label="Current 2D creatures"></canvas></div>
-<h2>(b) 3D, rendered live</h2>
-<div class="floor"><canvas id="floor-b" role="img" aria-label="Live 3D creatures"></canvas></div>
-<h2>(c) 3D, baked to sprite sheets</h2>
-<div class="floor"><canvas id="floor-c" role="img" aria-label="Sprite sheet creatures"></canvas></div>
-<p id="fps">Starting…</p>
-<div class="row">
-  <label><input type="checkbox" id="smooth"> Smooth live 3D (not stepped)</label>
-  <label><input type="checkbox" id="dark"> Dark</label>
-</div>
-
-<h2>Close up</h2>
-<div class="row" id="who">
-  <button value="hilalarva" aria-pressed="false">Hilalarva</button><button value="qamoth" aria-pressed="false">Qamoth</button><button value="badr" aria-pressed="true">Badr Moth</button><button value="jamal" aria-pressed="false">Jamal</button>
-</div>
-<div class="close">
-  <div><canvas id="close-a" width="48" height="48" role="img" aria-label="2D, close up"></canvas>(a) 2D</div>
-  <div><canvas id="close-b" width="48" height="48" role="img" aria-label="Live 3D, close up"></canvas>(b) live</div>
-  <div><canvas id="close-c" width="48" height="48" role="img" aria-label="Sheet, close up"></canvas>(c) baked</div>
-</div>
-
-<h2>Speed on this phone</h2>
-<p>Takes a few seconds. Then tap Copy and paste the result into the chat.</p>
-<div class="row"><button id="run">Run speed test</button><button id="copy" hidden>Copy</button></div>
-<pre id="result">Not run yet.</pre>
+<p>Each line: the current sprites above, the new ones below. Youngest on the left. Eggs stay as they are.</p>
+<label><input type="checkbox" id="dark"> Dark</label>
+<div id="lines"></div>
+<p id="status">Starting…</p>
 </main>
 <!--SCRIPT-->
 </body>

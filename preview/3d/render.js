@@ -56,8 +56,7 @@ export function makeRenderer(){
       model.holder.updateMatrixWorld(true);
       for (const s of model.b.stamps){
         s.anchor.getWorldPosition(v);
-        n.copy(s.facing).applyQuaternion(s.anchor.getWorldQuaternion(q));
-        s.quad.visible = !s.hidden && n.z > .2;
+        s.quad.visible = !s.hidden && (!s.facing || n.copy(s.facing).applyQuaternion(s.anchor.getWorldQuaternion(q)).z > .2);
         // whole pixels, whatever the size: an odd width centres on a half pixel
         s.quad.position.set(Math.round(v.x - s.w / 2) + s.w / 2, Math.round(v.y - s.h / 2) + s.h / 2, v.z + 1);
       }

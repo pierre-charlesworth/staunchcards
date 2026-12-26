@@ -1,7 +1,7 @@
-# 3D pet test
+# 3D pet redesign (preview)
 
-A throwaway comparison, not part of the app: the current 2D creatures against 3D models drawn as pixel art, live
-(three.js) and baked to sprite sheets. Covers Hilalarva, Qamoth, Badr Moth and Jamal.
+Not part of the app. All 30 creature forms as 3D models baked to pixel-art sprite sheets, shown next to the current
+2D sprites. Baked sheets were chosen over live 3D; the live comparison is in git history.
 
     npm install            # in the repo root, then again in this folder
     npm run build          # bakes sheets/ and writes dist/preview.html (needs Chromium and Pillow)

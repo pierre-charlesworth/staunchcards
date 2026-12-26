@@ -3,7 +3,7 @@
 import { build } from 'vite';
 import { chromium } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, statSync, rmSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
@@ -16,8 +16,9 @@ const bundle = async entry => {
 };
 const script = code => '<script>' + code.replace(/<\/script/gi, '<\\/script') + '</script>';
 const uri = file => 'data:image/png;base64,' + readFileSync(file).toString('base64');
-const IDS = ['hilalarva', 'qamoth', 'badr', 'jamal'];
+const IDS = ['ar', 'it'].flatMap(l => [0, 1, 2, 3, 4].flatMap(s => [0, 1, 2].map(f => l + '-' + s + '-' + f)));
 
+rmSync(here + 'sheets', { recursive: true, force: true });
 mkdirSync(here + 'sheets', { recursive: true });
 mkdirSync(here + 'dist', { recursive: true });
 
@@ -39,6 +40,6 @@ const assets = { sprites: uri(here + '../../public/pet/sprites.png'), sheets: Ob
 const html = readFileSync(here + 'page.html', 'utf8').replace('<!--SCRIPT-->', () => script('window.ASSETS=' + JSON.stringify(assets)) + script(main));
 writeFileSync(here + 'dist/preview.html', html);
 
-const gz = s => gzipSync(s).length;
-for (const id of IDS) console.log(id, 'sheet', statSync(here + 'sheets/' + id + '.png').size, 'B');
-console.log('page script (three.js + models + drawing)', main.length, 'B,', gz(main), 'B gzipped');
+const sizes = IDS.map(id => statSync(here + 'sheets/' + id + '.png').size);
+console.log(IDS.length, 'sheets,', sizes.reduce((a, b) => a + b), 'B in all, largest', Math.max(...sizes));
+console.log('page', html.length, 'B,', gzipSync(html).length, 'B gzipped');
