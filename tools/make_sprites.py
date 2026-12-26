@@ -136,16 +136,23 @@ def cat(p,f):
     if p.st<2: p.eyes(12,blink=f==2); p.cheeks(17)
     if p.st==1: p.icon(16,22,BOW,K)
     if p.st==2: p.icon(16,13,['kkkkkkkkkkkkk','kkwkkk.kkwkkk','kkkkk...kkkkk','.kkk.....kkk.'],K); crown(p,16,5)
-def owl(p,f):
-    for sx in (-1,1): p.poly([(16+sx*4,9),(16+sx*10,3),(16+sx*10,13)],'5e71c6','404c86')
-    for sx in (-1,1): p.el(16+sx*10,21-(2 if f else 0),3.5,7,'5e71c6','404c86')
-    p.el(16,19,10,11,'7088d8','5060a8'); p.el(16,23,6,6,'ece8fa','c0b8e0')
-    for x,y in ((14,22),(18,22),(16,25)): p.icon(x,y,['k.k','.k.'],{'k':'a8a0d0'})
-    for sx in (-1,1): p.el(16+sx*4.5,15,4.5,4.5,'ffffff','d8d4ec')
-    p.eyes(14,blink=f==2); p.icon(16,18,['yyy','.o.'],K)
-    for x in (12,20): p.icon(x,30,['yyy'],K)
-    if p.st==1: p.icon(16,23,BOW,K)
-    if p.st==2: p.icon(16,7,CAP,dict(K,g='55485f',r='e8505c'))
+def owl(p,f,view='front'):
+    # other views, for turning its head: 'blank' is the front with no face, 'back' the head from behind, 'face' the face alone
+    body=view!='face'
+    if body:
+        for sx in (-1,1): p.poly([(16+sx*4,9),(16+sx*10,3),(16+sx*10,13)],'5e71c6','404c86')
+        for sx in (-1,1): p.el(16+sx*10,21-(2 if f else 0),3.5,7,'5e71c6','404c86')
+        p.el(16,19,10,11,'7088d8','5060a8'); p.el(16,23,6,6,'ece8fa','c0b8e0')
+        for x,y in ((14,22),(18,22),(16,25)): p.icon(x,y,['k.k','.k.'],{'k':'a8a0d0'})
+    if view in ('front','face'):
+        for sx in (-1,1): p.el(16+sx*4.5,15,4.5,4.5,'ffffff','d8d4ec')
+        p.eyes(14,blink=f==2); p.icon(16,18,['yyy','.o.'],K)
+    if view=='back':
+        for x,y in ((12,12),(20,12),(16,14),(12,17),(20,17)): p.icon(x,y,['k...k','.k.k.','..k..'],{'k':'404c86'})
+    if body:
+        for x in (12,20): p.icon(x,30,['yyy'],K)
+        if p.st==1: p.icon(16,23,BOW,K)
+        if p.st==2: p.icon(16,7,[r[::-1] for r in CAP] if view=='back' else CAP,dict(K,g='55485f',r='e8505c'))
 def giraffe(p,f):
     for x in (10,14,19,23): p.poly([(x-1,24),(x+1,24),(x+1,30),(x-1,30)],'ffd471','c8a040')
     p.el(18,23,8,5,'ffd471','d8a848')
@@ -208,10 +215,15 @@ def egg(crack):
 rows=[(egg(c),2) for c in range(3)]
 for lang in ('ar','it'):
     rows+=[(fn,st) for fn in DEX[lang] for st in range(3)]
-atlas=Image.new('RGBA',(96,32*len(rows)))
+# then, for each of the owl's forms, a row for its head turn: back of the head, face alone, head with no face
+TURN=('back','face','blank')
+atlas=Image.new('RGBA',(96,32*(len(rows)+3)))
 for i,(fn,st) in enumerate(rows):
     for f in range(3):
         p=P(st); fn(p,f); atlas.paste(p.im,(32*f,32*i))
+for st in range(3):
+    for f,view in enumerate(TURN):
+        p=P(st); owl(p,0,view); atlas.paste(p.im,(32*f,32*(len(rows)+st)))
 out=Path(__file__).resolve().parent.parent/'public'/'pet'/'sprites.png'
 atlas.save(out)
 print(out, atlas.size)

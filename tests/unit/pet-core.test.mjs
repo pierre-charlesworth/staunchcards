@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LINES, HATCH_AT, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
+import { LINES, RETIRE_AFTER, fedDays, canRetire, retire, isLater, eggAnswers, LATER_MIDDLE_AT, LATER_FINAL_AT, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
 import { makeBackup, parseBackup } from '../../src/srs-core.js';
 
 test('five lines of three forms in each language, on their own sprite rows', () => {
@@ -14,11 +14,22 @@ test('five lines of three forms in each language, on their own sprite rows', () 
   assert.equal(Math.max(...rows), 32);
 });
 
-test('only Familiar and Known words count towards hatching, and the egg cracks on the way', () => {
-  const srs = { a: { b: 1 }, b: { b: 2 }, c: { b: 3 }, d: { b: 5 } };
-  assert.equal(familiarCount(srs, ['a', 'b', 'c', 'd', 'e']), 2);
+test('the egg waits for 10 answered words, or 5 at a daily goal of 5', () => {
+  assert.deepEqual([5, 10, 20].map(hatchAt), [5, 10, 10]);
+});
+
+test('every answered word counts, right or wrong; a seeded one not yet answered does not', () => {
+  const srs = { right: { b: 3, n: 2, ok: 2 }, wrong: { b: 1, n: 1, ok: 0 }, seeded: { b: 1, n: 0 } };
+  assert.equal(answeredCount(srs, ['right', 'wrong', 'seeded', 'unseen']), 2);
+});
+
+test('the egg cracks on the way, sooner when fewer answers are needed', () => {
   assert.deepEqual([0, 3, 7].map(n => spriteRow('ar', null, 0, n)), [0, 1, 2]);
-  assert.equal(cracks(2), 0);
+  assert.deepEqual([0, 1, 2, 3, 4].map(n => cracks(n, 5)), [0, 0, 1, 1, 2]);
+});
+
+test('only Familiar and Known words count as Familiar', () => {
+  assert.equal(familiarCount({ a: { b: 1 }, b: { b: 2 }, c: { b: 3 }, d: { b: 5 } }, ['a', 'b', 'c', 'd', 'e']), 2);
 });
 
 test('a word drops food once a day', () => {
@@ -31,15 +42,17 @@ test('a word drops food once a day', () => {
 
 test('hatches at the threshold, once, and stays hatched', () => {
   const egg = toRecord(null);
-  assert.equal(hatch(egg, HATCH_AT - 1).s, null);
-  const born = hatch(egg, HATCH_AT, () => .5);
+  assert.equal(hatch(egg, 9, 10).s, null);
+  assert.equal(hatch(egg, 4, 5).s, null);
+  assert.equal(hatch(egg, 5, 5, () => 0).s, 0);
+  const born = hatch(egg, 10, 20, () => .5);
   assert.equal(born.s, 2);
-  assert.equal(hatch(born, 0).s, 2);
-  assert.equal(hatch(born, 99, () => .9).s, 2);
+  assert.equal(hatch(born, 0, 10).s, 2);
+  assert.equal(hatch(born, 99, 10, () => .9).s, 2);
 });
 
 test('a broken record becomes a fresh egg', () => {
-  for (const raw of [null, [], 'x', { s: 9 }, { s: '1', fed: 3 }]) assert.deepEqual(toRecord(raw), { s: null, day: '', fed: [], born: '', days: {}, items: [], f: 0 });
+  for (const raw of [null, [], 'x', { s: 9 }, { s: '1', fed: 3 }]) assert.deepEqual(toRecord(raw), { s: null, day: '', fed: [], born: '', days: {}, items: [], f: 0, retired: [], answers: 0, ate: 0 });
 });
 
 test('the pet goes into a progress backup and comes back', () => {
@@ -118,4 +131,119 @@ test('chatter: only met words, never the card on screen, help only while shaky',
   assert.equal(chatter(words, srs, none, { form: 2, avoid: words[0], group: 'Verbs' }).text.includes('coffee'), false);
   assert.equal(chatter(words, srs, none, { form: 2, group: 'Home' }).text, 'a big house');
   assert.match(chatter(words, srs, none, { form: 1, group: 'Home' }).text, /^house[!?]$/);
+});
+
+test('an item takes taps 44px wide and tall, and the nearer of two neighbours wins', () => {
+  const W = 179, back = 37, at = itemSpot('ball', W), hit = (dx, y = 30, earned = ['ball']) => itemAt(at + dx, y, earned, W, back)?.id;
+  assert.equal(hit(10.5), 'ball');
+  assert.equal(hit(-10.5), 'ball');
+  assert.equal(hit(11.5), undefined);
+  assert.equal(hit(0, back - 18), 'ball');
+  assert.equal(hit(0, back + 3), 'ball');
+  assert.equal(hit(0, back - 19), undefined);
+  const next = itemSpot('skateboard', W);
+  assert.equal(itemAt(at + 7, 30, ['ball', 'skateboard'], W, back).id, 'ball');
+  assert.equal(itemAt(next - 7, 30, ['ball', 'skateboard'], W, back).id, 'skateboard');
+});
+
+const own = lang => LINES[lang].map(l => l.move);
+
+test('each line has its own move, the one asked for', () => {
+  assert.deepEqual(own('ar'), ['heart', 'chew', 'tail', 'dash', 'glow']);       // Hubblet, Jamal, Kalboo, Shwayama, Hilalarva
+  assert.deepEqual(own('it'), ['pounce', 'spin', 'stretch', 'hover', 'bob']);   // Miciao, Gufino, Grazietta, Amorino, Allorino
+  assert.deepEqual(Object.keys(IDLES).sort(), [...COMMON, ...own('ar'), ...own('it')].sort());
+});
+
+test('every creature naps, yawns and looks around, and only its own line does its move', () => {
+  for (const lang of ['ar', 'it']) for (let s = 0; s < 5; s++){
+    let n = 0;
+    const seen = new Set(Array.from({ length: 300 }, () => pickIdle(lang, s, { dark: true }, () => (n = (n + .137) % 1))));
+    assert.deepEqual([...seen].sort(), [...COMMON, LINES[lang][s].move].sort());
+  }
+});
+
+test('Hilalarva glows only after dark', () => {
+  assert.deepEqual([18, 19, 23, 0, 5, 6, 12].map(isDark), [false, true, true, true, true, false, false]);
+  assert.equal(pickIdle('ar', 4, { dark: true }, () => 0), 'glow');
+  assert.ok(COMMON.includes(pickIdle('ar', 4, { dark: false }, () => 0)));
+});
+
+const moved = p => p.x || p.lift || p.sx !== 1 || p.sy !== 1 || p.lean || p.frame || p.glow || p.neck || p.turn || p.head || p.muzzle;
+
+test('every move changes the creature along the way, and ends where it can stand', () => {
+  for (const [name, idle] of Object.entries(IDLES)){
+    const poses = Array.from({ length: 101 }, (_, i) => idlePose(name, i / 100));
+    assert.ok(poses.some(moved), name);
+    for (const p of poses) for (const v of [p.x, p.lift, p.sx, p.sy, p.lean, p.glow, p.neck]) assert.ok(Number.isFinite(v), name);
+    for (const p of poses) assert.ok(Math.abs(p.x) <= 45 && p.neck <= 7 && p.lift >= 0 && p.lift <= 12, name);
+    const end = idlePose(name, 1);
+    assert.ok(!end.lift, name);                     // 0 or -0
+    if (!idle.travel) assert.ok(!end.x, name);
+    for (const [at] of idle.puffs) assert.ok(at > 0 && at < 1, name);
+  }
+});
+
+test('with reduced motion every move has a still pose of its own that goes nowhere', () => {
+  for (const name of Object.keys(IDLES)){
+    const still = stillPose(name);
+    assert.ok(moved(still) || IDLES[name].mark, name);
+    assert.ok(!still.x, name);
+  }
+});
+
+test('the owl turns its head all the way round, pausing with its back to you', () => {
+  const turn = p => idlePose('spin', p).turn;
+  assert.deepEqual([0, .15, .5, .85, 1].map(turn), [0, 0, .5, 1, 1]);
+  for (let i = 1; i <= 100; i++) assert.ok(turn(i / 100) >= turn((i - 1) / 100));
+  assert.equal(stillPose('spin').turn, .5);
+});
+
+/* n goal days in a row from 2026-01-01 */
+const goalRun = n => Object.fromEntries(Array.from({ length: n }, (_, i) => [new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), { g: 10, goal: true }]));
+const grown = (days, over = {}) => toRecord({ s: 2, f: 1, born: '2026-01-01', days: goalRun(days), items: ['ball'], day: '2026-03-01', fed: ['w'], ...over });
+
+test('a creature can retire once fed on 30 days, counted from when it hatched', () => {
+  assert.equal(RETIRE_AFTER, 30);
+  assert.equal(canRetire(grown(29), '2026-03-01'), false);
+  assert.equal(canRetire(grown(30), '2026-03-01'), true);
+  assert.equal(fedDays(grown(40, { born: '2026-01-11' }), '2026-03-01'), 30);
+  assert.equal(fedDays(grown(40), '2026-01-05'), 5);                      // nothing from the future
+  assert.equal(fedDays(toRecord({ days: goalRun(40) }), '2026-03-01'), 0); // an egg
+});
+
+test('retiring sends it to the sanctuary and leaves a new egg, keeping items, goal days and food given', () => {
+  const rec = grown(30), after = retire(rec, '2026-03-01');
+  assert.equal(after.s, null);
+  assert.deepEqual(after.retired, [{ s: 2, f: 1, born: '2026-01-01', on: '2026-03-01' }]);
+  assert.deepEqual([after.f, after.born, after.answers, after.ate], [0, '', 0, 0]);
+  assert.deepEqual([after.items, after.days, after.fed, after.day], [rec.items, rec.days, rec.fed, rec.day]);
+  assert.equal(retire(grown(29), '2026-03-01').s, 2);                     // not before its time
+  assert.equal(retire(after, '2026-03-01'), after);                       // nor an egg
+});
+
+test('the first egg goes by words ever answered; a later one by answers since it arrived', () => {
+  assert.equal(eggAnswers(toRecord(null), 300), 300);
+  const egg = retire(grown(30), '2026-03-01');
+  assert.equal(isLater(egg), true);
+  assert.equal(eggAnswers(egg, 300), 0);
+  assert.equal(hatch(egg, eggAnswers({ ...egg, answers: 9 }, 300), 10).s, null);
+  assert.equal(hatch(egg, eggAnswers({ ...egg, answers: 5 }, 300), 5, () => 0).s, 0);
+});
+
+test('a later creature grows on the food it has had, not on the word totals', () => {
+  const later = ate => toRecord({ s: 1, ate, retired: [{ s: 0, f: 2 }] });
+  assert.equal(evolve(later(LATER_MIDDLE_AT - 1), 500, 500).f, 0);
+  assert.equal(evolve(later(LATER_MIDDLE_AT), 0, 0).f, 1);
+  assert.equal(evolve({ ...later(LATER_FINAL_AT - 1), f: 1 }, 500, 500).f, 1);
+  assert.equal(evolve({ ...later(LATER_FINAL_AT), f: 1 }, 0, 0).f, 2);
+});
+
+test('the sanctuary reads back from storage, goes into a backup, and nonsense in it is dropped', () => {
+  const rec = retire(grown(30), '2026-03-01');
+  assert.deepEqual(toRecord(JSON.parse(JSON.stringify(rec))), rec);
+  const bad = toRecord({ retired: [null, 'x', { s: 9, f: 0 }, { s: 1, f: 7 }, { s: 3, f: 0, born: 5, on: 'soon' }], answers: -2, ate: '4' });
+  assert.deepEqual(bad.retired, [{ s: 3, f: 0, born: '', on: '' }]);
+  assert.deepEqual([bad.answers, bad.ate], [0, 0]);
+  const file = parseBackup(JSON.stringify(makeBackup([['vocab-pet-v1-it', JSON.stringify(rec)]], '2026-03-01')));
+  assert.deepEqual(toRecord(JSON.parse(file['vocab-pet-v1-it'])).retired, rec.retired);
 });

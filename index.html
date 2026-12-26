@@ -115,6 +115,7 @@
     <div class="row">
       <button class="btn primary" id="reviewBtn" type="button">Review missed</button>
       <button class="btn" id="moreBtn" type="button" hidden>Keep going</button>
+      <button class="btn" id="setsBtn" type="button" hidden>Pick a set</button>
       <button class="btn" id="againBtn" type="button">Restart set</button>
       <button class="btn" id="sumBack" type="button">‹ Back</button>
     </div>
@@ -189,6 +190,18 @@
         <span>Replace the progress on this device with the file?</span>
         <button class="tog" id="importYes" type="button">Replace</button>
         <button class="tog" id="importNo" type="button">Cancel</button>
+      </div>
+    </div>
+    <button class="tog disclose" id="sanctuaryBtn" type="button" aria-expanded="false" aria-controls="sanctuaryBody">Sanctuary</button>
+    <div class="progress-body" id="sanctuaryBody" hidden>
+      <canvas class="sanctuary" id="sanctuary" width="150" height="80" role="img" hidden></canvas>
+      <p class="note" id="sanctuaryNote"></p>
+      <ul class="awards" id="retirees"></ul>
+      <div id="retirers"></div>
+      <div class="confirm" id="retireConfirm" hidden>
+        <span id="retireText"></span>
+        <button class="tog" id="retireYes" type="button">Retire</button>
+        <button class="tog" id="retireNo" type="button">Cancel</button>
       </div>
     </div>
     <p class="keys">Keys: Space show answer · ← → back and next · 1 or X missed · 2 or C got it · S sound · M menu · Esc close</p>

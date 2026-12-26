@@ -23,3 +23,9 @@ main:has(.floor:not([hidden])) .card{flex:1 0 260px;min-height:0;max-height:560p
 .says-bubble .says{font-size:15px}
 .says-bubble .says[lang=ar]{font-family:var(--font-ar);font-size:18px;line-height:1.45}
 .says-bubble .help{font-size:11px;color:var(--muted)}
+
+/* The sanctuary, in the menu: the same pixel creatures on their own patch of ground. */
+.sanctuary{display:block;width:100%;image-rendering:pixelated;background:var(--soft);box-shadow:inset 0 0 0 2px var(--px)}
+.retirer{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+#retirers{display:flex;flex-direction:column;gap:10px}
+#retireYes{border-color:var(--miss);font-weight:600}

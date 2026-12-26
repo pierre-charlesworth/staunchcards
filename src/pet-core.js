@@ -3,35 +3,41 @@
    born: the day it hatched, which hunger counts from,
    f: form, 0 baby, 1 middle, 2 final,
    days: this language's own daily-goal record, in the same shape as the app's (see recordDay),
-   items: the home items earned, by id } */
+   items: the home items earned, by id,
+   retired: the creatures gone to the sanctuary, each { s, f, born, on: the day it retired },
+   answers: cards graded since this egg arrived, ate: food this creature has had. Both only matter once one has retired } */
 import { stageOf } from './srs-core.js';
 
-export const HATCH_AT = 10;   // words at Familiar or better
+/* Words answered, right or wrong, before the egg hatches: low enough to happen in the first session. */
+export const hatchAt = goal => goal === 5 ? 5 : 10;
+export const answeredCount = (srs, ids) => ids.filter(id => srs[id]?.n > 0).length;
 
 /* Five lines per language, three forms each, in the order of the rows in public/pet/sprites.png (tools/make_sprites.py). */
 export const LINES = {
   ar: [
-    { names: ['Hubblet', 'Habibee', 'Queen Habeebti'], words: 'ḥubb love · ḥabībī my love', fx: 'heart' },
-    { names: ['Jamal', 'Jameel', 'Jamalik'], words: 'jamal camel · jamīl beautiful · malik king', fx: 'spark' },
-    { names: ['Kalboo', 'Qalbi', 'Qalbi Kabeer'], words: 'kalb dog · qalb heart · kabīr big', fx: 'heart' },
-    { names: ['Shwayama', 'Yallama', 'Khalaslama'], words: 'shwayya a little · yalla let’s go · khalaṣ done', fx: 'spark' },
-    { names: ['Hilalarva', 'Qamoth', 'Badr Moth'], words: 'hilāl crescent · qamar moon · badr full moon', fx: 'moon' },
+    { move: 'heart', names: ['Hubblet', 'Habibee', 'Queen Habeebti'], words: 'ḥubb love · ḥabībī my love', fx: 'heart' },
+    { move: 'chew', names: ['Jamal', 'Jameel', 'Jamalik'], words: 'jamal camel · jamīl beautiful · malik king', fx: 'spark' },
+    { move: 'tail', names: ['Kalboo', 'Qalbi', 'Qalbi Kabeer'], words: 'kalb dog · qalb heart · kabīr big', fx: 'heart' },
+    { move: 'dash', names: ['Shwayama', 'Yallama', 'Khalaslama'], words: 'shwayya a little · yalla let’s go · khalaṣ done', fx: 'spark' },
+    { move: 'glow', names: ['Hilalarva', 'Qamoth', 'Badr Moth'], words: 'hilāl crescent · qamar moon · badr full moon', fx: 'moon' },
   ],
   it: [
-    { names: ['Miciao', 'Ciaow', 'Ciaone'], words: 'micio kitty · ciao hi · ciaone big cheeky bye', fx: 'note' },
-    { names: ['Gufino', 'Buongufo', 'Gufissimo'], words: 'gufo owl · buongiorno good day · -issimo very', fx: 'sun' },
-    { names: ['Grazietta', 'Graziraffe', 'Milleraffe'], words: 'grazie thanks · mille a thousand', fx: 'flower' },
-    { names: ['Amorino', 'Amoray', 'Amorone'], words: 'amore love · amorino little cupid · -one big', fx: 'heart' },
-    { names: ['Allorino', 'Allorikeet', 'Alloro'], words: 'allora so, well then · alloro laurel', fx: 'leaf' },
+    { move: 'pounce', names: ['Miciao', 'Ciaow', 'Ciaone'], words: 'micio kitty · ciao hi · ciaone big cheeky bye', fx: 'note' },
+    { move: 'spin', names: ['Gufino', 'Buongufo', 'Gufissimo'], words: 'gufo owl · buongiorno good day · -issimo very', fx: 'sun' },
+    { move: 'stretch', names: ['Grazietta', 'Graziraffe', 'Milleraffe'], words: 'grazie thanks · mille a thousand', fx: 'flower' },
+    { move: 'hover', names: ['Amorino', 'Amoray', 'Amorone'], words: 'amore love · amorino little cupid · -one big', fx: 'heart' },
+    { move: 'bob', names: ['Allorino', 'Allorikeet', 'Alloro'], words: 'allora so, well then · alloro laurel', fx: 'leaf' },
   ],
 };
 
 export const familiarCount = (srs, ids) => ids.filter(id => { const s = stageOf(srs[id]); return s === 'familiar' || s === 'known'; }).length;
-export const cracks = n => n >= 7 ? 2 : n >= 3 ? 1 : 0;
+export const cracks = (n, at) => n >= .7 * at ? 2 : n >= .3 * at ? 1 : 0;
 
-/* The sprite sheet row: three egg rows, then 5 lines x 3 forms for Arabic, then the same for Italian. */
-export const spriteRow = (lang, species, form, familiar = 0) =>
-  species === null ? cracks(familiar) : 3 + (lang === 'it' ? 15 : 0) + species * 3 + form;
+/* The sprite sheet row: three egg rows, then 5 lines x 3 forms for Arabic, then the same for Italian.
+   After those come three rows, one per form, for the owl turning its head: its back, its face alone, and no face. */
+export const OWL_TURN_ROW = 33;
+export const spriteRow = (lang, species, form, answered = 0, at = 10) =>
+  species === null ? cracks(answered, at) : 3 + (lang === 'it' ? 15 : 0) + species * 3 + form;
 
 export const ITEM_AT = 15;   // words at Familiar or better in one group
 /* In the order of the cells in public/pet/items.png (tools/make_items.py). */
@@ -48,6 +54,18 @@ export const ITEMS = [
   { id: 'bunting', group: 'Describing and linking words' },
   { id: 'clock', group: 'People, time & food' },
 ];
+
+/* Each item's own fixed place along the back of a floor w pixels wide (canvas pixels, half of CSS pixels). */
+export const itemSpot = (id, w) => Math.round((ITEMS.findIndex(i => i.id === id) + .5) * w / ITEMS.length);
+
+export const TAP_REACH = 11;    // canvas pixels either side, so a target is 44 CSS pixels wide
+/* The earned item a tap lands on, or undefined. back: the line the items stand on; the target is 44 CSS pixels tall.
+   Neighbours are closer than 44px, so where two reach, the nearer one wins. */
+export function itemAt(x, y, earned, w, back){
+  if (y <= back - 19 || y > back + 3) return undefined;
+  const away = i => Math.abs(x - itemSpot(i.id, w));
+  return ITEMS.filter(i => earned.includes(i.id) && away(i) < TAP_REACH).sort((a, b) => away(a) - away(b))[0];
+}
 
 /* Adds the items whose group has reached ITEM_AT. Earned items stay, even if words slip later. */
 export function earnItems(rec, words, srs){
@@ -66,8 +84,31 @@ export function toRecord(raw){
     born: typeof r.born === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.born) ? r.born : '',
     days: r.days && typeof r.days === 'object' && !Array.isArray(r.days) ? r.days : {},
     items: Array.isArray(r.items) ? ITEMS.map(i => i.id).filter(id => r.items.includes(id)) : [],
+    retired: Array.isArray(r.retired) ? r.retired.filter(isCreature).map(c => ({ s: c.s, f: c.f, born: day(c.born), on: day(c.on) })) : [],
+    answers: count(r.answers),
+    ate: count(r.ate),
   };
 }
+const isCreature = c => !!c && typeof c === 'object' && Number.isInteger(c.s) && c.s >= 0 && c.s < 5 && [0, 1, 2].includes(c.f);
+const count = n => Number.isInteger(n) && n > 0 ? n : 0;
+const day = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k) ? k : '';
+
+/* The sanctuary. A creature fed on RETIRE_AFTER days may retire there, if the person chooses. */
+export const RETIRE_AFTER = 30;
+/* Days its language's goal was met since it hatched. */
+export const fedDays = (rec, today) => rec.s === null || !rec.born ? 0
+  : Object.keys(rec.days).filter(k => rec.days[k]?.goal && k >= rec.born && k <= today).length;
+export const canRetire = (rec, today) => fedDays(rec, today) >= RETIRE_AFTER;
+/* The creature goes to the sanctuary and a new egg takes the floor. The goal days, the items and today's food stay. */
+export function retire(rec, today){
+  if (!canRetire(rec, today)) return rec;
+  return { ...rec, s: null, f: 0, born: '', answers: 0, ate: 0, retired: [...rec.retired, { s: rec.s, f: rec.f, born: rec.born, on: today }] };
+}
+/* Whether this egg or creature came after a retirement, and so goes by its own answers and food rather than the word totals
+   (which would hatch and grow it at once). */
+export const isLater = rec => rec.retired.length > 0;
+/* The answers that count towards hatching. answered: every word ever answered, for the first egg. */
+export const eggAnswers = (rec, answered) => isLater(rec) ? rec.answers : answered;
 
 /* A word moved up. Each word drops food once a day, so going back and marking it again adds nothing. */
 export function feed(rec, id, today){
@@ -76,22 +117,24 @@ export function feed(rec, id, today){
   return { rec: { ...rec, day: today, fed: [...fed, id] }, drop: true };
 }
 
-/* Hatches once, into a random line, and never goes back to being an egg. */
-export function hatch(rec, familiar, random = Math.random){
-  if (rec.s !== null || familiar < HATCH_AT) return rec;
+/* Hatches once, into a random line, and never goes back to being an egg: after a retirement it is a new egg. */
+export function hatch(rec, answered, goal, random = Math.random){
+  if (rec.s !== null || answered < hatchAt(goal)) return rec;
   return { ...rec, s: Math.floor(random() * 5) };
 }
 
 export const MIDDLE_AT = 100;   // words at Familiar or better
 export const FINAL_AT = 200;    // words at Known
+export const LATER_MIDDLE_AT = 100, LATER_FINAL_AT = 300;   // pieces of food, for a creature hatched after a retirement
 export const knownCount = (srs, ids) => ids.filter(id => stageOf(srs[id]) === 'known').length;
 
 /* A creature grows when its numbers are reached, and never goes back if words slip later. */
 export function evolve(rec, familiar, known){
   if (rec.s === null) return rec;
   let f = rec.f;
-  if (f === 0 && familiar >= MIDDLE_AT) f = 1;
-  if (f === 1 && known >= FINAL_AT) f = 2;
+  const later = isLater(rec);
+  if (f === 0 && (later ? rec.ate >= LATER_MIDDLE_AT : familiar >= MIDDLE_AT)) f = 1;
+  if (f === 1 && (later ? rec.ate >= LATER_FINAL_AT : known >= FINAL_AT)) f = 2;
   return f === rec.f ? rec : { ...rec, f };
 }
 
@@ -141,3 +184,72 @@ export function chatter(words, srs, missed, { form = 0, avoid = null, group = nu
   const mark = form === 0 ? '' : random() < .5 ? '!' : ar ? '؟' : '?';
   return { id: w.id, text: w.term + mark, help: help(w.en) };
 }
+
+/* Idle behaviour. Every creature naps, yawns and looks around; each line also has a move of its own (LINES[..].move),
+   kept through its evolutions. The moves shift, squash and slice the sprite that is already there; ui/pet-draw.js draws them.
+   dur: seconds. puffs: [when 0-1, icon, x, y] thrown off along the way, x and y from the creature's feet. travel: it moves
+   across the floor. still: the pose held instead with reduced motion, with mark, an [icon, x, y] that does not move. */
+export const COMMON = ['nap', 'yawn', 'look'];
+export const SIGNATURE_SHARE = .5;
+export const STILL_FOR = 4;      // seconds a reduced-motion pose is held
+export const IDLES = {
+  nap: { dur: 6, puffs: [.1, .3, .5, .7, .85].map(at => [at, 'z', 9, -20]), still: { frame: 2, sy: .92 }, mark: ['z', 11, -22] },
+  yawn: { dur: 2.6, puffs: [[.45, 'puff', 12, -14]], still: { frame: 2, sy: 1.12 }, mark: ['puff', 13, -14] },
+  look: { dur: 3.2, puffs: [], still: { lean: -.16 } },
+  heart: { dur: 3.6, puffs: [[.05, 'heart', 0, -28], [.45, 'heart', 3, -28]], still: { frame: 2 }, mark: ['heart', 0, -30] },
+  chew: { dur: 5, puffs: [], still: { frame: 2, muzzle: [2, 0] } },
+  tail: { dur: 2.6, puffs: [[.25, 'puff', -13, -2], [.6, 'puff', 13, -2]], still: { lean: .22 }, mark: ['puff', -13, -4] },
+  dash: { dur: 5.5, travel: true, puffs: [[.1, 'z', 9, -20], [.3, 'z', 9, -20], [.5, 'z', 9, -20], [.7, 'puff', -8, -2], [.85, 'puff', 8, -2]], still: { frame: 2, sy: .92 }, mark: ['z', 11, -22] },
+  glow: { dur: 6, puffs: [[.25, 'moon', -13, -18], [.6, 'moon', 13, -20]], still: { glow: .8 } },
+  pounce: { dur: 4.5, travel: true, puffs: [[.93, 'puff', 0, -2]], still: { frame: 2, sx: 1.1, sy: .82 } },
+  spin: { dur: 3.4, puffs: [], still: { turn: .5 } },
+  stretch: { dur: 3.8, puffs: [], still: { neck: 7 } },
+  hover: { dur: 4.5, puffs: [[.3, 'spark', -10, -6], [.55, 'spark', 10, -6], [.8, 'heart', 0, -4]], still: { lift: 8 } },
+  bob: { dur: 3, puffs: [[.1, 'note', 10, -22], [.55, 'note', -10, -22]], still: { head: { dx: 0, dy: 2, sx: 1 } } },
+};
+
+/* After dark, for the moves that only show then. hour: 0-23, local time. */
+export const isDark = hour => hour >= 19 || hour < 6;
+
+export function pickIdle(lang, species, { dark = false } = {}, random = Math.random){
+  const own = LINES[lang][species].move;
+  if ((own !== 'glow' || dark) && random() < SIGNATURE_SHARE) return own;
+  return COMMON[Math.floor(random() * COMMON.length)];
+}
+
+const REST = { x: 0, lift: 0, sx: 1, sy: 1, lean: 0, frame: 0, glow: 0, neck: 0, turn: 0, head: null, muzzle: null };
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const span = (p, from, to) => clamp01((p - from) / (to - from));
+const wave = (p, times) => Math.sin(p * times * 2 * Math.PI);
+/* Rises over the first part, holds, and falls over the last. */
+const hold = (p, edge) => Math.min(1, p / edge, (1 - p) / edge);
+
+/* The pose at p, 0 to 1 through the move. x is forwards, lift is up, both in canvas pixels. */
+const POSES = {
+  nap: p => ({ frame: 2, sy: .93 + .03 * wave(p, 3) }),
+  yawn: p => { const q = Math.sin(Math.PI * span(p, .2, .85)); return q ? { frame: 2, sy: 1 + .14 * q, sx: 1 - .07 * q } : {}; },
+  look: p => ({ lean: p < .1 || p > .9 ? 0 : p < .42 ? -.16 : p < .58 ? 0 : .16, frame: p > .46 && p < .54 ? 2 : 0 }),
+  heart: p => ({ lift: Math.round(2 * Math.sin(Math.PI * p)), frame: p > .5 ? 2 : 0 }),
+  chew: p => ({ frame: p > .2 && p < .8 ? 2 : 0, muzzle: [Math.round(2 * wave(p, 5)), wave(p + .05, 5) > .3 ? 1 : 0] }),
+  tail: p => { const c = Math.cos(p * 3 * 2 * Math.PI); return { x: Math.round(6 * wave(p, 3)), sx: (c < 0 ? -1 : 1) * Math.max(.65, Math.abs(c)), lean: .2 * wave(p, 3), frame: Math.floor(p * 16) % 2 }; },
+  dash: p => {
+    if (p < .62) return { frame: 2, sy: .92 };
+    if (p < .68) return { lift: 4 };
+    const q = span(p, .68, 1);
+    return { x: Math.round(42 * Math.sin(Math.PI * q)), lean: q < .5 ? -.25 : .25, frame: Math.floor(p * 60) % 2 };
+  },
+  glow: p => ({ glow: hold(p, .2) * (.8 + .2 * wave(p, 4)) }),
+  pounce: p => {
+    if (p < .55){ const lick = Math.floor(p * 30) % 2; return { frame: 2, head: { dx: -2 * lick, dy: 2 * lick, sx: 1 } }; }   // washing
+    if (p < .76) return { x: Math.floor(p * 40) % 2, sy: .82, sx: 1.1 };                                           // ready...
+    const q = span(p, .76, .93);
+    return q < 1 ? { x: Math.round(18 * q), lift: Math.round(11 * Math.sin(Math.PI * q)), sy: 1.08 } : { x: 18, sy: .9 };
+  },
+  // round to the back, a pause there, and on round to the front
+  spin: p => ({ turn: (span(p, .15, .42) + span(p, .58, .85)) / 2 }),
+  stretch: p => ({ neck: Math.round(7 * hold(p, .3)) }),
+  hover: p => ({ lift: Math.round(hold(p, .2) * (8 + 2 * wave(p, 3))), frame: Math.floor(p * 36) % 2 }),
+  bob: p => { const down = p < .96 && Math.floor(p * 10) % 2; return { head: { dx: 0, dy: down ? 2 : 0, sx: 1 }, frame: p > .7 ? 2 : 0 }; },
+};
+export const idlePose = (move, p) => ({ ...REST, ...POSES[move](clamp01(p)) });
+export const stillPose = move => ({ ...REST, ...IDLES[move].still });

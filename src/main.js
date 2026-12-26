@@ -52,6 +52,7 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && L && S.day) dispatch({ type: S.day === dayKey() ? 'refresh' : 'open-day' });
 });
 $('moreBtn').addEventListener('click', () => dispatch({ type: 'pick', set: '__due' }));
+$('setsBtn').addEventListener('click', () => setMenu(true));
 $('againBtn').addEventListener('click', () => dispatch({ type: 'pick', set: S.set }));
 $('resetBtn').addEventListener('click', () => {
   $('confirmText').textContent = 'Clear all missed ' + L.name + ' words and restart this set?';

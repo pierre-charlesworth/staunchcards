@@ -375,6 +375,7 @@ test('no errors in a normal session', async ({ page }) => {
 test('screenshots match the references', async ({ page }, info) => {
   const scheme = info.project.name;
   const shot = (name) => expect(page, name).toHaveScreenshot(`${name}_${scheme}.png`, { maxDiffPixelRatio: 0.04, threshold: 0.25 });
+  await page.addInitScript(() => { Math.random = () => .1; });   // the egg hatches during this test: always the same creature
   await page.goto('./');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
@@ -599,11 +600,14 @@ async function seed(page, count, box) {
   await expect(page.locator('#posBig')).toHaveText('1');
 }
 
-test('a new learner starts with an egg, and ten Familiar words hatch it for good', async ({ page }) => {
+test('a new learner starts with an egg, and ten answers, right or wrong, hatch it for good', async ({ page }) => {
   const errors = await fresh(page);
   await expect(page.locator('#floor')).toHaveAttribute('data-form', 'egg');
-  await expect(page.locator('#petName')).toHaveText('Egg · 0 of 10 words Familiar to hatch');
-  await seed(page, 10, 3);
+  await expect(page.locator('#petName')).toHaveText('Egg · 0 of 10 words answered to hatch');
+  for (let i = 0; i < 9; i++){ await reveal(page); await page.click(i % 2 ? '#okBtn' : '#missBtn'); }
+  await expect(page.locator('#petName')).toHaveText('Egg · 9 of 10 words answered to hatch');
+  await expect(page.locator('#floor')).toHaveAttribute('data-form', 'egg');
+  await reveal(page); await page.click('#missBtn');
   await expect(page.locator('#floor')).toHaveAttribute('data-form', 'creature');
   const name = await page.locator('#petName').innerText();
   await page.reload();
@@ -684,6 +688,15 @@ test('a full group earns its item, and the creature goes to play with it', async
   await page.mouse.click(box.x + box.width / 22, box.y + 60);    // the first spot along the back
   await expect(page.locator('#petName')).toHaveText('marbles · Little words');
   expect(errors).toEqual([]);
+});
+
+test('at a daily goal of 5 the egg hatches after five answers', async ({ page }) => {
+  await fresh(page);
+  await toggleMenu(page); await page.click('[data-goal="5"]'); await toggleMenu(page);
+  await grade(page, 4);
+  await expect(page.locator('#floor')).toHaveAttribute('data-form', 'egg');
+  await grade(page, 1);
+  await expect(page.locator('#floor')).toHaveAttribute('data-form', 'creature');
 });
 
 test('a hatched creature mutters now and then, clear of the card; an egg says nothing', async ({ page }) => {
@@ -851,7 +864,8 @@ test('a long backlog is capped with no new words, and Keep going brings the rest
   await markAll(page, '#okBtn');
   await expect(page.locator('#summary')).toBeVisible();
   await expect(page.locator('#moreBtn')).toBeHidden();
-  await expect(page.locator('#againBtn')).toBeVisible();
+  await expect(page.locator('#againBtn')).toBeHidden();
+  await expect(page.locator('#setsBtn')).toBeVisible();
 });
 
 test('the front says to tap until the first flip, then the swipe tip shows once', async ({ page }) => {
@@ -877,4 +891,209 @@ test('the swipe tip can be closed', async ({ page }) => {
   await page.click('#tipClose');
   await expect(page.locator('#tip')).toBeHidden();
   await expect(page.locator('#answer')).toBeVisible();
+});
+
+/* What a finger actually reaches: walk out from the middle of each control while the tap still lands on it. */
+const tooSmall = page => page.evaluate(() => [...document.querySelectorAll('button')].flatMap(el => {
+  if (el.closest('.dots,[inert]') || el.disabled || !el.checkVisibility({ visibilityProperty: true })) return [];
+  el.scrollIntoView({ block: 'center' });
+  const r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+  const hit = (dx, dy) => { const t = document.elementFromPoint(x + dx, y + dy); return t === el || el.contains(t); };
+  if (!hit(0, 0)) return [];
+  const reach = (dx, dy) => { let n = 0; while (n < 30 && hit(dx * (n + 1), dy * (n + 1))) n++; return n; };
+  const w = reach(-1, 0) + reach(1, 0) + 1, h = reach(0, -1) + reach(0, 1) + 1;
+  return w < 44 || h < 44 ? [(el.id || el.textContent.trim()) + ' ' + w + 'x' + h] : [];
+}));
+
+for (const [w, h] of [[390, 844], [360, 580]]) test(`every button is at least 44px to touch at ${w}x${h}`, async ({ page }) => {
+  await page.setViewportSize({ width: w, height: h });
+  await fresh(page);
+  const unhide = (...ids) => page.evaluate(ids => ids.forEach(id => { document.getElementById(id).hidden = false; }), ids);
+  const hide = (...ids) => page.evaluate(ids => ids.forEach(id => { document.getElementById(id).hidden = true; }), ids);
+  expect(await tooSmall(page)).toEqual([]);
+  await reveal(page);
+  expect(await tooSmall(page)).toEqual([]);                      // includes the swipe tip
+  await hide('tip');
+  for (const id of ['toast', 'award']){ await unhide(id); expect(await tooSmall(page)).toEqual([]); await hide(id); }
+  await toggleMenu(page); await page.click('#progressBtn');
+  await page.click('#sanctuaryBtn');
+  await unhide('confirm', 'importConfirm', 'retireConfirm');
+  expect(await tooSmall(page)).toEqual([]);
+  await hide('confirm');
+  await toggleMenu(page);
+  await markAll(page, '#missBtn');
+  await expect(page.locator('#summary')).toBeVisible();
+  expect(await tooSmall(page)).toEqual([]);
+});
+
+test('a finished Due round with nothing waiting offers the sets instead of an empty restart', async ({ page }) => {
+  await fresh(page);
+  await markAll(page, '#okBtn');                                  // the first visit opens on Due: today's 10 new words
+  await expect(page.locator('#summary')).toBeVisible();
+  await expect(page.locator('#againBtn')).toBeHidden();
+  await expect(page.locator('#moreBtn')).toBeHidden();
+  await page.click('#setsBtn');
+  await expect(page.locator('#menu')).toBeVisible();
+  await page.locator('.chip', { hasText: 'Verbs' }).first().click();
+  await expect(page.locator('#where')).toHaveText('Verbs');
+  await markAll(page, '#okBtn');
+  await expect(page.locator('#setsBtn')).toBeHidden();             // a set can still be restarted
+  await expect(page.locator('#againBtn')).toBeVisible();
+});
+
+/* Idle moves. A creature of a given line is put on the floor, and chance is fixed so it does that line's own move. */
+async function idler(page, { species, lang = 'ar', random = .1, hour = 12 }) {
+  await page.clock.install({ time: new Date(2026, 2, 10, hour, 0) });
+  await page.addInitScript(r => { Math.random = () => r; }, random);
+  await page.goto('./data/languages.json');
+  await page.evaluate(([lang, species]) => {
+    localStorage.clear(); localStorage.setItem('vocab-language-v1', lang);
+    localStorage.setItem('vocab-pet-v1-' + lang, JSON.stringify({ s: species, born: '2026-03-10' }));
+  }, [lang, species]);
+  await page.goto('./');
+  await expect(page.locator('#posBig')).toHaveText('1');
+}
+const MOVES = { ar: ['heart', 'chew', 'tail', 'dash', 'glow'], it: ['pounce', 'spin', 'stretch', 'hover', 'bob'] };
+/* Runs the clock until the creature is doing something, and says what. */
+async function nextIdle(page) {
+  for (let i = 0; i < 200; i++) {
+    const move = await page.locator('#floor').getAttribute('data-idle');
+    if (move) return move;
+    await page.clock.runFor(250);
+  }
+  return '';
+}
+
+for (const motion of ['no-preference', 'reduce']) test(`each line does its own move, and stops, with motion ${motion}`, async ({ page }) => {
+  test.setTimeout(120000);
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.emulateMedia({ reducedMotion: motion });
+  for (const lang of ['ar', 'it']) for (let species = 0; species < 5; species++) {
+    await idler(page, { species, lang, hour: 22 });
+    expect(await nextIdle(page)).toBe(MOVES[lang][species]);
+    await page.clock.runFor(7000);
+    await expect(page.locator('#floor')).toHaveAttribute('data-idle', '');
+  }
+  expect(errors).toEqual([]);
+});
+
+test('every creature also naps, and Hilalarva keeps its glow for after dark', async ({ page }) => {
+  await idler(page, { species: 4, hour: 12 });
+  expect(await nextIdle(page)).toBe('nap');
+});
+
+test('a reduced-motion pose is a picture that holds still', async ({ page }) => {
+  await idler(page, { species: 1, lang: 'it' });
+  const shot = () => page.locator('#petCanvas').screenshot();
+  const rest = await shot();
+  await nextIdle(page);
+  const posed = await shot();
+  expect(posed.equals(rest)).toBe(false);
+  await page.clock.runFor(1500);
+  expect((await shot()).equals(posed)).toBe(true);
+});
+
+test('a tap wakes it', async ({ page }) => {
+  await idler(page, { species: 0, random: .5 });                 // chance .5: a common move
+  expect(['nap', 'yawn', 'look']).toContain(await nextIdle(page));
+  await page.locator('#petCanvas').click({ position: { x: 20, y: 20 } });
+  await expect(page.locator('#floor')).toHaveAttribute('data-idle', '');
+});
+
+/* The sanctuary. A creature hatched n goal days ago is written to storage, per language. */
+async function keeper(page, days, extra = {}) {
+  await page.goto('./data/languages.json');
+  await page.evaluate(([days, extra]) => {
+    const key = n => { const d = new Date(Date.now() - 4 * 3600e3); d.setDate(d.getDate() - n); return d.toLocaleDateString('en-CA'); };
+    localStorage.clear(); localStorage.setItem('vocab-shuffle-v1', 'false');
+    for (const [lang, n] of Object.entries(days)) localStorage.setItem('vocab-pet-v1-' + lang, JSON.stringify({ s: 0, born: key(n - 1),
+      items: ['ball'], days: Object.fromEntries(Array.from({ length: n }, (_, i) => [key(i), { g: 10, ok: 10, goal: true }])), ...extra[lang] }));
+  }, [days, extra]);
+  await page.goto('./');
+  await expect(page.locator('#posBig')).toHaveText('1');
+}
+const openSanctuary = async page => { await toggleMenu(page); await page.click('#sanctuaryBtn'); };
+const petRecord = (page, lang) => page.evaluate(l => JSON.parse(localStorage.getItem('vocab-pet-v1-' + l)), lang);
+
+test('a creature retires by choice after 30 fed days, and a new egg takes its place', async ({ page }) => {
+  const errors = await fresh(page);
+  await keeper(page, { ar: 30, it: 29 });
+  await openSanctuary(page);
+  await expect(page.locator('#sanctuaryNote')).toContainText('Nobody here yet');
+  await expect(page.locator('#retirers')).toContainText('Miciao (Italian) · fed on 29 of 30 days');
+  await expect(page.locator('#retirers button')).toHaveText(['Retire Hubblet']);
+  await page.locator('#retirers button').click();
+  await expect(page.locator('#retireConfirm')).toContainText('A new Arabic egg takes its place');
+  await page.click('#retireNo');
+  expect((await petRecord(page, 'ar')).s).toBe(0);                          // cancelled: nothing happens
+  await page.locator('#retirers button').click();
+  await page.click('#retireYes');
+  await expect(page.locator('#retirees li')).toHaveCount(1);
+  await expect(page.locator('#retirees li')).toContainText('Hubblet');
+  await expect(page.locator('#sanctuary')).toBeVisible();
+  await expect(page.locator('#retirers button')).toHaveCount(0);
+  await toggleMenu(page);
+  await expect(page.locator('#floor')).toHaveAttribute('data-form', 'egg');
+  await expect(page.locator('#floor')).toHaveAttribute('data-items', '1');  // earned items stay
+  await expect(page.locator('#petName')).toHaveText('Egg · 0 of 10 answers to hatch');
+  await grade(page, 9);
+  await expect(page.locator('#petName')).toHaveText('Egg · 9 of 10 answers to hatch');
+  await page.reload();
+  await grade(page, 1);
+  await expect(page.locator('#floor')).toHaveAttribute('data-form', 'creature');
+  expect(errors).toEqual([]);
+});
+
+test('both languages share one sanctuary, and it goes out with the export and back with the import', async ({ page }) => {
+  await fresh(page);
+  await keeper(page, { ar: 1, it: 1 }, { ar: { retired: [{ s: 4, f: 2, born: '2026-01-01', on: '2026-03-01' }] },
+    it: { retired: [{ s: 1, f: 0, born: '2026-01-01', on: '2026-02-01' }] } });
+  await openSanctuary(page);
+  await expect(page.locator('#retirees li span:first-child')).toHaveText(['Gufino', 'Badr Moth']);
+  await page.click('#progressBtn');
+  const download = page.waitForEvent('download');
+  await page.click('#exportBtn');
+  const path = await (await download).path();
+  await page.evaluate(() => { localStorage.removeItem('vocab-pet-v1-ar'); localStorage.removeItem('vocab-pet-v1-it'); });
+  await page.setInputFiles('#importFile', path);
+  await page.click('#importYes');
+  await expect.poll(async () => (await petRecord(page, 'it'))?.retired.length).toBe(1);
+  await expect(page.locator('#posBig')).toHaveText('1');
+  await openSanctuary(page);
+  await expect(page.locator('#retirees li')).toHaveCount(2);
+});
+
+test('a later creature counts the food it has had, and grows on it', async ({ page }) => {
+  await fresh(page);
+  const retired = [{ s: 0, f: 2, born: '2026-01-01', on: '2026-03-01' }];
+  await keeper(page, { ar: 1 }, { ar: { s: 1, ate: 99, retired } });
+  await page.locator('#petCanvas').click();
+  await expect(page.locator('#petName')).toContainText('99/100 food to evolve');
+  await page.evaluate(async () => {                              // three words ready to move up
+    const words = await (await fetch('data/ar.json')).json(), e = { b: 1, due: '2000-01-01', n: 1, ok: 1, last: '2000-01-01', f: '2000-01-01', d: null };
+    localStorage.setItem('vocab-srs-v1-ar', JSON.stringify(Object.fromEntries(words.slice(0, 3).map(w => [w.id, e]))));
+    localStorage.removeItem('vocab-session-v1');
+  });
+  await page.reload();
+  await grade(page, 1);
+  await expect(page.locator('#floor')).toHaveAttribute('data-stage', '1');
+  expect((await petRecord(page, 'ar')).ate).toBe(100);
+});
+
+test('the sanctuary moves with motion on and holds still with reduced motion', async ({ page }) => {
+  await fresh(page);
+  await keeper(page, { ar: 1 }, { ar: { retired: [0, 1, 2, 3, 4].map(s => ({ s, f: 1, born: '2026-01-01', on: '2026-03-01' })) } });
+  await openSanctuary(page);
+  const shot = () => page.locator('#sanctuary').screenshot();
+  const still = await shot();
+  await page.waitForTimeout(1200);
+  expect((await shot()).equals(still)).toBe(true);
+  await toggleMenu(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openSanctuary(page);
+  await page.waitForTimeout(400);
+  const moving = await shot();
+  await page.waitForTimeout(1200);
+  expect((await shot()).equals(moving)).toBe(false);
 });
