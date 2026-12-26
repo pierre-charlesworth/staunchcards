@@ -39,6 +39,25 @@ items not found yet are made in code.
 **Saved data.** In each language's pet record: `finds` (`{ id, on }` each) and `gave` (word ids that have dropped one).
 Both go out with export. Old records read as nothing found. A new find gets a short sparkle, still with reduced motion.
 
+### A branching final form
+The final form comes in two kinds, chosen once, when the creature reaches it. Accuracy never counts.
+
+**Option A, time of day (recommended).** Cards answered from 04:00 to 15:59 are day cards, the rest night cards. More
+night cards since hatching gives a moon form, otherwise the sun form, which is today's final form.
+- Saved: `am` and `pm` counts on the pet record; `branch: 'moon'` once chosen, kept on its sanctuary entry.
+- Existing creatures: one already in its final form keeps it. Others start counting at the update; with no counts they
+  get today's form.
+- Art: a new final form for each of the 10 lines (3 frames each), Gufino's 3 head-turn pictures, new part positions in
+  `ui/pet-draw.js` for the lines whose moves shift a head or jaw, and a rare palette for each.
+
+**Option B, review count.** 1,200 or more reviews between hatching and the final form (300 or more for a later
+creature) gives a scholar form: today's final form with one extra thing to wear.
+- Saved: a `reviews` count on the pet record; `branch: 'scholar'` once chosen, kept on its sanctuary entry.
+- Existing creatures: one already in its final form keeps it. Others count from the update, so one close to growing
+  gets today's form.
+- Art: 10 small accessories, one per line, drawn over the existing frames. Both thresholds need checking against real use.
+- Catch: misses bring words back sooner, so they add reviews. This leans slightly on accuracy, the wrong way round.
+
 ## Ideas, not agreed
 Ask the owner before building any of these.
 - **Breeding,** after the sanctuary: the new egg can be bred from two retired creatures, including an Arabic and an
