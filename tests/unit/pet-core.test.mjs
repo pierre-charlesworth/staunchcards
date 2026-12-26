@@ -1,17 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { collection, EGGS, dressEgg, RARE_CHANCE, leeches, leechToName, bugSpot, floorTap, greet, cheer, GREETINGS, cleanNick, fullName, rename, LINES, RETIRE_AFTER, fedDays, canRetire, retire, isLater, eggAnswers, LATER_MIDDLE_AT, LATER_FINAL_AT, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
+import { collection, EGGS, dressEgg, RARE_CHANCE, leeches, leechToName, bugSpot, floorTap, greet, cheer, GREETINGS, cleanNick, fullName, rename, LINES, RETIRE_AFTER, fedDays, canRetire, retire, isLater, eggAnswers, LATER_MIDDLE_AT, LATER_FINAL_AT, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, eggRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
 import { makeBackup, parseBackup } from '../../src/srs-core.js';
 
-test('five lines of three forms in each language, on their own sprite rows', () => {
-  const rows = new Set();
+test('five lines of three forms in each language', () => {
   for (const lang of ['ar', 'it']){
     assert.equal(LINES[lang].length, 5);
-    LINES[lang].forEach((line, s) => { assert.equal(line.names.length, 3); for (let f = 0; f < 3; f++) rows.add(spriteRow(lang, s, f)); });
+    LINES[lang].forEach(line => assert.equal(line.names.length, 3));
   }
-  assert.equal(rows.size, 30);
-  assert.equal(Math.min(...rows), 3);
-  assert.equal(Math.max(...rows), 32);
 });
 
 test('the egg waits for 10 answered words, or 5 at a daily goal of 5', () => {
@@ -24,7 +20,7 @@ test('every answered word counts, right or wrong; a seeded one not yet answered 
 });
 
 test('the egg cracks on the way, sooner when fewer answers are needed', () => {
-  assert.deepEqual([0, 3, 7].map(n => spriteRow('ar', null, 0, n)), [0, 1, 2]);
+  assert.deepEqual([0, 3, 7].map(n => eggRow('ar', 0, n)), [0, 1, 2]);
   assert.deepEqual([0, 1, 2, 3, 4].map(n => cracks(n, 5)), [0, 0, 1, 1, 2]);
 });
 
@@ -360,7 +356,7 @@ test('every language has two egg designs, each with three crack stages on its ow
   const rows = [];
   for (const lang in EGGS){
     assert.equal(EGGS[lang].length, 2);
-    for (const design of [0, 1]) for (const n of [0, 3, 7]) rows.push(spriteRow(lang, null, 0, n, 10, design));
+    for (const design of [0, 1]) for (const n of [0, 3, 7]) rows.push(eggRow(lang, design, n, 10));
   }
   assert.deepEqual(rows, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
 });

@@ -37,6 +37,7 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/motion.js` | Timings, easing, reduced-motion check |
 | `src/pet-core.js` | Pure rules: hatching, feeding, moods, evolution, items, speech |
 | `src/pet.js` | Loads and saves the creature |
+| `src/pet-sheets.js` | Pure: the sprite sheets' clips, and which frame to show |
 | `src/ui/render.js` | Redraws the card, progress and menu |
 | `src/ui/card.js` | Example sentences, and fitting text to the fixed card |
 | `src/ui/set-icons.js` | The pixel icon for each word set |
@@ -44,16 +45,22 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/ui/menu.js` | Slide-out menu |
 | `src/ui/progress-view.js` | Progress section, export and import |
 | `src/ui/anim.js` | Card flip and fly-off, strip and end-of-round animations |
-| `src/ui/pet-draw.js` | Draws a creature in a pose: which parts move for which creature |
+| `src/ui/pet-draw.js` | Loads the sheets, and draws an egg or a creature |
 | `src/ui/rename.js` | Renaming the floor's creature from the menu |
 | `src/ui/sanctuary.js` | The sanctuary section of the menu, and retiring |
 | `src/ui/book.js` | The collection book inside the sanctuary section |
-| `src/ui/sheets.js` | Loads the creature and egg sprite sheets |
 | `src/ui/floor.js` | Draws the floor, creature, food, items and speech bubble |
 | `src/styles/` | CSS, one file per area; colours are in `tokens.css` |
 | `tools/validate.py` | Checks the word lists |
 | `tools/make_audio.py` | Makes one MP3 per word (needs internet; see README) |
-| `tools/make_sprites.py` | Draws `public/pet/sprites.png`, `sprites-rare.png` and `eggs.png` (needs Pillow) |
+| `tools/make_sprites.py` | Draws `public/pet/eggs.png` (needs Pillow) |
+| `tools/creatures/README.md` | How to change and rebake the art |
+| `tools/creatures/build.mjs` | `npm run creatures`: bakes `public/pet/forms/` (needs Chromium and Pillow) |
+| `tools/creatures/models.js` | The 30 forms as 3D models, and how each pose moves them |
+| `tools/creatures/render.js` | Draws a model as a 64px picture: flat colours, 1px outlines |
+| `tools/creatures/sheet.js` | The page the build runs in the browser |
+| `tools/creatures/palette.py` | Rewrites a sheet as a palette PNG, pixel for pixel |
+| `tools/creatures/rare.js` | The rare colour of each line |
 | `tools/make_items.py` | Draws `public/pet/items.png` (needs Pillow) |
 
 ## Words
@@ -133,7 +140,7 @@ from before the designs gets one once. The design has nothing to do with the cre
 language needs its own two egg designs**, in `EGGS` and in `tools/make_sprites.py`.
 
 Rare colour: each hatch has a 1 in 20 chance (`RARE_CHANCE`). It is saved with the creature (`rare`), lasts through every
-form and into the sanctuary, and has one alternate palette per line, same shapes (`sprites-rare.png`). A rare hatch gets
+form and into the sanctuary, and has one alternate palette per line, same shapes (`tools/creatures/rare.js`, baked into the `-rare.png` sheets). A rare hatch gets
 a ring of sparks; with reduced motion the sparks hold still for a moment. Creatures hatched before this stay normal.
 
 Nickname: after the hatch animation the floor asks for one, with Save and Skip, where its caption sits; study carries on
@@ -156,8 +163,8 @@ off when no word qualifies (with reduced motion it just goes). It changes nothin
 
 A creature at home and stood still (full or only hungry, with no food, visit or bubble) now and then does an idle move:
 all of them nap, yawn and look around, and each line has one of its own, kept through its forms (`LINES[..].move`, the
-choreography in `IDLES` and `idlePose()`). A tap wakes it. The moves shift, squash and slice the existing sprite;
-only Gufino's head turn has drawings of its own (the last three rows of `sprites.png`).
+choreography in `IDLES` and `idlePose()`). A tap wakes it. The moves shift and squash the sheet's frames, and use its
+sleep, turn and walk clips (`frameFor()` in `pet-sheets.js`).
 
 | Line | Move | Line | Move |
 |---|---|---|---|
@@ -166,6 +173,11 @@ only Gufino's head turn has drawings of its own (the last three rows of `sprites
 | Kalboo | chases its tail | Grazietta | stretches its neck up |
 | Shwayama | dozes, then dashes | Amorino | hovers |
 | Hilalarva | glows, 19:00 to 06:00 | Allorino | bobs its head |
+
+**Art.** Each form has a sheet, `public/pet/forms/<lang>-<line>-<form>.png`: rows idle, walk right, walk left, sleep and
+turn, of 64px frames. `-rare.png` beside it is the same sheet in the line's rare colour. They are baked from 3D models and committed; the app has no 3D code. A sheet loads when its creature
+is first drawn, and all are precached for offline. The grown forms are tall, so they stand towards the front of the floor
+and hop less. Eggs come from `eggs.png`.
 
 With reduced motion the creature does not move or visit items: an idle move shows as one still pose for a few seconds
 (`stillPose()`). Bubbles still appear.

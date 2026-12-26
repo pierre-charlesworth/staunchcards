@@ -46,9 +46,7 @@ export const dressEgg = (rec, random = Math.random) =>
 /* The sprite sheet row. An egg's is in eggs.png: three crack stages per design. A creature's is in sprites.png: three
    empty rows, then 5 lines x 3 forms for Arabic, then the same for Italian.
    After those come three rows, one per form, for the owl turning its head: its back, its face alone, and no face. */
-export const OWL_TURN_ROW = 33;
-export const spriteRow = (lang, species, form, answered = 0, at = 10, egg = 0) =>
-  species === null ? ((lang === 'it' ? 2 : 0) + egg) * 3 + cracks(answered, at) : 3 + (lang === 'it' ? 15 : 0) + species * 3 + form;
+export const eggRow = (lang, egg, answered, at = 10) => ((lang === 'it' ? 2 : 0) + egg) * 3 + cracks(answered, at);
 
 export const ITEM_AT = 15;   // words at Familiar or better in one group
 /* In the order of the cells in public/pet/items.png (tools/make_items.py). */
@@ -233,12 +231,16 @@ export function leechToName(list, avoid){
 }
 /* Where a tap on the floor lands, in canvas pixels: 'bug', 'pet' or null. pet: where the creature stands. With a bug
    on its left, the creature's own 44px target shifts right so the two never overlap. */
-export const bugSpot = (pet, w) => ({ x: Math.max(TAP_REACH, Math.min(w - TAP_REACH, pet.x - 12)), y: pet.y - 15 });
-export function floorTap(x, y, pet, w, bug){
-  if (!bug) return Math.abs(x - pet.x) < TAP_REACH && y > pet.y - 26 ? 'pet' : null;
-  const at = bugSpot(pet, w);
+/* size: how tall the creature stands and how far it reaches to one side, both in canvas pixels. */
+const SMALL = { tall: 26, half: TAP_REACH };
+export const bugSpot = (pet, w, { tall } = SMALL) =>
+  ({ x: Math.max(TAP_REACH, Math.min(w - TAP_REACH, pet.x - 12)), y: pet.y - Math.max(9, Math.min(16, Math.round(tall * .36))) });
+export function floorTap(x, y, pet, w, bug, size = SMALL){
+  const half = Math.max(TAP_REACH, size.half), top = pet.y - Math.max(26, size.tall);
+  if (!bug) return Math.abs(x - pet.x) < half && y > top ? 'pet' : null;
+  const at = bugSpot(pet, w, size);
   if (Math.abs(x - at.x) < TAP_REACH && Math.abs(y - at.y) < TAP_REACH) return 'bug';
-  return x > at.x - TAP_REACH && x < at.x + 3 * TAP_REACH && y > pet.y - 26 ? 'pet' : null;
+  return x > at.x - TAP_REACH && x < Math.max(at.x + 3 * TAP_REACH, pet.x + half) && y > top ? 'pet' : null;
 }
 
 export const SAY_MAX = 30;       // longest example sentence that fits in a bubble

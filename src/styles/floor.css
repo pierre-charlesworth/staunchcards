@@ -42,6 +42,6 @@ main:has(.floor:not([hidden])) .card{flex:1 0 260px;min-height:0;max-height:560p
 .book{display:flex;flex-direction:column;gap:8px}
 .book-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 .book figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;background:var(--soft)}
-.book canvas{width:72px;height:80px;image-rendering:pixelated}
+.book canvas{width:96px;max-width:100%;aspect-ratio:1;image-rendering:pixelated}
 .book figcaption{font-size:12px;line-height:1.2;text-align:center}
 .book .unmet figcaption{color:var(--muted)}

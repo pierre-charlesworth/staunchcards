@@ -8,7 +8,7 @@ const list = dir => readdirSync(new URL(dir, root), { withFileTypes: true });
 test('every source and tool file is in the file map', () => {
   const doc = readFileSync(new URL('docs/ARCHITECTURE.md', root), 'utf8');
   const files = [
-    ...['src/', 'src/ui/', 'tools/'].flatMap(dir => list(dir).filter(e => e.isFile()).map(e => dir + e.name)),
+    ...['src/', 'src/ui/', 'tools/', 'tools/creatures/'].flatMap(dir => list(dir).filter(e => e.isFile()).map(e => dir + e.name)),
     'src/styles/',
   ];
   assert.deepEqual(files.filter(f => !doc.includes('| `' + f + '` |')), []);

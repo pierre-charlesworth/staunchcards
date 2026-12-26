@@ -4,15 +4,15 @@ import { $ } from '../dom.js';
 import { LANGS } from '../state.js';
 import { sanctuary } from '../pet.js';
 import { dispatch } from '../actions.js';
-import { RETIRE_AFTER, IDLES, spriteRow, pickIdle, idlePose, isDark } from '../pet-core.js';
-import { drawCreature } from './pet-draw.js';
-import { sheetFor, onSheets } from './sheets.js';
+import { RETIRE_AFTER, IDLES, pickIdle, idlePose, isDark } from '../pet-core.js';
+import { drawCreature, sizeOf, onArt } from './pet-draw.js';
+import { frameFor } from '../pet-sheets.js';
 import { renderBook } from './book.js';
 import { reduced } from '../motion.js';
 
-const SCALE = 2, TOP = 36, ROW = 30, MIN_H = 80;
+const SCALE = 2, TOP = 50, ROW = 38, MIN_H = 96;
 const canvas = $('sanctuary'), ctx = canvas.getContext('2d');
-onSheets(() => { if (sanctuaryOpen()) renderSanctuary(); });
+onArt(() => draw(0));
 
 let herd = [], asked = null, frame = 0, last = 0;
 const between = (a, b) => a + Math.random() * (b - a);
@@ -32,7 +32,7 @@ export function renderSanctuary(){
   canvas.hidden = !n;
   if (n){
     // places spread over a grid, so nobody starts on top of anybody
-    const W = Math.round((canvas.clientWidth || 300) / SCALE), across = Math.max(1, Math.floor(W / 34));
+    const W = Math.round((canvas.clientWidth || 300) / SCALE), across = Math.max(1, Math.floor(W / 44));
     const H = Math.max(MIN_H, TOP + Math.ceil(n / across) * ROW);
     if (canvas.width !== W || canvas.height !== H || herd.length !== n){
       canvas.width = W; canvas.height = H;
@@ -96,23 +96,24 @@ function move(c, dt){
   if (Math.random() < .4) c.idle = { name: pickIdle(c.lang, c.s, { dark: isDark(new Date().getHours()) }), t: 0 };
   else {
     // never far from its own spot, so a full sanctuary doesn't end up in one heap
-    c.tx = Math.max(16, Math.min(canvas.width - 16, c.home.x + between(-22, 22)));
+    c.tx = Math.max(24, Math.min(canvas.width - 24, c.home.x + between(-22, 22)));
     c.ty = Math.max(TOP, Math.min(canvas.height - 4, c.home.y + between(-9, 9)));
     c.wait = between(2, 7);
   }
 }
 function draw(t){
-  if (!herd.length || canvas.hidden || !sheetFor(false).complete || !sheetFor(true).complete) return;
+  if (!herd.length || canvas.hidden) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const still = reduced();
   for (const c of [...herd].sort((a, b) => a.y - b.y)){
-    const pose = c.idle && idlePose(c.idle.name, c.idle.t / IDLES[c.idle.name].dur);
+    const p = c.idle ? c.idle.t / IDLES[c.idle.name].dur : 0, pose = c.idle && idlePose(c.idle.name, p);
     // the moves that travel do so towards the middle, and these creatures end up where they began
     const dir = c.x < canvas.width / 2 ? 1 : -1;
-    if (pose && IDLES[c.idle.name].travel) pose.lean *= dir;
-    const still = reduced(), step = c.walking && !still ? Math.floor(t * 6) % 2 : 0;
-    drawCreature(ctx, sheetFor(c.rare), { x: pose ? Math.max(12, Math.min(canvas.width - 12, c.x + dir * pose.x)) : c.x, y: c.y,
-      lang: c.lang, species: c.s, form: c.f, row: spriteRow(c.lang, c.s, c.f),
-      frame: pose ? pose.frame : still ? 0 : step || Math.floor(t * 2 + c.x) % 2, lift: pose ? pose.lift : step, flip: c.flip, pose });
+    const show = frameFor({ lang: c.lang, species: c.s }, { t: still ? 0 : t + c.x / 17, still, walking: c.walking, right: c.flip, pose,
+      idle: pose && { move: c.idle.name, p, dir, travel: IDLES[c.idle.name].travel } });
+    const edge = Math.max(12, sizeOf(c.lang, c.s, c.f, c.rare).half);
+    drawCreature(ctx, { x: Math.max(edge, Math.min(canvas.width - edge, c.x + dir * show.x)), y: c.y,
+      lang: c.lang, species: c.s, form: c.f, rare: c.rare, show, glow: pose?.glow });
   }
 }
 function loop(ms){
