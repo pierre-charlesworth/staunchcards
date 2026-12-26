@@ -174,9 +174,10 @@ function ruff(b, x, y, z, rx, rz, r, col, shade, parent, n = 11){
   }
 }
 /* Legs from the hip at y top to the floor, with an optional hoof. */
+const HIDE = 230;
 const legs = (b, at, top, r, col, shade, hoof) => at.map(([x, z]) => {
   const g = b.group(x, top, z);
-  b.rod([x, 30, z, r], [x, top - 1, z, r * 1.15], col, shade, g.inner);
+  b.rod([x, 30, z, r], [x, top - 1, z, r * 1.15], col, shade, g.inner, HIDE);
   if (hoof) b.rod([x, 30, z, r * 1.25], [x, 28.3, z, r * 1.15], hoof, hoof, g.inner);
   return g;
 });
@@ -253,6 +254,16 @@ function bee(st){
   return { b, head, body, eyes: e, wings, move: 'fly', buzz: true };
 }
 
+/* A saddle cloth hung flat down each flank, below the humps: narrow at the top, with a gold edge top and bottom. */
+function saddle(b, x, top, foot, narrow, wide, z, out, parent){
+  for (const face of [1, -1]){
+    const at = z + face * out;
+    b.rod([x, foot, at, wide], [x, top, at, narrow], ...RED, parent).scale.z = .16;
+    b.box(x, foot, at, wide * 2 + .6, 1.8, 1.8, ...GOLD, parent);
+    b.box(x, top, at, narrow * 2 + .4, 1.2, 1.8, ...GOLD, parent);
+  }
+}
+
 function camel(st){
   const b = builder(st), hide = ['e8bc70', 'c09048'], face = ['f0c880', 'c09048'], muzzle = ['ffe8c0', 'd8b880'], leg = ['d8a860', 'b08040'], hair = ['a86c38', '8c5430'];
   let l, body, head, e, mid;
@@ -260,9 +271,9 @@ function camel(st){
   const nose = (x, y, z) => { for (const s of sides) b.stamp('dot', x + s * 2, y, z, head.inner); };
   if (st === 0){
     mid = 15;
-    l = legs(b, [[12.5, 2], [16, -3], [18, 2], [21, -3]], 25.5, 1.1, ...leg);
+    l = legs(b, [[12.5, 2], [16, -3], [18, 2], [21, -3]], 25.5, 1.1, ...hide);
     body = b.group(17, 24.5);
-    b.ball(17, 24.5, 0, 6, 3.8, 4, ...hide, body.inner);
+    b.ball(17, 24.5, 0, 6, 3.8, 4, ...hide, body.inner, HIDE);
     b.ball(19, 21.5, 0, 3.2, 2.8, 2.8, ...hide, body.inner);
     b.rod([13, 24, 0, 2.2], [11.5, 20, 1, 2], ...hide);
     head = b.group(11, 21, 1);
@@ -273,12 +284,11 @@ function camel(st){
     e = eyes(b, 11, 17, 2.8, 7.5, head.inner);
   } else if (st === 1){
     mid = 17;
-    l = legs(b, [[12, 2.5], [18, -4], [22, 2.5], [27, -4]], 22, 1.4, ...leg, hair[1]);
+    l = legs(b, [[12, 2.5], [18, -4], [22, 2.5], [27, -4]], 22, 1.4, ...hide, hair[1]);
     body = b.group(19, 21);
-    b.ball(19, 20.5, -1, 9, 4.8, 5, ...hide, body.inner);
+    b.ball(19, 20.5, -1, 9, 4.8, 5, ...hide, body.inner, HIDE);
     b.ball(21, 15.5, -1, 5, 6, 4, ...hide, body.inner);
-    b.rod([21, 21, -1, 4.6], [21, 16.5, -1, 4.2], ...RED, body.inner).scale.z = 1.15;
-    b.rod([21, 22.5, -1, 4.9], [21, 20.5, -1, 4.9], ...GOLD, body.inner).scale.z = 1.15;
+    saddle(b, 21, 17.5, 23, 2.8, 3.8, -1, 5.6, body.inner);
     chain(b, [[27, 19, -1, 1.1], [30, 22, -1, .9], [30, 25, -1, .9]], ...leg, body.inner);
     b.ball(30, 26, -1, 1.7, 2.2, 1.7, ...hair, body.inner);
     b.rod([13, 21, 0, 3], [8.5, 9, 1.5, 2.3], ...hide);
@@ -292,13 +302,12 @@ function camel(st){
     b.stamp('flower', 12.5, 3.5, 4, head.inner, null);
   } else {
     mid = 18;
-    l = legs(b, [[9, 4], [17, -6], [27, 4], [34, -6]], 17, 2, ...leg, hair[1]);
+    l = legs(b, [[9.5, 3], [17, -5], [27, 3], [33, -5]], 17, 2, ...hide, hair[1]);
     body = b.group(21, 15);
-    b.ball(21, 15.5, -1, 14, 6.5, 7, ...hide, body.inner);
+    b.ball(21, 15.5, -1, 14, 6.5, 7, ...hide, body.inner, HIDE);
     for (const x of [16.5, 28]) b.ball(x, 9, -1, 5.5, 7, 5, ...hide, body.inner);
-    b.box(22.5, 16.5, -1, 11, 11, 15.5, ...RED, body.inner);
-    b.box(22.5, 22.5, -1, 11.6, 2, 16, ...GOLD, body.inner);
-    for (const x of [16.5, 22.5, 28.5]) b.ball(x, 25.5, 7.5, 1.2, 2, 1.2, ...GOLD, body.inner);
+    saddle(b, 22.5, 12, 21, 4.3, 5.8, -1, 7.4, body.inner);
+    for (const face of [1, -1]) for (const x of [18.5, 22.5, 26.5]) b.ball(x, 23.5, -1 + face * 7.6, 1.2, 1.8, 1.1, ...GOLD, body.inner);
     chain(b, [[33, 12, -1, 1.6], [37, 16, -1, 1.3], [37.5, 21, -1, 1.2]], ...leg, body.inner);
     b.ball(37.5, 23.5, -1, 2.6, 3.6, 2.6, ...hair, body.inner);
     b.rod([11, 16, 0, 5], [5, 0, 1.5, 3.4], ...hide);
@@ -626,7 +635,7 @@ function giraffe(st){
     mid = 15;
     l = legs(b, [[13, 2], [16, -3], [18.5, 2], [21, -3]], 25.5, 1.1, ...hide, 'b86c30');
     body = b.group(17, 24.5);
-    b.ball(17, 24.5, -1, 5.5, 3.6, 4, ...hide, body.inner);
+    b.ball(17, 24.5, -1, 5.5, 3.6, 4, ...hide, body.inner, HIDE);
     spots([[16, 24, 3.8, 1.2], [20, 25, 3.3, 1]], body.inner);
     b.rod([13.5, 24, 0, 2.4], [12, 19.5, .5, 2.1], ...hide);
     head = b.group(12, 21, 1);
@@ -637,7 +646,7 @@ function giraffe(st){
     mid = 16;
     l = legs(b, [[12.5, 2.5], [16, -4], [22, 2.5], [25, -4]], 22, 1.4, ...hide, 'b86c30');
     body = b.group(19, 21);
-    b.ball(19, 21, -1, 7.5, 4.8, 5, ...hide, body.inner);
+    b.ball(19, 21, -1, 7.5, 4.8, 5, ...hide, body.inner, HIDE);
     spots([[16, 20, 4.6, 1.6], [21.5, 20.5, 4.7, 1.8], [18.5, 23.5, 3.8, 1.2]], body.inner);
     chain(b, [[26, 20, -1, .8], [28.5, 25, -1, .7]], ...hide, body.inner);
     b.ball(28.5, 26, -1, 1.5, 2, 1.5, ...spot, body.inner);
@@ -653,7 +662,7 @@ function giraffe(st){
     mid = 18;
     l = legs(b, [[13, 4], [18, -6], [29, 4], [33, -6]], 19, 1.9, ...hide, 'b86c30');
     body = b.group(23, 17);
-    b.ball(23, 17, -1, 11, 6.5, 6.5, ...hide, body.inner);
+    b.ball(23, 17, -1, 11, 6.5, 6.5, ...hide, body.inner, HIDE);
     spots([[18, 15, 6, 2.2], [25, 16, 6.2, 2.8], [30, 18, 5.2, 1.8], [21, 20.5, 5.2, 1.6]], body.inner);
     chain(b, [[33.5, 15, -1, 1.2], [38, 19, -1, 1], [38, 24, -1, .9]], ...hide, body.inner);
     b.ball(38, 26, -1, 2.3, 3.2, 2.3, ...spot, body.inner);
