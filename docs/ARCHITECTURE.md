@@ -74,7 +74,9 @@ Export and import in the menu cover all of these except the session and the old 
 - A day starts at 04:00 local time.
 - A word is New, then in box 1 to 5, due 1, 3, 7, 16 or 35 days after entering the box. Boxes 1 and 2 are Learning, 3 and 4 Familiar, 5 Known.
 - A first grade enters box 1. Got it when due moves up one. Early review is practice. A miss drops two boxes, once a day.
-- Due holds the words due now, oldest first, plus new words up to the daily goal (5, 10 or 20).
+- A Due session holds at most 3 times the daily goal (5, 10 or 20): the reviews waiting longest, then new words in the
+  room left, up to the daily goal a day. A backlog at or above the cap brings no new words (`dueDeck`). With Shuffle on,
+  the chosen cards are shuffled. A finished Due round with more waiting offers **Keep going**.
 - A Known word got right on 2 more due reviews is Mastered (`tierOf`); a miss clears that. Counts and milestones treat it as Known.
 - Re-marking a card replaces its grade, unless the page was reloaded in between.
 

@@ -3,7 +3,7 @@
 export const DUE_NOTE = 'Words that are due for review, then a few new ones. A word comes back sooner if you miss it.';
 export const MISSED_NOTE = 'Words you marked Missed. Mark one Got it here and it leaves this list.';
 
-import { dayKey, dueIds, newQuota, DEFAULT_GOAL } from './srs-core.js';
+import { dayKey, dueDeck, DEFAULT_GOAL } from './srs-core.js';
 
 export let LANGS = [], L = null, WORDS = [], SETS = [], missed = new Set(), srs = {}, goal = DEFAULT_GOAL;
 export const setLangs = v => { LANGS = v; };
@@ -23,10 +23,9 @@ export const keyOf = w => w.id;
 
 export function idxsFor(set){
   const all = WORDS.map((w,i) => i);
-  if (set === '__due'){   // due words (oldest first), then today's share of new words
-    const today = dayKey(), at = new Map(WORDS.map((w, i) => [w.id, i]));
-    const due = dueIds(srs, today).filter(id => at.has(id)).map(id => at.get(id));
-    return due.concat(all.filter(i => !srs[WORDS[i].id]).slice(0, newQuota(srs, today, goal)));
+  if (set === '__due'){   // the capped Due session, see dueDeck
+    const at = new Map(WORDS.map((w, i) => [w.id, i]));
+    return dueDeck(srs, WORDS.map(keyOf), dayKey(), goal).map(id => at.get(id));
   }
   return set === '__missed' ? all.filter(i => missed.has(keyOf(WORDS[i]))) : all.filter(i => WORDS[i].set === set);
 }

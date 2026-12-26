@@ -829,3 +829,27 @@ test('a session saved today by the version before is picked up where it was', as
   await page.goto('./');
   await expect(page.locator('#posBig')).toHaveText('3');
 });
+
+test('a long backlog is capped with no new words, and Keep going brings the rest', async ({ page }) => {
+  await fresh(page);
+  const ids = await wordIds(page);
+  await page.goto('./data/languages.json');
+  await page.evaluate(ids => {
+    const e = { b: 2, due: '2000-01-01', n: 1, ok: 1, last: '2000-01-01', f: '2000-01-01', d: null };
+    localStorage.clear(); localStorage.setItem('vocab-shuffle-v1', 'false'); localStorage.setItem('vocab-goal-v1', '5');
+    localStorage.setItem('vocab-srs-v1-ar', JSON.stringify(Object.fromEntries(ids.slice(0, 20).map(id => [id, e]))));
+  }, ids);
+  await page.goto('./');
+  await expect(page.locator('#posOf')).toHaveText('/15');
+  await toggleMenu(page);
+  await expect(dueChip(page)).toHaveText('Due · 15');
+  await toggleMenu(page);
+  await markAll(page, '#okBtn');
+  await expect(page.locator('#againBtn')).toBeHidden();
+  await page.click('#moreBtn');
+  await expect(page.locator('#posOf')).toHaveText('/10');          // 5 left over, then today's 5 new
+  await markAll(page, '#okBtn');
+  await expect(page.locator('#summary')).toBeVisible();
+  await expect(page.locator('#moreBtn')).toBeHidden();
+  await expect(page.locator('#againBtn')).toBeVisible();
+});

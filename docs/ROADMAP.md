@@ -36,6 +36,7 @@ Ask the owner before building any of these.
 - Spaced review, daily goal, progress view, export and import, milestones.
 - 500 words per language with sentences and audio.
 - Fixed-height card that fits any word without scrolling.
+- Due sessions are capped at 3 times the daily goal, with Keep going for the rest.
 - Opens on Due for new users and on the first visit of each day.
 - Pixel style across the app, with a trading-card layout on the back of each card.
 - Collectible card frames by mastery, with a Mastered tier; the card flips, floats, can be picked up and swiped away.

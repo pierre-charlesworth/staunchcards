@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gradeEntry, tierOf, dayKey, addDays, dueIds, newQuota, seedFromMissed, counts, stageOf, isDue, INTERVALS, recordDay, goalDays, trimDays, heatWeeks, heatLevel, makeBackup, parseBackup, AWARDS, awardKey, satisfied, cardGain, gainLines } from '../../src/srs-core.js';
+import { gradeEntry, tierOf, dayKey, addDays, dueIds, newQuota, seedFromMissed, counts, stageOf, isDue, INTERVALS, recordDay, goalDays, trimDays, heatWeeks, heatLevel, makeBackup, parseBackup, AWARDS, awardKey, satisfied, cardGain, gainLines, dueDeck, CAP_GOALS } from '../../src/srs-core.js';
 
 const T = '2026-12-19';
 
@@ -168,4 +168,40 @@ test('mastered: two due reviews got right after becoming Known, lost on a miss',
   e = gradeEntry(e, false, e.due);
   assert.equal(tierOf(e), 'familiar');
   assert.equal(e.r, undefined);
+});
+
+/* A Due session: n review records due on past days (r0 has waited longest), and 100 words never seen. */
+function backlog(n){
+  const srs = {}, ids = [];
+  for (let i = 0; i < n; i++){ srs['r' + i] = { b: 1, due: addDays(T, i - n), f: '2026-01-01' }; ids.unshift('r' + i); }
+  for (let i = 0; i < 100; i++) ids.push('n' + i);
+  return { srs, ids };
+}
+const split = deck => [deck.filter(id => id[0] === 'r').length, deck.filter(id => id[0] === 'n').length];
+
+test('a Due session holds at most 3 x the daily goal, reviews waiting longest first', () => {
+  assert.equal(CAP_GOALS, 3);
+  const { srs, ids } = backlog(40);
+  assert.deepEqual(dueDeck(srs, ids, T, 5), Array.from({ length: 15 }, (_, i) => 'r' + i));
+});
+
+test('no new words while the backlog is at or above the cap', () => {
+  for (const n of [15, 16, 200]){ const { srs, ids } = backlog(n); assert.deepEqual(split(dueDeck(srs, ids, T, 5)), [15, 0]); }
+});
+
+test('below the cap, new words fill the room left, never past the daily share', () => {
+  for (const [n, fresh] of [[0, 5], [9, 5], [10, 5], [12, 3], [14, 1]]){
+    const { srs, ids } = backlog(n);
+    assert.deepEqual(split(dueDeck(srs, ids, T, 5)), [n, fresh], n + ' waiting');
+  }
+});
+
+test('new words already started today count against the share', () => {
+  const { srs, ids } = backlog(2);
+  for (let i = 0; i < 4; i++) srs['n' + i] = { b: 1, due: addDays(T, 1), f: T };
+  assert.deepEqual(dueDeck(srs, ids, T, 5), ['r0', 'r1', 'n4']);
+});
+
+test('records for words that are not in the list are left out', () => {
+  assert.deepEqual(dueDeck({ gone: { b: 1, due: T } }, ['a'], T, 5), ['a']);
 });

@@ -57,6 +57,17 @@ export function newQuota(srs, today, perDay = NEW_PER_DAY){
   return Math.max(0, perDay - introduced);
 }
 
+export const CAP_GOALS = 3;      // a Due session holds at most this many times the daily goal
+
+/* The Due session, as ids: the reviews waiting longest, up to the cap, then new words in the room left, up to what is
+   left of today's share. A backlog at or above the cap leaves no room. ids: the language's words, in list order. */
+export function dueDeck(srs, ids, today, goal){
+  const have = new Set(ids), cap = CAP_GOALS * goal;
+  const due = dueIds(srs, today).filter(id => have.has(id));
+  const room = Math.min(newQuota(srs, today, goal), Math.max(0, cap - due.length));
+  return due.slice(0, cap).concat(ids.filter(id => !srs[id]).slice(0, room));
+}
+
 /* Words on the old Missed list start in box 1, due today. */
 export function seedFromMissed(ids, today){
   const srs = {};
