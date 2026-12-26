@@ -93,12 +93,14 @@ export function makeRenderer(){
         s.quad.visible = !s.hidden && towards > .4;
         // whole pixels, whatever the size: an odd width centres on a half pixel
         let x = Math.round(v.x - s.w / 2), z = v.z + 1;
-        const y = Math.round(v.y - s.h / 2);
+        let y = Math.round(v.y - s.h / 2);
         // A detail on a surface is shown whole or not at all: it may slide a little towards the head to fit.
         if (s.facing && s.quad.visible){
           const way = Math.sign(head.x - v.x) || 1, own = parts.get(s.anchor.parent);
-          const slide = [0, 1, 2, 3].find(d => fits(s, own, x + way * d, y));
-          if (slide !== undefined){ x += way * slide; z = 90; }
+          // an eye may also move a pixel up or down, rather than be lost
+          const eye = /^(eye|shut)/.test(s.name), spot = [0, 1, 2, 3].flatMap(d => (eye ? [0, -1, 1] : [0]).map(up => [way * d, up]))
+            .find(([dx, up]) => fits(s, own, x + dx, y + up));
+          if (spot){ x += spot[0]; y += spot[1]; z = 90; }
           // mostly facing us (as when walking), it stays put, and hides behind what is in front; sunglasses hold on longer
           else if (towards < (s.w > 6 ? .6 : .72)) s.quad.visible = false;
         }

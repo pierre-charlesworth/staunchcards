@@ -807,13 +807,13 @@ function pin(m){
 export function makeModel(id){
   const f = FORMS.find(x => x.id === id);
   const m = { wings: [], legs: [], feet: [], tails: [], kind: 'front', move: 'step', mid: 16, ...MAKERS[f.lang][f.species](f.form) };
+  pin(m);                                             // before anything is moved: it measures the model as drawn
   const turn = new THREE.Group();                     // spins about the middle of the body, not the nose
   const mid = m.b.X(m.mid);
   turn.position.x = mid; m.b.root.position.x = -mid; turn.add(m.b.root);
   const holder = new THREE.Group(); holder.add(turn);
   for (const s of m.b.stamps) holder.add(s.quad);
   for (const foot of m.feet) foot.userData.y = foot.position.y;
-  pin(m);
   // a model drawn off centre is shifted so that it stands, and turns, in the middle of its picture
   turn.position.x = 0;
   return { ...m, ...f, holder, turn, headHome: m.head.position.y };
@@ -838,7 +838,7 @@ export function pose(m, clip, p){
     // Those drawn side on lead with their heads, on their left: half a turn to go right. Their heads then turn back
     // far enough to keep the face in view.
     if (m.kind === 'front') t.rotation.y = dir * .45;
-    else { t.rotation.y = dir < 0 ? -.2 : Math.PI + .2; m.head.rotation.y = dir * .35 - t.rotation.y; }
+    else { t.rotation.y = dir < 0 ? -.2 : Math.PI + .2; m.head.rotation.y = dir * .25 - t.rotation.y; }
     if (m.move === 'fly') r.position.y = Math.round(1.5 + 1.5 * wave(1));
     if (m.move === 'hop') r.position.y = Math.round(3 * Math.abs(wave(1)));
     if (m.move === 'step' && m.kind !== 'crawl') r.position.y = Math.abs(wave(1)) > .7 ? 1 : 0;
