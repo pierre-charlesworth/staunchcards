@@ -13,10 +13,11 @@ import './styles/floor.css';
 import './styles/pixel.css';
 
 import { $ } from './dom.js';
-import { S, L, LANGS, setLangs, hooks } from './state.js';
+import { S, L, LANGS, SETS, setLangs, hooks } from './state.js';
 import { LANG_KEY, loadShuffle } from './store.js';
 import { dispatch, go, mark } from './actions.js';
-import { readSession, toState, flushOnLeave } from './session.js';
+import { readSession, toState, savedToday, savedLastSet, flushOnLeave } from './session.js';
+import { dayKey } from './srs-core.js';
 import { loadLang, warmLanguages } from './data.js';
 import langs from '../public/data/languages.json';
 import { speak } from './audio.js';
@@ -30,6 +31,7 @@ hooks.update = update;
 initMenu();
 $('awardClose').addEventListener('click', () => { $('award').hidden = true; });
 applyPrefs();
+$('tipClose').addEventListener('click', () => { $('tip').hidden = true; });
 $('romBtn').addEventListener('click', toggleRom);
 for (const b of document.querySelectorAll('[data-theme-pick]')) b.addEventListener('click', () => chooseTheme(b.dataset.themePick));
 $('menuBtn').addEventListener('click', () => setMenu(!isMenuOpen()));
@@ -45,7 +47,11 @@ $('dirBtn').addEventListener('click', () => dispatch({ type: 'dir' }));
 $('quizBtn').addEventListener('click', () => dispatch({ type: 'quiz' }));
 $('shuffleBtn').addEventListener('click', () => dispatch({ type: 'shuffle' }));
 for (const b of document.querySelectorAll('[data-goal]')) b.addEventListener('click', () => dispatch({ type: 'goal', n: Number(b.dataset.goal) }));
-document.addEventListener('visibilitychange', () => { if (!document.hidden && L) dispatch({ type: 'refresh' }); });
+// back in view: on a new study day this counts as that day's first visit
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && L && S.day) dispatch({ type: S.day === dayKey() ? 'refresh' : 'open-day' });
+});
+$('moreBtn').addEventListener('click', () => dispatch({ type: 'pick', set: '__due' }));
 $('againBtn').addEventListener('click', () => dispatch({ type: 'pick', set: S.set }));
 $('resetBtn').addEventListener('click', () => {
   $('confirmText').textContent = 'Clear all missed ' + L.name + ' words and restart this set?';
@@ -69,9 +75,13 @@ function start(){
   if (saved && LANGS.some(l => l.id === saved.lang)) id = saved.lang;
   if (!LANGS.some(l => l.id === id)) id = LANGS[0].id;
   loadLang(id).then(() => {
-    let t = toState(saved);
-    if (t && loadShuffle() && !t.shuffle && !Object.keys(t.results).length) t = null;
-    dispatch(t ? { type: 'restore', state: t } : { type: 'boot' });
+    const sameDay = savedToday(saved);
+    let t = sameDay ? toState(saved) : null;
+    if (t && loadShuffle() && !t.shuffle && !Object.keys(t.results).length) t = null;    // saved unshuffled, untouched: deal again
+    const lastSet = savedLastSet(saved);
+    if (t) dispatch({ type: 'restore', state: t });
+    else if (sameDay && saved.lang === id && SETS.includes(saved.set)) dispatch({ type: 'pick', set: saved.set, day: dayKey(), lastSet });
+    else dispatch({ type: 'open-day', lastSet });
     flushOnLeave();
     warmLanguages();
   }).catch(() => {

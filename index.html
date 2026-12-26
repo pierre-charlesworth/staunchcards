@@ -114,6 +114,7 @@
     <ul class="gains" id="sumGains"></ul>
     <div class="row">
       <button class="btn primary" id="reviewBtn" type="button">Review missed</button>
+      <button class="btn" id="moreBtn" type="button" hidden>Keep going</button>
       <button class="btn" id="againBtn" type="button">Restart set</button>
       <button class="btn" id="sumBack" type="button">‹ Back</button>
     </div>
@@ -201,6 +202,10 @@
 <div id="award" class="toast award" role="status" hidden>
   <span id="awardText"></span>
   <button type="button" id="awardClose" aria-label="Dismiss">✕</button>
+</div>
+<div id="tip" class="toast tip" role="status" hidden>
+  <span>Swipe right = got it, left = missed</span>
+  <button type="button" id="tipClose" aria-label="Dismiss">✕</button>
 </div>
 <div id="toast" class="toast" role="status" hidden>
   <span>A new version is ready.</span>

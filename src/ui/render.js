@@ -1,6 +1,7 @@
 import { $ } from '../dom.js';
-import { S, L, WORDS, srs, missed, ui, MISSED_NOTE, DUE_NOTE, keyOf } from '../state.js';
+import { S, L, WORDS, srs, missed, ui, MISSED_NOTE, DUE_NOTE, keyOf, idxsFor } from '../state.js';
 import { stopAudio, prefetchAudio } from '../audio.js';
+import { hasFlipped } from '../store.js';
 import { renderLangs, renderChips } from './menu.js';
 import { claimAwards } from '../awards.js';
 import { gainLines, tierOf } from '../srs-core.js';
@@ -86,6 +87,9 @@ export function renderCard(){
       $('awardText').textContent = won.map(a => '🏅 ' + a.name + ': ' + a.when).join('\n');
       $('award').hidden = false;
     }
+    // a Due round with more waiting (the cap, or words that have since come due) offers the next one in place of a restart
+    const more = S.set === '__due' && idxsFor('__due').length > 0;
+    $('moreBtn').hidden = !more; $('againBtn').hidden = more;
     $('reviewBtn').hidden = missN === 0;
     $('reviewBtn').textContent = 'Review missed (' + missN + ')';
     return;
@@ -123,6 +127,7 @@ export function renderCard(){
   card.classList.toggle('open', show);
   $('hint').hidden = show;
   $('hint').textContent = 'Tap to show the answer';
+  card.toggleAttribute('data-flipped', hasFlipped());
   prefetchAudio();
 }
 
@@ -134,6 +139,8 @@ export function update(res){
   const ctx = beforeUpdate(res);          // snapshot of the outgoing card, if it will animate
   for (const part of ['menu', 'progress', 'strip', 'card']) if (res.changed.includes(part)) PARTS[part]();
   renderFloor(res);
+  if (res.firstFlip) $('tip').hidden = false;          // once ever; gone when closed or a card is marked
+  else if (res.type === 'mark') $('tip').hidden = true;
   fitCard();                               // after the floor, which decides how tall the card is
   afterUpdate(res, ctx);
   if (res.goalMet && !reduced())

@@ -763,3 +763,118 @@ for (const lang of ['ar', 'it']) test(`every ${lang} word and example fits on a 
   }, lang);
   expect(bad).toEqual([]);
 });
+
+const dueChip = page => page.locator('.chip').first();
+const sessionKey = 'vocab-session-v1';
+
+test('a new user and the first visit of a study day open on Due; a later visit the same day resumes', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 2, 10, 12, 0) });
+  await fresh(page);
+  await expect(page.locator('#where')).toHaveText('Due today');
+  await toggleMenu(page);
+  await page.locator('.chip', { hasText: 'Food' }).first().click();
+  const set = await page.locator('#where').innerText();
+  await grade(page, 2);
+  await page.clock.runFor(500);
+  await page.reload();                                                   // same day
+  await expect(page.locator('#where')).toHaveText(set);
+  await expect(page.locator('#posBig')).toHaveText('3');
+  await page.clock.setSystemTime(new Date(2026, 2, 11, 12, 0));
+  await page.reload();
+  await expect(page.locator('#where')).toHaveText('Due today');
+  await expect(page.locator('#posBig')).toHaveText('1');
+});
+
+test('coming back into view on a new day switches to Due without reloading', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 2, 10, 12, 0) });
+  await fresh(page);
+  await toggleMenu(page);
+  await page.locator('.chip', { hasText: 'Little words' }).click();
+  await page.evaluate(() => { window.stayed = true; });
+  await page.clock.setSystemTime(new Date(2026, 2, 11, 12, 0));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.locator('#where')).toHaveText('Due today');
+  expect(await page.evaluate(() => window.stayed)).toBe(true);
+});
+
+test('with nothing due a new day opens the last set used, also from an old saved session', async ({ page }) => {
+  await fresh(page);
+  const ids = await wordIds(page);
+  await toggleMenu(page);
+  await page.locator('.chip', { hasText: 'Food' }).first().click();
+  const set = await page.locator('#where').innerText();
+  await page.goto('./data/languages.json');
+  // as saved by the version before: no `day` or `lastSet`, and long ago. Every word is known and due far ahead.
+  await page.evaluate(([key, set, ids]) => {
+    const e = { b: 5, due: '2999-01-01', n: 1, ok: 1, last: '2000-01-01', f: '2000-01-01', d: null };
+    localStorage.setItem('vocab-srs-v1-ar', JSON.stringify(Object.fromEntries(ids.map(id => [id, e]))));
+    localStorage.setItem(key, JSON.stringify({ v: 1, t: Date.now() - 30 * 86400e3, lang: 'ar', set, dir: 'rev', order: [ids[0]], pos: 0, results: {} }));
+  }, [sessionKey, set, ids]);
+  await page.goto('./');
+  await expect(page.locator('#where')).toHaveText(set);
+  await toggleMenu(page);
+  await expect(dueChip(page)).toHaveText('Nothing due');
+});
+
+test('a session saved today by the version before is picked up where it was', async ({ page }) => {
+  await fresh(page);
+  await grade(page, 2);
+  await page.waitForTimeout(500);
+  await page.goto('./data/languages.json');
+  await page.evaluate(key => {
+    const s = JSON.parse(localStorage.getItem(key));
+    delete s.day; delete s.lastSet;
+    localStorage.setItem(key, JSON.stringify(s));
+  }, sessionKey);
+  await page.goto('./');
+  await expect(page.locator('#posBig')).toHaveText('3');
+});
+
+test('a long backlog is capped with no new words, and Keep going brings the rest', async ({ page }) => {
+  await fresh(page);
+  const ids = await wordIds(page);
+  await page.goto('./data/languages.json');
+  await page.evaluate(ids => {
+    const e = { b: 2, due: '2000-01-01', n: 1, ok: 1, last: '2000-01-01', f: '2000-01-01', d: null };
+    localStorage.clear(); localStorage.setItem('vocab-shuffle-v1', 'false'); localStorage.setItem('vocab-goal-v1', '5');
+    localStorage.setItem('vocab-srs-v1-ar', JSON.stringify(Object.fromEntries(ids.slice(0, 20).map(id => [id, e]))));
+  }, ids);
+  await page.goto('./');
+  await expect(page.locator('#posOf')).toHaveText('/15');
+  await toggleMenu(page);
+  await expect(dueChip(page)).toHaveText('Due · 15');
+  await toggleMenu(page);
+  await markAll(page, '#okBtn');
+  await expect(page.locator('#againBtn')).toBeHidden();
+  await page.click('#moreBtn');
+  await expect(page.locator('#posOf')).toHaveText('/10');          // 5 left over, then today's 5 new
+  await markAll(page, '#okBtn');
+  await expect(page.locator('#summary')).toBeVisible();
+  await expect(page.locator('#moreBtn')).toBeHidden();
+  await expect(page.locator('#againBtn')).toBeVisible();
+});
+
+test('the front says to tap until the first flip, then the swipe tip shows once', async ({ page }) => {
+  await fresh(page);
+  const hint = page.locator('#hint'), tip = page.locator('#tip');
+  await expect(hint).toHaveCSS('opacity', '1');
+  await expect(tip).toBeHidden();
+  await reveal(page);
+  await expect(tip).toContainText('Swipe right = got it, left = missed');
+  await page.click('#okBtn');
+  await expect(tip).toBeHidden();                       // marking a card puts it away
+  await expect(hint).toHaveCSS('opacity', '0');
+  await reveal(page);
+  await expect(tip).toBeHidden();
+  await page.reload();
+  await page.click('#okBtn');
+  await expect(hint).toHaveCSS('opacity', '0');
+});
+
+test('the swipe tip can be closed', async ({ page }) => {
+  await fresh(page);
+  await reveal(page);
+  await page.click('#tipClose');
+  await expect(page.locator('#tip')).toBeHidden();
+  await expect(page.locator('#answer')).toBeVisible();
+});
