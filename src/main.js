@@ -31,6 +31,7 @@ hooks.update = update;
 initMenu();
 $('awardClose').addEventListener('click', () => { $('award').hidden = true; });
 applyPrefs();
+$('tipClose').addEventListener('click', () => { $('tip').hidden = true; });
 $('romBtn').addEventListener('click', toggleRom);
 for (const b of document.querySelectorAll('[data-theme-pick]')) b.addEventListener('click', () => chooseTheme(b.dataset.themePick));
 $('menuBtn').addEventListener('click', () => setMenu(!isMenuOpen()));

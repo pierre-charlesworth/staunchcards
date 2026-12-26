@@ -853,3 +853,28 @@ test('a long backlog is capped with no new words, and Keep going brings the rest
   await expect(page.locator('#moreBtn')).toBeHidden();
   await expect(page.locator('#againBtn')).toBeVisible();
 });
+
+test('the front says to tap until the first flip, then the swipe tip shows once', async ({ page }) => {
+  await fresh(page);
+  const hint = page.locator('#hint'), tip = page.locator('#tip');
+  await expect(hint).toHaveCSS('opacity', '1');
+  await expect(tip).toBeHidden();
+  await reveal(page);
+  await expect(tip).toContainText('Swipe right = got it, left = missed');
+  await page.click('#okBtn');
+  await expect(tip).toBeHidden();                       // marking a card puts it away
+  await expect(hint).toHaveCSS('opacity', '0');
+  await reveal(page);
+  await expect(tip).toBeHidden();
+  await page.reload();
+  await page.click('#okBtn');
+  await expect(hint).toHaveCSS('opacity', '0');
+});
+
+test('the swipe tip can be closed', async ({ page }) => {
+  await fresh(page);
+  await reveal(page);
+  await page.click('#tipClose');
+  await expect(page.locator('#tip')).toBeHidden();
+  await expect(page.locator('#answer')).toBeVisible();
+});

@@ -33,3 +33,8 @@ export function saveMissed(){ try { localStorage.setItem(MISSED_PREFIX + L.id, J
 export const SHUFFLE_KEY = 'vocab-shuffle-v1';
 export function loadShuffle(){ try { return localStorage.getItem(SHUFFLE_KEY) !== 'false'; } catch(e){ return true; } }
 export function saveShuffle(on){ try { localStorage.setItem(SHUFFLE_KEY, String(on)); } catch(e){} }
+
+/* Set at the first card flip: the front then drops its "Tap to show the answer", and the swipe tip has had its one showing. */
+export const TIPS_KEY = 'vocab-tips-v1';
+export function hasFlipped(){ try { return localStorage.getItem(TIPS_KEY) !== null; } catch(e){ return true; } }
+export function saveFlipped(){ try { localStorage.setItem(TIPS_KEY, 'flipped'); } catch(e){} }

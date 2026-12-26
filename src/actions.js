@@ -1,5 +1,5 @@
 import { S, L, WORDS, SETS, missed, setMissed, keyOf, idxsFor, newDeck, hooks } from './state.js';
-import { saveMissed, saveShuffle, loadShuffle, LANG_KEY } from './store.js';
+import { saveMissed, saveShuffle, loadShuffle, hasFlipped, saveFlipped, LANG_KEY } from './store.js';
 import { scheduleSave } from './session.js';
 import { grade } from './srs.js';
 import { feedPet, countPetCard } from './pet.js';
@@ -11,7 +11,7 @@ import { dayKey } from './srs-core.js';
 const ALL = ['card', 'strip', 'progress', 'menu'];
 
 export function dispatch(action){
-  let changed = ALL, anim = null, goalMet = false, food = false;
+  let changed = ALL, anim = null, goalMet = false, food = false, firstFlip = false;
   switch (action.type){
     case 'open-day':   // first visit of a study day: Due, or the last set used when nothing is due
       S.lang = L.id; S.day = dayKey(); S.shuffle = loadShuffle();
@@ -40,6 +40,7 @@ export function dispatch(action){
       S.set = S.set === '__missed' ? SETS[0] : S.set; newDeck(idxsFor(S.set)); anim = 'set-change'; break;
     case 'reveal':
       if (S.done || !S.order.length || S.revealed) return null;
+      if (!hasFlipped()){ saveFlipped(); firstFlip = true; }
       S.revealed = true; changed = ['card']; anim = 'reveal'; break;
     case 'go': {
       const p = action.pos, from = S.pos;
@@ -76,7 +77,7 @@ export function dispatch(action){
     default: return null;
   }
   if (SETS.includes(S.set)) S.lastSet = S.set;
-  const result = { type: action.type, anim, changed, goalMet, food };
+  const result = { type: action.type, anim, changed, goalMet, food, firstFlip };
   hooks.update(result);
   scheduleSave();
   return result;

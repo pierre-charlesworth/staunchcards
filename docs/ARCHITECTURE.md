@@ -65,10 +65,11 @@ Each language has 500 words in 11 sets. Line order is the order new words are in
 | `vocab-days-v1`, `vocab-goal-v1` | Cards per day, chosen goal (both languages together) |
 | `vocab-awards-v1` | Milestones and their dates |
 | `vocab-session-v1` | Current deck and position, the study day (`day`) and last named set (`lastSet`); older records lack the last two |
+| `vocab-tips-v1` | Set at the first card flip |
 | `vocab-language-v1`, `vocab-shuffle-v1`, `vocab-theme-v1`, `vocab-rom-v1` | Settings |
 | `vocab-missed-legacy-<lang>`, `arabic-core-missed-v1` | Old formats, read for migration |
 
-Export and import in the menu cover all of these except the session and the old formats (`BACKUP_KEY` in `srs-core.js`).
+Export and import in the menu cover all of these except the session, the tips flag and the old formats (`BACKUP_KEY` in `srs-core.js`).
 
 ## Review rules
 - A day starts at 04:00 local time.
@@ -86,7 +87,9 @@ first). Later visits that day pick up the deck where it was. An app left open sw
 new day, without reloading.
 
 ## The card
-The front shows the word alone; a tap, a swipe or Show answer turns it over. The frame (`.frame` in `index.html`,
+The front shows the word alone; a tap, a swipe or Show answer turns it over. Until the first flip ever it also says
+"Tap to show the answer"; that flip shows a one-time tip (swipe right for got it, left for missed), which goes when
+closed or when a card is marked. The frame (`.frame` in `index.html`,
 styled in `card.css`) shows the tier: bronze New, silver Learning, gold Familiar, purple Known, holographic Mastered.
 A press lifts the card, which follows the finger; a sideways swipe on the back marks it, right for got it. A hold
 over 0.3 s is not a tap. The card drifts while idle, less on the back; with reduced motion nothing floats, tilts or flips.
