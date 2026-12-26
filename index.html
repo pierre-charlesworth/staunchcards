@@ -192,6 +192,18 @@
         <button class="tog" id="importNo" type="button">Cancel</button>
       </div>
     </div>
+    <button class="tog disclose" id="sanctuaryBtn" type="button" aria-expanded="false" aria-controls="sanctuaryBody">Sanctuary</button>
+    <div class="progress-body" id="sanctuaryBody" hidden>
+      <canvas class="sanctuary" id="sanctuary" width="150" height="80" role="img" hidden></canvas>
+      <p class="note" id="sanctuaryNote"></p>
+      <ul class="awards" id="retirees"></ul>
+      <div id="retirers"></div>
+      <div class="confirm" id="retireConfirm" hidden>
+        <span id="retireText"></span>
+        <button class="tog" id="retireYes" type="button">Retire</button>
+        <button class="tog" id="retireNo" type="button">Cancel</button>
+      </div>
+    </div>
     <p class="keys">Keys: Space show answer · ← → back and next · 1 or X missed · 2 or C got it · S sound · M menu · Esc close</p>
     <div class="confirm" id="confirm" hidden>
       <span id="confirmText">Clear all missed words and restart this set?</span>

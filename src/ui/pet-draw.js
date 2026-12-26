@@ -63,3 +63,25 @@ export function composeSprite(sheet, { lang, species, form, frame, row, pose }){
   }
   return off;
 }
+
+/* A creature standing at (x, y) on a canvas, in a pose or none, with its shadow and any glow. row: in the sheet.
+   squash: the breathing height, when there is no pose. flip: the cat faces the other way. */
+export function drawCreature(to, sheet, { x, y, lang, species, form, row, frame = 0, squash = 1, lift = 0, flip = false, pose = null }){
+  const sy = pose ? pose.sy : squash;
+  const w = pose ? 32 : Math.round(32 / sy), h = pose ? 32 * sy : Math.round(32 * sy), tall = h * (32 + PAD) / 32;
+  if (pose?.glow){
+    const light = to.createRadialGradient(x, y - 10, 3, x, y - 10, 22);
+    light.addColorStop(0, 'rgba(255,214,60,' + pose.glow + ')'); light.addColorStop(1, 'rgba(255,214,60,0)');
+    to.fillStyle = light; to.fillRect(x - 22, y - 32, 44, 44);
+  }
+  to.fillStyle = 'rgba(0,0,0,.16)';
+  const off = pose ? Math.max(.5, 1 - pose.lift / 20) : 1;            // a smaller shadow the higher it floats
+  to.beginPath(); to.ellipse(x, y, 11 * off, 2.5 * off, 0, 0, 7); to.fill();
+  to.save();
+  to.translate(Math.round(x), Math.round(y + 2 - lift));
+  if (pose?.lean) to.transform(1, 0, pose.lean, 1, 0, 0);             // feet stay put
+  if (flip && species === 0 && lang === 'it') to.scale(-1, 1);        // only the cat has a side
+  if (pose) to.scale(pose.sx, 1);
+  to.drawImage(composeSprite(sheet, { lang, species, form, frame, row, pose }), -w / 2, -tall, w, tall);
+  to.restore();
+}

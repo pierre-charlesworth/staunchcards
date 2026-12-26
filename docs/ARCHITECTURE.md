@@ -44,7 +44,8 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/ui/menu.js` | Slide-out menu |
 | `src/ui/progress-view.js` | Progress section, export and import |
 | `src/ui/anim.js` | Card flip and fly-off, strip and end-of-round animations |
-| `src/ui/pet-draw.js` | Puts a sprite together for a pose: which parts move for which creature |
+| `src/ui/pet-draw.js` | Draws a creature in a pose: which parts move for which creature |
+| `src/ui/sanctuary.js` | The sanctuary section of the menu, and retiring |
 | `src/ui/floor.js` | Draws the floor, creature, food, items and speech bubble |
 | `src/styles/` | CSS, one file per area; colours are in `tokens.css` |
 | `tools/validate.py` | Checks the word lists |
@@ -111,7 +112,7 @@ A finished Due round offers **Keep going** when more is waiting and **Pick a set
 **Restart set** (`againOffer()`).
 
 ## The pet
-One per language, on the floor at the bottom. It never turns back into an egg or an earlier form.
+One per language, on the floor at the bottom. A creature never turns back into an egg or an earlier form.
 
 | Part | Rule |
 |---|---|
@@ -141,6 +142,18 @@ only Gufino's head turn has drawings of its own (the last three rows of `sprites
 
 With reduced motion the creature does not move or visit items: an idle move shows as one still pose for a few seconds
 (`stillPose()`). Bubbles still appear.
+
+## The sanctuary
+One section in the menu for both languages. A creature fed on 30 days (days its language's goal was met since it hatched)
+can be retired there, by choice and after a confirmation. It wanders with the others, never gets hungry, and does its idle
+moves; with reduced motion all stand still. A new egg takes the floor, and earned items stay.
+
+The first egg and creature of a language go by the word totals in the table above. Later ones would hatch and grow at once
+by those, so they go by their own: the egg hatches after 10 answers given since it arrived (5 at goal 5), and the creature
+changes form after 100 and then 300 pieces of food dropped since it hatched.
+
+The language's pet record (`vocab-pet-v1-<lang>`) holds it: `retired` (each `{ s, f, born, on }`), `answers` and `ate`.
+A record saved before this has none of them and reads as nobody retired. Export and import carry the record as it is.
 
 ## Offline and updates
 `vite-plugin-pwa` precaches everything except audio. MP3s are cached as they are played (up to 1,200).

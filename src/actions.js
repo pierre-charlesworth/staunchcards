@@ -2,7 +2,7 @@ import { S, L, WORDS, SETS, missed, setMissed, keyOf, idxsFor, newDeck, hooks } 
 import { saveMissed, saveShuffle, loadShuffle, hasFlipped, saveFlipped, LANG_KEY } from './store.js';
 import { scheduleSave } from './session.js';
 import { grade } from './srs.js';
-import { feedPet, countPetCard } from './pet.js';
+import { feedPet, countPetCard, retirePet } from './pet.js';
 import { countCard, chooseGoal } from './goal.js';
 import { dayKey } from './srs-core.js';
 
@@ -68,6 +68,9 @@ export function dispatch(action){
     }
     case 'goal':
       goalMet = chooseGoal(action.n); changed = ['menu', 'progress']; break;
+    case 'retire':     // a creature goes to the sanctuary, and a new egg takes its floor
+      if (!retirePet(action.lang)) return null;
+      changed = ['menu']; break;
     case 'refresh':    // back in view: the day may have changed
       changed = ['menu', 'progress']; break;
     case 'dir':
@@ -77,7 +80,7 @@ export function dispatch(action){
     default: return null;
   }
   if (SETS.includes(S.set)) S.lastSet = S.set;
-  const result = { type: action.type, anim, changed, goalMet, food, firstFlip };
+  const result = { type: action.type, lang: action.lang, anim, changed, goalMet, food, firstFlip };
   hooks.update(result);
   scheduleSave();
   return result;

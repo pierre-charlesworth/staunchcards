@@ -3,7 +3,9 @@
    born: the day it hatched, which hunger counts from,
    f: form, 0 baby, 1 middle, 2 final,
    days: this language's own daily-goal record, in the same shape as the app's (see recordDay),
-   items: the home items earned, by id } */
+   items: the home items earned, by id,
+   retired: the creatures gone to the sanctuary, each { s, f, born, on: the day it retired },
+   answers: cards graded since this egg arrived, ate: food this creature has had. Both only matter once one has retired } */
 import { stageOf } from './srs-core.js';
 
 /* Words answered, right or wrong, before the egg hatches: low enough to happen in the first session. */
@@ -82,8 +84,31 @@ export function toRecord(raw){
     born: typeof r.born === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.born) ? r.born : '',
     days: r.days && typeof r.days === 'object' && !Array.isArray(r.days) ? r.days : {},
     items: Array.isArray(r.items) ? ITEMS.map(i => i.id).filter(id => r.items.includes(id)) : [],
+    retired: Array.isArray(r.retired) ? r.retired.filter(isCreature).map(c => ({ s: c.s, f: c.f, born: day(c.born), on: day(c.on) })) : [],
+    answers: count(r.answers),
+    ate: count(r.ate),
   };
 }
+const isCreature = c => !!c && typeof c === 'object' && Number.isInteger(c.s) && c.s >= 0 && c.s < 5 && [0, 1, 2].includes(c.f);
+const count = n => Number.isInteger(n) && n > 0 ? n : 0;
+const day = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k) ? k : '';
+
+/* The sanctuary. A creature fed on RETIRE_AFTER days may retire there, if the person chooses. */
+export const RETIRE_AFTER = 30;
+/* Days its language's goal was met since it hatched. */
+export const fedDays = (rec, today) => rec.s === null || !rec.born ? 0
+  : Object.keys(rec.days).filter(k => rec.days[k]?.goal && k >= rec.born && k <= today).length;
+export const canRetire = (rec, today) => fedDays(rec, today) >= RETIRE_AFTER;
+/* The creature goes to the sanctuary and a new egg takes the floor. The goal days, the items and today's food stay. */
+export function retire(rec, today){
+  if (!canRetire(rec, today)) return rec;
+  return { ...rec, s: null, f: 0, born: '', answers: 0, ate: 0, retired: [...rec.retired, { s: rec.s, f: rec.f, born: rec.born, on: today }] };
+}
+/* Whether this egg or creature came after a retirement, and so goes by its own answers and food rather than the word totals
+   (which would hatch and grow it at once). */
+export const isLater = rec => rec.retired.length > 0;
+/* The answers that count towards hatching. answered: every word ever answered, for the first egg. */
+export const eggAnswers = (rec, answered) => isLater(rec) ? rec.answers : answered;
 
 /* A word moved up. Each word drops food once a day, so going back and marking it again adds nothing. */
 export function feed(rec, id, today){
@@ -92,7 +117,7 @@ export function feed(rec, id, today){
   return { rec: { ...rec, day: today, fed: [...fed, id] }, drop: true };
 }
 
-/* Hatches once, into a random line, and never goes back to being an egg. */
+/* Hatches once, into a random line, and never goes back to being an egg: after a retirement it is a new egg. */
 export function hatch(rec, answered, goal, random = Math.random){
   if (rec.s !== null || answered < hatchAt(goal)) return rec;
   return { ...rec, s: Math.floor(random() * 5) };
@@ -100,14 +125,16 @@ export function hatch(rec, answered, goal, random = Math.random){
 
 export const MIDDLE_AT = 100;   // words at Familiar or better
 export const FINAL_AT = 200;    // words at Known
+export const LATER_MIDDLE_AT = 100, LATER_FINAL_AT = 300;   // pieces of food, for a creature hatched after a retirement
 export const knownCount = (srs, ids) => ids.filter(id => stageOf(srs[id]) === 'known').length;
 
 /* A creature grows when its numbers are reached, and never goes back if words slip later. */
 export function evolve(rec, familiar, known){
   if (rec.s === null) return rec;
   let f = rec.f;
-  if (f === 0 && familiar >= MIDDLE_AT) f = 1;
-  if (f === 1 && known >= FINAL_AT) f = 2;
+  const later = isLater(rec);
+  if (f === 0 && (later ? rec.ate >= LATER_MIDDLE_AT : familiar >= MIDDLE_AT)) f = 1;
+  if (f === 1 && (later ? rec.ate >= LATER_FINAL_AT : known >= FINAL_AT)) f = 2;
   return f === rec.f ? rec : { ...rec, f };
 }
 

@@ -1,30 +1,33 @@
-/* The current language's pet: loading, saving, feeding and hatching. The rules are in pet-core.js. */
+/* Each language's pet: loading, saving, feeding, hatching and retiring. The rules are in pet-core.js. */
 import { L, WORDS, srs, goal, idxsFor } from './state.js';
-import { toRecord, feed, hatch, familiarCount, answeredCount, hatchAt, care, evolve, knownCount, earnItems } from './pet-core.js';
+import { toRecord, feed, hatch, familiarCount, answeredCount, hatchAt, eggAnswers, isLater, fedDays, retire, LINES, care, evolve, knownCount, earnItems } from './pet-core.js';
 import { dayKey, recordDay } from './srs-core.js';
 
 export const PET_PREFIX = 'vocab-pet-v1-';
 
-function load(){
-  try { return toRecord(JSON.parse(localStorage.getItem(PET_PREFIX + L.id))); } catch(e){ return toRecord(null); }
+function load(lang = L.id){
+  try { return toRecord(JSON.parse(localStorage.getItem(PET_PREFIX + lang))); } catch(e){ return toRecord(null); }
 }
-const save = rec => { try { localStorage.setItem(PET_PREFIX + L.id, JSON.stringify(rec)); } catch(e){} };
+function save(rec, lang = L.id){
+  try { localStorage.setItem(PET_PREFIX + lang, JSON.stringify(rec)); return true; } catch(e){ return false; }
+}
 
 /* True if this word earns a piece of food now. */
 export function feedPet(id){
   const { rec, drop } = feed(load(), id, dayKey());
-  if (drop) save(rec);
+  if (drop) save(rec.s === null ? rec : { ...rec, ate: rec.ate + 1 });
   return drop;
 }
 /* Count one graded card towards this language's own goal, which is what feeds its creature. */
 export function countPetCard(ok){
   const rec = load();
-  save({ ...rec, days: recordDay(rec.days, dayKey(), ok, goal, idxsFor('__due').length === 0) });
+  save({ ...rec, answers: rec.s === null ? rec.answers + 1 : rec.answers,
+    days: recordDay(rec.days, dayKey(), ok, goal, idxsFor('__due').length === 0) });
 }
 /* Where the pet stands. justHatched is true only on the call that hatched it. */
 export function petState(){
   const old = load(), ids = WORDS.map(w => w.id), familiar = familiarCount(srs, ids), known = knownCount(srs, ids);
-  const answered = answeredCount(srs, ids);
+  const answered = eggAnswers(old, answeredCount(srs, ids));
   let rec = hatch(old, answered, goal);
   const justHatched = rec !== old;
   // a creature from before hunger existed starts counting today, so it is never gone on arrival
@@ -39,6 +42,23 @@ export function petState(){
   const had = rec.items;
   rec = earnItems(rec, WORDS, srs);
   if (rec !== old) save(rec);
-  return { species: rec.s, answered, hatchAt: hatchAt(goal), familiar, justHatched, mood, back, form: rec.f, evolvedFrom: rec.f > form ? form : null, known,
+  return { species: rec.s, later: isLater(rec), ate: rec.ate, answered, hatchAt: hatchAt(goal), familiar, justHatched, mood, back, form: rec.f, evolvedFrom: rec.f > form ? form : null, known,
     items: rec.items, newItems: rec.items.filter(id => !had.includes(id)), done: rec.days[today]?.g ?? 0, goal };
+}
+
+/* For the sanctuary, which both languages share: who has retired there, oldest first, and who could. */
+export function sanctuary(langs){
+  const today = dayKey(), retired = [], living = [];
+  for (const { id, name } of langs){
+    if (!LINES[id]) continue;
+    const rec = load(id);
+    for (const c of rec.retired) retired.push({ ...c, lang: id, name: LINES[id][c.s].names[c.f] });
+    if (rec.s !== null) living.push({ lang: id, language: name, name: LINES[id][rec.s].names[rec.f], fed: fedDays(rec, today) });
+  }
+  return { retired: retired.sort((a, b) => a.on < b.on ? -1 : a.on > b.on ? 1 : 0), living };
+}
+/* True if that language's creature went to the sanctuary. */
+export function retirePet(lang){
+  const old = load(lang), rec = retire(old, dayKey());
+  return rec !== old && save(rec, lang);
 }

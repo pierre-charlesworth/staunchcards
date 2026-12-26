@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LINES, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
+import { LINES, RETIRE_AFTER, fedDays, canRetire, retire, isLater, eggAnswers, LATER_MIDDLE_AT, LATER_FINAL_AT, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, spriteRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
 import { makeBackup, parseBackup } from '../../src/srs-core.js';
 
 test('five lines of three forms in each language, on their own sprite rows', () => {
@@ -52,7 +52,7 @@ test('hatches at the threshold, once, and stays hatched', () => {
 });
 
 test('a broken record becomes a fresh egg', () => {
-  for (const raw of [null, [], 'x', { s: 9 }, { s: '1', fed: 3 }]) assert.deepEqual(toRecord(raw), { s: null, day: '', fed: [], born: '', days: {}, items: [], f: 0 });
+  for (const raw of [null, [], 'x', { s: 9 }, { s: '1', fed: 3 }]) assert.deepEqual(toRecord(raw), { s: null, day: '', fed: [], born: '', days: {}, items: [], f: 0, retired: [], answers: 0, ate: 0 });
 });
 
 test('the pet goes into a progress backup and comes back', () => {
@@ -196,4 +196,54 @@ test('the owl turns its head all the way round, pausing with its back to you', (
   assert.deepEqual([0, .15, .5, .85, 1].map(turn), [0, 0, .5, 1, 1]);
   for (let i = 1; i <= 100; i++) assert.ok(turn(i / 100) >= turn((i - 1) / 100));
   assert.equal(stillPose('spin').turn, .5);
+});
+
+/* n goal days in a row from 2026-01-01 */
+const goalRun = n => Object.fromEntries(Array.from({ length: n }, (_, i) => [new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), { g: 10, goal: true }]));
+const grown = (days, over = {}) => toRecord({ s: 2, f: 1, born: '2026-01-01', days: goalRun(days), items: ['ball'], day: '2026-03-01', fed: ['w'], ...over });
+
+test('a creature can retire once fed on 30 days, counted from when it hatched', () => {
+  assert.equal(RETIRE_AFTER, 30);
+  assert.equal(canRetire(grown(29), '2026-03-01'), false);
+  assert.equal(canRetire(grown(30), '2026-03-01'), true);
+  assert.equal(fedDays(grown(40, { born: '2026-01-11' }), '2026-03-01'), 30);
+  assert.equal(fedDays(grown(40), '2026-01-05'), 5);                      // nothing from the future
+  assert.equal(fedDays(toRecord({ days: goalRun(40) }), '2026-03-01'), 0); // an egg
+});
+
+test('retiring sends it to the sanctuary and leaves a new egg, keeping items, goal days and food given', () => {
+  const rec = grown(30), after = retire(rec, '2026-03-01');
+  assert.equal(after.s, null);
+  assert.deepEqual(after.retired, [{ s: 2, f: 1, born: '2026-01-01', on: '2026-03-01' }]);
+  assert.deepEqual([after.f, after.born, after.answers, after.ate], [0, '', 0, 0]);
+  assert.deepEqual([after.items, after.days, after.fed, after.day], [rec.items, rec.days, rec.fed, rec.day]);
+  assert.equal(retire(grown(29), '2026-03-01').s, 2);                     // not before its time
+  assert.equal(retire(after, '2026-03-01'), after);                       // nor an egg
+});
+
+test('the first egg goes by words ever answered; a later one by answers since it arrived', () => {
+  assert.equal(eggAnswers(toRecord(null), 300), 300);
+  const egg = retire(grown(30), '2026-03-01');
+  assert.equal(isLater(egg), true);
+  assert.equal(eggAnswers(egg, 300), 0);
+  assert.equal(hatch(egg, eggAnswers({ ...egg, answers: 9 }, 300), 10).s, null);
+  assert.equal(hatch(egg, eggAnswers({ ...egg, answers: 5 }, 300), 5, () => 0).s, 0);
+});
+
+test('a later creature grows on the food it has had, not on the word totals', () => {
+  const later = ate => toRecord({ s: 1, ate, retired: [{ s: 0, f: 2 }] });
+  assert.equal(evolve(later(LATER_MIDDLE_AT - 1), 500, 500).f, 0);
+  assert.equal(evolve(later(LATER_MIDDLE_AT), 0, 0).f, 1);
+  assert.equal(evolve({ ...later(LATER_FINAL_AT - 1), f: 1 }, 500, 500).f, 1);
+  assert.equal(evolve({ ...later(LATER_FINAL_AT), f: 1 }, 0, 0).f, 2);
+});
+
+test('the sanctuary reads back from storage, goes into a backup, and nonsense in it is dropped', () => {
+  const rec = retire(grown(30), '2026-03-01');
+  assert.deepEqual(toRecord(JSON.parse(JSON.stringify(rec))), rec);
+  const bad = toRecord({ retired: [null, 'x', { s: 9, f: 0 }, { s: 1, f: 7 }, { s: 3, f: 0, born: 5, on: 'soon' }], answers: -2, ate: '4' });
+  assert.deepEqual(bad.retired, [{ s: 3, f: 0, born: '', on: '' }]);
+  assert.deepEqual([bad.answers, bad.ate], [0, 0]);
+  const file = parseBackup(JSON.stringify(makeBackup([['vocab-pet-v1-it', JSON.stringify(rec)]], '2026-03-01')));
+  assert.deepEqual(toRecord(JSON.parse(file['vocab-pet-v1-it'])).retired, rec.retired);
 });

@@ -916,7 +916,8 @@ for (const [w, h] of [[390, 844], [360, 580]]) test(`every button is at least 44
   await hide('tip');
   for (const id of ['toast', 'award']){ await unhide(id); expect(await tooSmall(page)).toEqual([]); await hide(id); }
   await toggleMenu(page); await page.click('#progressBtn');
-  await unhide('confirm', 'importConfirm');
+  await page.click('#sanctuaryBtn');
+  await unhide('confirm', 'importConfirm', 'retireConfirm');
   expect(await tooSmall(page)).toEqual([]);
   await hide('confirm');
   await toggleMenu(page);
@@ -998,4 +999,101 @@ test('a tap wakes it', async ({ page }) => {
   expect(['nap', 'yawn', 'look']).toContain(await nextIdle(page));
   await page.locator('#petCanvas').click({ position: { x: 20, y: 20 } });
   await expect(page.locator('#floor')).toHaveAttribute('data-idle', '');
+});
+
+/* The sanctuary. A creature hatched n goal days ago is written to storage, per language. */
+async function keeper(page, days, extra = {}) {
+  await page.goto('./data/languages.json');
+  await page.evaluate(([days, extra]) => {
+    const key = n => { const d = new Date(Date.now() - 4 * 3600e3); d.setDate(d.getDate() - n); return d.toLocaleDateString('en-CA'); };
+    localStorage.clear(); localStorage.setItem('vocab-shuffle-v1', 'false');
+    for (const [lang, n] of Object.entries(days)) localStorage.setItem('vocab-pet-v1-' + lang, JSON.stringify({ s: 0, born: key(n - 1),
+      items: ['ball'], days: Object.fromEntries(Array.from({ length: n }, (_, i) => [key(i), { g: 10, ok: 10, goal: true }])), ...extra[lang] }));
+  }, [days, extra]);
+  await page.goto('./');
+  await expect(page.locator('#posBig')).toHaveText('1');
+}
+const openSanctuary = async page => { await toggleMenu(page); await page.click('#sanctuaryBtn'); };
+const petRecord = (page, lang) => page.evaluate(l => JSON.parse(localStorage.getItem('vocab-pet-v1-' + l)), lang);
+
+test('a creature retires by choice after 30 fed days, and a new egg takes its place', async ({ page }) => {
+  const errors = await fresh(page);
+  await keeper(page, { ar: 30, it: 29 });
+  await openSanctuary(page);
+  await expect(page.locator('#sanctuaryNote')).toContainText('Nobody here yet');
+  await expect(page.locator('#retirers')).toContainText('Miciao (Italian) · fed on 29 of 30 days');
+  await expect(page.locator('#retirers button')).toHaveText(['Retire Hubblet']);
+  await page.locator('#retirers button').click();
+  await expect(page.locator('#retireConfirm')).toContainText('A new Arabic egg takes its place');
+  await page.click('#retireNo');
+  expect((await petRecord(page, 'ar')).s).toBe(0);                          // cancelled: nothing happens
+  await page.locator('#retirers button').click();
+  await page.click('#retireYes');
+  await expect(page.locator('#retirees li')).toHaveCount(1);
+  await expect(page.locator('#retirees li')).toContainText('Hubblet');
+  await expect(page.locator('#sanctuary')).toBeVisible();
+  await expect(page.locator('#retirers button')).toHaveCount(0);
+  await toggleMenu(page);
+  await expect(page.locator('#floor')).toHaveAttribute('data-form', 'egg');
+  await expect(page.locator('#floor')).toHaveAttribute('data-items', '1');  // earned items stay
+  await expect(page.locator('#petName')).toHaveText('Egg · 0 of 10 answers to hatch');
+  await grade(page, 9);
+  await expect(page.locator('#petName')).toHaveText('Egg · 9 of 10 answers to hatch');
+  await page.reload();
+  await grade(page, 1);
+  await expect(page.locator('#floor')).toHaveAttribute('data-form', 'creature');
+  expect(errors).toEqual([]);
+});
+
+test('both languages share one sanctuary, and it goes out with the export and back with the import', async ({ page }) => {
+  await fresh(page);
+  await keeper(page, { ar: 1, it: 1 }, { ar: { retired: [{ s: 4, f: 2, born: '2026-01-01', on: '2026-03-01' }] },
+    it: { retired: [{ s: 1, f: 0, born: '2026-01-01', on: '2026-02-01' }] } });
+  await openSanctuary(page);
+  await expect(page.locator('#retirees li span:first-child')).toHaveText(['Gufino', 'Badr Moth']);
+  await page.click('#progressBtn');
+  const download = page.waitForEvent('download');
+  await page.click('#exportBtn');
+  const path = await (await download).path();
+  await page.evaluate(() => { localStorage.removeItem('vocab-pet-v1-ar'); localStorage.removeItem('vocab-pet-v1-it'); });
+  await page.setInputFiles('#importFile', path);
+  await page.click('#importYes');
+  await expect.poll(async () => (await petRecord(page, 'it'))?.retired.length).toBe(1);
+  await expect(page.locator('#posBig')).toHaveText('1');
+  await openSanctuary(page);
+  await expect(page.locator('#retirees li')).toHaveCount(2);
+});
+
+test('a later creature counts the food it has had, and grows on it', async ({ page }) => {
+  await fresh(page);
+  const retired = [{ s: 0, f: 2, born: '2026-01-01', on: '2026-03-01' }];
+  await keeper(page, { ar: 1 }, { ar: { s: 1, ate: 99, retired } });
+  await page.locator('#petCanvas').click();
+  await expect(page.locator('#petName')).toContainText('99/100 food to evolve');
+  await page.evaluate(async () => {                              // three words ready to move up
+    const words = await (await fetch('data/ar.json')).json(), e = { b: 1, due: '2000-01-01', n: 1, ok: 1, last: '2000-01-01', f: '2000-01-01', d: null };
+    localStorage.setItem('vocab-srs-v1-ar', JSON.stringify(Object.fromEntries(words.slice(0, 3).map(w => [w.id, e]))));
+    localStorage.removeItem('vocab-session-v1');
+  });
+  await page.reload();
+  await grade(page, 1);
+  await expect(page.locator('#floor')).toHaveAttribute('data-stage', '1');
+  expect((await petRecord(page, 'ar')).ate).toBe(100);
+});
+
+test('the sanctuary moves with motion on and holds still with reduced motion', async ({ page }) => {
+  await fresh(page);
+  await keeper(page, { ar: 1 }, { ar: { retired: [0, 1, 2, 3, 4].map(s => ({ s, f: 1, born: '2026-01-01', on: '2026-03-01' })) } });
+  await openSanctuary(page);
+  const shot = () => page.locator('#sanctuary').screenshot();
+  const still = await shot();
+  await page.waitForTimeout(1200);
+  expect((await shot()).equals(still)).toBe(true);
+  await toggleMenu(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openSanctuary(page);
+  await page.waitForTimeout(400);
+  const moving = await shot();
+  await page.waitForTimeout(1200);
+  expect((await shot()).equals(moving)).toBe(false);
 });

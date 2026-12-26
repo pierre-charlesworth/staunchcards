@@ -2,9 +2,9 @@
    With reduced motion nothing moves: the picture is redrawn only when something changes. */
 import { $ } from '../dom.js';
 import { L, S, WORDS, srs, missed } from '../state.js';
-import { LINES, RETURN_DAYS, MIDDLE_AT, FINAL_AT, ITEMS, spriteRow, chatter, itemSpot, itemAt,
+import { LINES, RETURN_DAYS, MIDDLE_AT, FINAL_AT, LATER_MIDDLE_AT, LATER_FINAL_AT, ITEMS, spriteRow, chatter, itemSpot, itemAt,
   IDLES, STILL_FOR, pickIdle, idlePose, stillPose, isDark } from '../pet-core.js';
-import { composeSprite, PAD } from './pet-draw.js';
+import { drawCreature } from './pet-draw.js';
 import { petState } from '../pet.js';
 import { reduced } from '../motion.js';
 
@@ -137,10 +137,12 @@ function label(){
   const so = ' · ' + Math.min(state.done, state.goal) + '/' + state.goal + ' ' + L.name + ' cards today';
   const feeling = { full: name, hungry: name + ' is hungry' + so, sad: name + ' is sad' + so, bag: name + ' is packing a bag' + so,
     gone: name + ' ran away · ' + left + ' ' + (left === 1 ? 'more ' : '') + L.name + ' goal ' + (left === 1 ? 'day' : 'days') + ' to bring it home' };
-  const next = state.form === 0 ? Math.min(state.familiar, MIDDLE_AT) + '/' + MIDDLE_AT + ' Familiar to evolve'
-    : state.form === 1 ? Math.min(state.known, FINAL_AT) + '/' + FINAL_AT + ' Known to evolve' : 'fully grown';
+  const toGo = (have, need, what) => Math.min(have, need) + '/' + need + ' ' + what + ' to evolve';
+  const next = state.form === 2 ? 'fully grown'
+    : state.later ? toGo(state.ate, state.form ? LATER_FINAL_AT : LATER_MIDDLE_AT, 'food')
+    : state.form ? toGo(state.known, FINAL_AT, 'Known') : toGo(state.familiar, MIDDLE_AT, 'Familiar');
   const text = named ? named.id + ' · ' + named.group : hatching > 0 ? 'Hatching…' : evolving > 0 ? line.names[from] + ' is evolving…' : !line
-    ? 'Egg · ' + Math.min(state.answered, state.hatchAt) + ' of ' + state.hatchAt + ' words answered to hatch'
+    ? 'Egg · ' + Math.min(state.answered, state.hatchAt) + ' of ' + state.hatchAt + (state.later ? ' answers to hatch' : ' words answered to hatch')
     : showWords ? line.words + ' · ' + next : feeling[state.mood];
   box.dataset.stage = String(state.form);
   box.dataset.mood = state.mood;
@@ -158,7 +160,8 @@ export function renderFloor(res){
   if (box.hidden) return;
   const switched = lang !== L.id;
   if (switched){ lang = L.id; resize(); reset(); }
-  const next = petState(), before = switched ? null : state;
+  else if (res?.type === 'retire' && res.lang === lang) reset();        // it left: the new egg starts clean
+  const next = petState(), before = switched || res?.type === 'retire' ? null : state;
   if (next.justHatched){ showWords = false; if (!reduced()) hatching = 1.8; }
   state = next;
   if (said && (!canTalk() || said.id === onScreen()?.id)) hush();     // never give away the card now showing
@@ -338,38 +341,24 @@ function draw(t){
   if (act === 'skateboard') lift = 5;
   if (!still && pet.hop > 0) lift = Math.sin((.5 - pet.hop) / .5 * Math.PI) * 8;
   const pose = idle && !egg ? (still ? stillPose(idle.move) : idlePose(idle.move, idle.t / idle.dur)) : null;
-  let x = pet.x, wide = 1, lean = 0;
+  let x = pet.x;
   if (pose){
-    frame = pose.frame; sy = pose.sy; wide = pose.sx; lean = pose.lean; lift = pose.lift;
+    frame = pose.frame; lift = pose.lift;
     x = Math.max(12, Math.min(W - 12, pet.x + idle.dir * pose.x));
-    if (IDLES[idle.move].travel) lean *= idle.dir;
+    if (IDLES[idle.move].travel) pose.lean *= idle.dir;
   }
   // while evolving it flickers between the old form and the new, faster and faster
   const done = 1 - evolving / EVOLVE, flicker = evolving > 0 && Math.floor(done * done * 24) % 2 === 0;
   const row = hatching > 0 ? 2 : spriteRow(lang, state.species, flicker ? from : state.form, state.answered, state.hatchAt);
-  const w = pose ? 32 : Math.round(32 / sy), h = pose ? 32 * sy : Math.round(32 * sy), eating = pet.eat > 0;
+  const eating = pet.eat > 0;
 
   ctx.clearRect(0, 0, W, H);
   const layers = food.map(f => ({ y: f.y, run: () => icon(lang, f.x, f.y, eating && f === pet.meal ? Math.max(.2, pet.eat / 1.2) : 1) }));
   for (const id of state.items) layers.push({ y: BACK, run: () => drawItem(id) });
   if (state.mood === 'gone') layers.push({ y: 46, run: () => icon('sign', W * .3, 46) });
   else layers.push({ y: pet.y + .5, run: () => {
-    if (pose?.glow){
-      const light = ctx.createRadialGradient(x, pet.y - 10, 3, x, pet.y - 10, 22);
-      light.addColorStop(0, 'rgba(255,214,60,' + pose.glow + ')'); light.addColorStop(1, 'rgba(255,214,60,0)');
-      ctx.fillStyle = light; ctx.fillRect(x - 22, pet.y - 32, 44, 44);
-    }
-    ctx.fillStyle = 'rgba(0,0,0,.16)';
-    const off = pose ? Math.max(.5, 1 - pose.lift / 20) : 1;        // a smaller shadow the higher it floats
-    ctx.beginPath(); ctx.ellipse(x, pet.y, 11 * off, 2.5 * off, 0, 0, 7); ctx.fill();
-    ctx.save();
-    ctx.translate(Math.round(x), Math.round(pet.y + 2 - lift));
-    if (lean) ctx.transform(1, 0, lean, 1, 0, 0);                  // feet stay put
-    if (pet.flip && !egg && state.species === 0 && lang === 'it') ctx.scale(-1, 1);   // only the cat has a side
-    ctx.scale(wide, 1);
-    const sprite = composeSprite(sheet, { lang, species: egg ? null : state.species, form: flicker ? from : state.form, frame, row, pose });
-    ctx.drawImage(sprite, -w / 2, -h * (32 + PAD) / 32, w, h * (32 + PAD) / 32);
-    ctx.restore();
+    drawCreature(ctx, sheet, { x, y: pet.y, lang, species: egg ? null : state.species, form: flicker ? from : state.form, row, frame,
+      squash: sy, lift, flip: pet.flip && !egg, pose });
     const mark = still && pose && IDLES[idle.move].mark;
     if (mark) icon(mark[0], x + mark[1], pet.y + mark[2]);
     if (state.mood === 'bag') icon('bag', pet.x + 17, pet.y + 2);
