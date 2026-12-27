@@ -1,13 +1,13 @@
 /* The collection book, at the foot of the sanctuary section: every line and form of each language. A form met is in colour
    with its name (its rare colour and a star, if it has been had in rare); the rest are plain shapes. Nothing moves. */
 import { $ } from '../dom.js';
+import { el } from './el.js';
 import { LANGS } from '../state.js';
 import { book } from '../pet.js';
 import { drawCreature, onArt } from './pet-draw.js';
 import { CELL, FEET, frameFor } from '../pet-sheets.js';
 
 onArt(() => { if (!$('sanctuaryBody').hidden) renderBook(); });
-const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 
 function cell(lang, c){
   const box = el('figure', c.met ? 'met' : 'unmet'), canvas = el('canvas');

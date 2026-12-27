@@ -11,7 +11,7 @@ import { gesture, reduced } from './motion.js';
 const card = $('card'), glow = $('glow');
 const THRESHOLD = 90, TAP = 8, HOLD = 300;
 let st = null, suppress = false;
-const shown = () => S.revealed || S.quiz;
+const shown = () => S.revealed;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 card.addEventListener('click', e => {
@@ -84,7 +84,7 @@ document.addEventListener('keydown', e => {
   const k = e.key;
   const menuOpen = isMenuOpen();
   if (k === 'Escape'){
-    if (!$('confirm').hidden) $('confirm').hidden = true; else if (menuOpen) setMenu(false);
+    if (menuOpen) setMenu(false);
     return;
   }
   if (e.target.closest('input,textarea,select')) return;

@@ -1,8 +1,8 @@
+import { get as read, set as write } from './storage.js';
+
 /* Look preferences: light/dark/auto theme, and whether romanisation shows. index.html applies both before first paint. */
 export const THEME_KEY = 'vocab-theme-v1', ROM_KEY = 'vocab-rom-v1', SOUND_KEY = 'vocab-sound-v1';
 const BG = { light: '#e9e4d4', dark: '#1d1a28' };
-const read = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
-const write = (k, v) => { try { localStorage.setItem(k, v); } catch(e){} };
 
 export const loadTheme = () => { const t = read(THEME_KEY); return t === 'light' || t === 'dark' ? t : 'auto'; };
 export const romShown = () => read(ROM_KEY) !== 'false';

@@ -1,13 +1,12 @@
 /* "New version ready" bar. Never appears on its own reload: the person taps Reload when it suits them. */
 .toast{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;
-  display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:8px 8px 8px 16px;border-radius:999px;
-  background:var(--ink);color:var(--bg);box-shadow:var(--shadow);font:600 14px/1.2 var(--font-body)}
+  display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:8px 8px 8px 16px;background:var(--ink);color:var(--bg);box-shadow:var(--shadow);font:600 .875rem/1.2 var(--font-body)}
 .toast[hidden]{display:none}
-.toast button{font:inherit;border:0;cursor:pointer;border-radius:999px;padding:8px 14px;background:var(--bright);color:#fff}
+.toast button{font:inherit;border:0;cursor:pointer;padding:8px 14px;background:var(--bright);color:#fff}
 .toast #toastClose{background:transparent;color:inherit;padding:8px 10px;opacity:.7}
 /* The one-time swipe tip sits under the menu, and under the update bar. */
 .toast.tip{z-index:20;width:max-content}
 .toast.tip button{background:transparent;color:inherit;padding:8px 10px;opacity:.7}
 /* Milestone bar: top of the screen, so it never covers the update bar or the summary buttons. */
-.toast.award{bottom:auto;top:calc(10px + env(safe-area-inset-top));border-radius:18px;width:max-content;white-space:pre-line}
+.toast.award{bottom:auto;top:calc(10px + env(safe-area-inset-top));width:max-content;white-space:pre-line}
 .toast.award button{background:transparent;color:inherit;padding:8px 10px;opacity:.7}

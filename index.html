@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Staunchcards</title>
-<meta name="claude:search" content="Staunchcards is a vocabulary flashcard app with a language switcher, currently Arabic and Italian. Each card shows a word, its English meaning, a spoken pronunciation and example sentences. Tap to reveal, mark words got it or missed, step back and forward, flip direction, or use quizzer view so one person can test another. Also called a flashcard app or word trainer.">
+<meta name="claude:search" content="Staunchcards is a vocabulary flashcard app with a language switcher, currently Arabic and Italian. Each card shows a word, its English meaning, a spoken pronunciation and example sentences. Tap to reveal, mark words got it or missed, step back and forward, or flip direction. Also called a flashcard app or word trainer.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 36'%3E%3Crect x='3' y='2' width='22' height='28' rx='4' fill='none' stroke='%23383838' stroke-width='2' transform='rotate(-10 14 16)'/%3E%3Crect x='9' y='6' width='22' height='28' rx='4' fill='%23383838'/%3E%3Ccircle cx='20' cy='21' r='4.4' fill='%23ff5c35'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#e9e4d4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1d1a28" media="(prefers-color-scheme: dark)">
@@ -61,7 +61,8 @@
     </button>
   </div>
 
-  <div class="card" id="card" aria-live="polite">
+  <p class="sr" id="say" aria-live="polite"></p>
+  <div class="card" id="card">
     <div class="frame" aria-hidden="true">
       <i class="ring"></i><i class="foil"></i><i class="glint"></i>
       <b class="corner c1"></b>
@@ -182,20 +183,6 @@
       </div>
       <p class="note" id="days"></p>
     </div>
-    <div class="controls">
-      <button class="tog" id="dirBtn" type="button"></button>
-      <button class="tog" id="quizBtn" type="button" aria-pressed="false">Quizzer view</button>
-      <button class="tog" id="shuffleBtn" type="button" aria-pressed="false">Shuffle</button>
-      <button class="tog" id="romBtn" type="button" aria-pressed="true">Romanisation</button>
-      <button class="tog" id="soundBtn" type="button" aria-pressed="false">Creature sounds</button>
-      <button class="tog" id="resetBtn" type="button">Reset</button>
-    </div>
-    <div class="goal-pick" role="group" aria-label="Theme">
-      <span aria-hidden="true">Theme</span>
-      <button class="tog" type="button" data-theme-pick="auto">Auto</button>
-      <button class="tog" type="button" data-theme-pick="light">Light</button>
-      <button class="tog" type="button" data-theme-pick="dark">Dark</button>
-    </div>
     <button class="tog disclose" id="progressBtn" type="button" aria-expanded="false" aria-controls="progressBody">Progress</button>
     <div class="progress-body" id="progressBody" hidden>
       <p class="headline" id="headline"></p>
@@ -212,6 +199,7 @@
         <button class="tog" id="importBtn" type="button">Import progress</button>
         <input id="importFile" type="file" accept="application/json,.json" hidden>
       </div>
+      <p class="note">Progress is kept only on this device. Export it now and then. On a phone, adding the app to your Home Screen helps keep it.</p>
       <p class="note" id="backupNote" role="status"></p>
       <div class="confirm" id="importConfirm" hidden>
         <span>Replace the progress on this device with the file?</span>
@@ -238,17 +226,31 @@
       </div>
       <div class="book" id="book"></div>
     </div>
-    <p class="keys">Keys: Space show answer · ← → back and next · 1 or X missed · 2 or C got it · S sound · M menu · Esc close</p>
-    <div class="confirm" id="confirm" hidden>
-      <span id="confirmText">Clear all missed words and restart this set?</span>
-      <button class="tog" id="confirmReset" type="button">Reset</button>
-      <button class="tog" id="cancelReset" type="button">Cancel</button>
+    <button class="tog disclose" id="settingsBtn" type="button" aria-expanded="false" aria-controls="settingsBody">Settings</button>
+    <div class="progress-body" id="settingsBody" hidden>
+      <div class="controls">
+        <button class="tog" id="dirBtn" type="button"></button>
+        <button class="tog" id="shuffleBtn" type="button" aria-pressed="false">Shuffle</button>
+        <button class="tog" id="romBtn" type="button" aria-pressed="true">Romanisation</button>
+        <button class="tog" id="soundBtn" type="button" aria-pressed="false">Creature sounds</button>
+      </div>
+      <div class="goal-pick" role="group" aria-label="Theme">
+        <span aria-hidden="true">Theme</span>
+        <button class="tog" type="button" data-theme-pick="auto">Auto</button>
+        <button class="tog" type="button" data-theme-pick="light">Light</button>
+        <button class="tog" type="button" data-theme-pick="dark">Dark</button>
+      </div>
     </div>
+    <p class="keys">Keys: Space show answer · ← → back and next · 1 or X missed · 2 or C got it · S sound · M menu · Esc close</p>
   </aside>
 
 <div id="award" class="toast award" role="status" hidden>
   <span id="awardText"></span>
   <button type="button" id="awardClose" aria-label="Dismiss">✕</button>
+</div>
+<div id="warn" class="toast award" role="alert" hidden>
+  <span id="warnText"></span>
+  <button type="button" id="warnClose" aria-label="Dismiss">✕</button>
 </div>
 <div id="tip" class="toast tip" role="status" hidden>
   <span>Swipe right = got it, left = missed</span>

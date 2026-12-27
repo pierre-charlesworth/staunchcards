@@ -1,7 +1,7 @@
 /* Layout idea: a phone-width column. Counter and menu on top, a strip of neighbouring words, one big card with the word,
    its meaning and two example sentences, and an orange speaker button in the card's corner. */
 :root{
-  --bg:#e9e4d4; --card:#fffaf0; --ink:#383838; --muted:#6c6c6c; --line:#cfc6ae; --soft:#ded7c2;
+  --bg:#e9e4d4; --card:#fffaf0; --ink:#383838; --muted:#5c5c5c; --line:#cfc6ae; --soft:#ded7c2;
   --accent:#d63a17; --accent-ink:#ffffff; --bright:#ff5c35; --miss:#b3261e; --ok:#1f7a3d; --miss-fill:#d64541; --ok-fill:#2e9e57;
   --px:#2b2233; --drop:rgba(43,34,51,.22); --shadow:6px 6px 0 var(--drop);
   --font-px:"Handjet",var(--font-body);

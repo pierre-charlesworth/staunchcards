@@ -27,6 +27,12 @@ async function switchTo(page, name) {
   await toggleMenu(page);
   await expect(page.locator('#where')).toHaveAttribute('data-lang', name);
 }
+/* Opens the menu with its Settings section showing. */
+async function openSettings(page) {
+  await toggleMenu(page);
+  if (await page.locator('#settingsBody').isHidden()) await page.click('#settingsBtn');
+}
+const flipDirection = async page => { await openSettings(page); await page.click('#dirBtn'); await toggleMenu(page); };
 const reveal = page => page.click('#revealBtn');
 const pos = async page => Number(await page.locator('#posBig').innerText());
 async function markAll(page, key) {
@@ -113,43 +119,90 @@ for (const [w, h] of [[390, 844], [360, 580]]) test(`the type line sits at the s
   expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2);    // the two languages' headers differ by a pixel
 });
 
-test('each language keeps its own missed list', async ({ page }) => {
-  await fresh(page);
-  await reveal(page); await page.click('#missBtn');
-  await toggleMenu(page);
-  await expect(page.locator('#chips')).toContainText('Missed · 1');
-  await toggleMenu(page);
+test('switching language and back picks up the round where it was left, also after a reload', async ({ page }) => {
+  const errors = await fresh(page);
+  await grade(page, 3);
+  const before = await page.evaluate(() => [posBig.textContent, posOf.textContent, score.textContent, where.textContent, prompt.textContent]);
   await switchTo(page, 'Italian');
-  await toggleMenu(page);
-  await expect(page.locator('#chips')).not.toContainText('Missed');
-  await toggleMenu(page);
-  await reveal(page); await page.click('#missBtn'); await reveal(page); await page.click('#missBtn');
-  await toggleMenu(page);
-  await expect(page.locator('#chips')).toContainText('Missed · 2');
-  await toggleMenu(page);
+  await expect(page.locator('#where')).toHaveText('Due today');           // a language not yet opened today starts on Due
+  await grade(page, 1);
+  await page.waitForTimeout(500);
+  await page.reload();
+  await expect(page.locator('#where')).toHaveAttribute('data-lang', 'Italian');
   await switchTo(page, 'Arabic');
-  await toggleMenu(page);
-  await expect(page.locator('#chips')).toContainText('Missed · 1');
-  const keys = await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('vocab-missed-v1-')).sort());
-  expect(keys).toEqual(['vocab-missed-v1-ar', 'vocab-missed-v1-it']);
+  expect(await page.evaluate(() => [posBig.textContent, posOf.textContent, score.textContent, where.textContent, prompt.textContent])).toEqual(before);
+  await switchTo(page, 'Italian');
+  await expect(page.locator('#posBig')).toHaveText('2');
+  expect(errors).toEqual([]);
 });
 
-test('old term|english missed keys are migrated to ids', async ({ page }) => {
-  await page.goto('./');
+test('an old Missed list, in its old term|english form, starts those words in review', async ({ page }) => {
+  await page.goto('./data/languages.json');
   await page.evaluate(() => {
     localStorage.clear();
     localStorage.setItem('arabic-core-missed-v1', JSON.stringify(['من|from', 'في|in']));
   });
-  await page.reload();
-  await toggleMenu(page);
-  await expect(page.locator('#chips')).toContainText('Missed · 2');
-  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('vocab-missed-v1-ar')));
-  expect(stored.every(k => /^[0-9a-f]{12}$/.test(k))).toBe(true);
+  await page.goto('./');
+  await expect(page.locator('#where')).toHaveText('Due today');
+  const srs = await page.evaluate(() => JSON.parse(localStorage.getItem('vocab-srs-v1-ar')));
+  expect(Object.keys(srs)).toHaveLength(2);
+  expect(Object.values(srs).every(e => e.b === 1)).toBe(true);
+  expect(await page.evaluate(() => localStorage.getItem('arabic-core-missed-v1'))).not.toBeNull();   // left where it was
+});
+
+test('a second tab does not write older progress over the first', async ({ page, context }) => {
+  await fresh(page);
+  const other = await context.newPage();
+  await other.goto('./');
+  await expect(other.locator('#posBig')).toHaveText('1');
+  await grade(page, 3);
+  await grade(other, 4);                                                  // cards 1-3 again, then a fourth
+  const records = await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('vocab-srs-v1-ar'))));
+  expect(records).toHaveLength(4);
+  expect(records.filter(e => e.n === 2)).toHaveLength(3);
+});
+
+test('a record that cannot be read is kept aside, and said so', async ({ page }) => {
+  await page.goto('./data/languages.json');
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('vocab-srs-v1-ar', '{oops'); });
+  await page.goto('./');
+  await expect(page.locator('#warn')).toContainText('could not be read');
+  await grade(page, 1);
+  expect(await page.evaluate(() => localStorage.getItem('vocab-damaged-vocab-srs-v1-ar'))).toBe('{oops');
+});
+
+test('when storage is full, the app says progress is not being saved', async ({ page }) => {
+  await fresh(page);
+  await expect(page.locator('#warn')).toBeHidden();
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+  await grade(page, 1);
+  await expect(page.locator('#warn')).toContainText('not being saved');
+});
+
+test('the direction is remembered into another day', async ({ page }) => {
+  await fresh(page);
+  await flipDirection(page);
+  await page.goto('./data/languages.json');
+  await page.evaluate(() => localStorage.removeItem('vocab-session-v1'));
+  await page.goto('./');
+  await expect(page.locator('#dirBtn')).toContainText('English → Arabic');
+});
+
+test('an earned milestone shows as earned in Progress without finishing a round', async ({ page }) => {
+  await fresh(page);
+  const ids = await wordIds(page);
+  await page.goto('./data/languages.json');
+  await page.evaluate(ids => localStorage.setItem('vocab-srs-v1-ar', JSON.stringify(Object.fromEntries(ids.slice(0, 10).map(id =>
+    [id, { b: 3, due: '2999-01-01', n: 3, ok: 3, last: '2000-01-01', f: '2000-01-01', d: null }])))), ids);
+  await page.goto('./');
+  await toggleMenu(page); await page.click('#progressBtn');
+  await expect(page.locator('#awardList li.done')).toContainText('First steps');
+  await expect(page.locator('#award')).toContainText('First steps');
 });
 
 test('a reload restores the session: same card, score, direction', async ({ page }) => {
   await fresh(page, { lang: 'it' });
-  await toggleMenu(page); await page.click('#dirBtn'); await toggleMenu(page);
+  await flipDirection(page);
   await reveal(page); await page.click('#okBtn');
   await reveal(page); await page.click('#missBtn');
   await reveal(page);
@@ -394,7 +447,7 @@ test.describe('with animations on', () => {
 test('no errors in a normal session', async ({ page }) => {
   const errors = await fresh(page);
   await reveal(page); await page.click('#okBtn');
-  await toggleMenu(page); await page.click('#quizBtn'); await page.click('#quizBtn'); await page.click('#shuffleBtn'); await toggleMenu(page);
+  await openSettings(page); await page.click('#shuffleBtn'); await toggleMenu(page);
   await switchTo(page, 'Italian');
   await reveal(page); await page.click('#missBtn');
   await page.reload();
@@ -416,10 +469,6 @@ test('screenshots match the references', async ({ page }, info) => {
   await shot('ar_revealed');
   await toggleMenu(page); await page.waitForTimeout(250);
   await shot('menu');
-  await toggleMenu(page);
-  await toggleMenu(page); await page.click('#quizBtn'); await toggleMenu(page); await page.waitForTimeout(250);
-  await shot('ar_quiz');
-  await toggleMenu(page); await page.click('#quizBtn');
   await page.click('.lang:nth-child(2)'); await page.waitForTimeout(500);
   await toggleMenu(page); await page.waitForTimeout(200);
   await reveal(page); await page.waitForTimeout(250);
@@ -501,7 +550,7 @@ test('sets are shuffled by default, dealt afresh each time, and switching it off
   const deals = new Set();
   for (let i = 0; i < 4; i++) deals.add(await deal());
   expect(deals.size).toBeGreaterThan(1);
-  await toggleMenu(page);
+  await openSettings(page);
   await page.click('#shuffleBtn');
   await page.reload();
   await expect(page.locator('#shuffleBtn')).toHaveAttribute('aria-pressed', 'false');
@@ -526,6 +575,30 @@ test('progress: one dot per word, tapping one names it, and set chips carry mast
   await toggleMenu(page);
   await expect(page.locator('#progressBody')).toBeHidden();
   expect(errors).toEqual([]);
+});
+
+test('the word map is one keyboard stop per set, and a screen reader hears the word, then its meaning', async ({ page }) => {
+  await fresh(page);
+  await expect(page.locator('#say')).toHaveText('في. ');
+  await reveal(page);
+  await expect(page.locator('#say')).toHaveText('في. in. ');
+  await toggleMenu(page); await page.click('#progressBtn');
+  await expect(page.locator('.dots button[tabindex="0"]')).toHaveCount(11);
+  await page.locator('.dots button').first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.dots button').nth(1)).toBeFocused();
+});
+
+test('a larger browser text size is followed, and every word still fits its card', async ({ page }) => {
+  await fresh(page);
+  const size = () => page.locator('.ex-t').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+  await reveal(page);
+  const usual = await size();
+  await page.addStyleTag({ content: 'html{font-size:20px}' });
+  await page.locator('#okBtn').click();
+  await reveal(page);
+  expect(await size()).toBeGreaterThanOrEqual(usual);
+  expect(await page.evaluate(() => { const b = document.getElementById('cardBody'); return b.scrollHeight - b.clientHeight; })).toBeLessThanOrEqual(1);
 });
 
 test('export then import brings progress back; a wrong file changes nothing', async ({ page }) => {
@@ -570,7 +643,7 @@ test('theme and romanisation choices apply at once and survive a reload', async 
   const root = page.locator('html');
   await reveal(page);
   await expect(page.locator('#a2')).toBeVisible();
-  await toggleMenu(page);
+  await openSettings(page);
   await page.locator('[data-theme-pick="dark"]').click();
   await expect(root).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(29, 26, 40)');
@@ -582,7 +655,7 @@ test('theme and romanisation choices apply at once and survive a reload', async 
   await page.reload();
   await expect(root).toHaveAttribute('data-theme', 'light');
   await expect(root).toHaveAttribute('data-rom', 'off');
-  await toggleMenu(page);
+  await openSettings(page);
   await page.locator('[data-theme-pick="auto"]').click();
   await expect(root).not.toHaveAttribute('data-theme', /.*/);
   await page.locator('#langs button').nth(1).click();
@@ -948,12 +1021,13 @@ for (const [w, h] of [[390, 844], [360, 580]]) test(`every button is at least 44
   await reveal(page);
   expect(await tooSmall(page)).toEqual([]);                      // includes the swipe tip
   await hide('tip');
-  for (const id of ['toast', 'award']){ await unhide(id); expect(await tooSmall(page)).toEqual([]); await hide(id); }
-  await toggleMenu(page); await page.click('#progressBtn');
-  await page.click('#sanctuaryBtn');
-  await unhide('confirm', 'importConfirm', 'retireConfirm');
+  for (const id of ['toast', 'award', 'warn']){ await unhide(id); expect(await tooSmall(page)).toEqual([]); await hide(id); }
+  await openSettings(page);
   expect(await tooSmall(page)).toEqual([]);
-  await hide('confirm');
+  await page.click('#progressBtn');
+  await page.click('#sanctuaryBtn');
+  await unhide('importConfirm', 'retireConfirm');
+  expect(await tooSmall(page)).toEqual([]);
   await toggleMenu(page);
   await markAll(page, '#missBtn');
   await expect(page.locator('#summary')).toBeVisible();
@@ -1283,7 +1357,7 @@ async function seeded(page, { lang = 'ar', boxes = [2, 4], dir = 'fwd' } = {}) {
   }, [lang, file.map(w => w.id), boxes]);
   await page.goto('./');
   await expect(page.locator('#where')).toContainText('Due today');
-  if (dir === 'rev') { await toggleMenu(page); await page.click('#dirBtn'); await toggleMenu(page); }
+  if (dir === 'rev') await flipDirection(page);
   return { errors, words: file };
 }
 const record = (page, id, lang = 'ar') => page.evaluate(([k, id]) => JSON.parse(localStorage.getItem(k))[id], ['vocab-srs-v1-' + lang, id]);
@@ -1318,7 +1392,6 @@ test('typed check: a wrong answer is a miss, and can be accepted once a day', as
   await page.click('#checkAccept');
   await expect(page.locator('#checkVerdict')).toHaveText('✓ Accepted');
   expect((await record(page, words[0].id)).b).toBe(3);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vocab-missed-v1-ar')))).toEqual([]);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vocab-accepted-v1')))).toMatchObject([{ lang: 'ar', id: words[0].id, typed: 'inner part' }]);
   await page.click('#checkNext');
   await answer(page, 'nonsense');
@@ -1479,7 +1552,7 @@ test('chirps are off until switched on in the menu', async ({ page }) => {
   const at = await petAt(page);
   await page.mouse.click(at.x, at.y);
   expect(await page.evaluate(() => window.notes)).toBe(0);
-  await toggleMenu(page);
+  await openSettings(page);
   await expect(page.locator('#soundBtn')).toHaveAttribute('aria-pressed', 'false');
   await page.click('#soundBtn');
   await expect(page.locator('#soundBtn')).toHaveAttribute('aria-pressed', 'true');

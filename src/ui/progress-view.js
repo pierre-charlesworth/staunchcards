@@ -1,14 +1,14 @@
 /* The Progress section of the menu: headline numbers, one dot per word, 12 weeks of activity, export and import.
    Built only while the section is open. */
 import { $ } from '../dom.js';
+import { el, niceDate as nice } from './el.js';
 import { L, WORDS, SETS, srs } from '../state.js';
 import { dayKey, stageOf, counts, heatWeeks, heatLevel, makeBackup, parseBackup, BACKUP_KEY, AWARDS, awardKey } from '../srs-core.js';
 import { loadAwards } from '../awards.js';
+import { announceAwards } from './award-toast.js';
 import { dayRecord } from '../goal.js';
 
 export const STAGES = [['new', 'New'], ['learning', 'Learning'], ['familiar', 'Familiar'], ['known', 'Known']];
-const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
-const nice = key => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }); };
 
 /* The thin stacked bar under a set chip. */
 export function stageBar(ids){
@@ -35,6 +35,15 @@ export function setProgress(open){
   if (open) renderProgressView();
 }
 
+const STEP = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -18, ArrowDown: 18 };     // 18 dots to a row
+function walk(e){
+  const dots = [...e.currentTarget.children], at = dots.indexOf(e.target), to = dots[at + STEP[e.key]];
+  if (!(e.key in STEP)) return;
+  e.preventDefault(); e.stopPropagation();          // the arrows are the card's everywhere else
+  if (!to) return;
+  e.target.tabIndex = -1; to.tabIndex = 0; to.focus();
+}
+
 export function renderProgressView(){
   const today = dayKey(), c = counts(srs, WORDS.map(w => w.id), today);
   $('headline').textContent = 'Known ' + c.known + ' · Familiar ' + c.familiar + ' · Due today ' + c.due;
@@ -51,14 +60,17 @@ export function renderProgressView(){
       b.addEventListener('click', () => {
         map.querySelector('[aria-current]')?.removeAttribute('aria-current');
         b.setAttribute('aria-current', 'true');
-        const term = el('b', '', w.term); term.lang = L.id; term.dir = L.rtl ? 'rtl' : 'ltr';
+        const term = el('b', L.rtl ? 'script-ar' : '', w.term); term.lang = L.id; term.dir = L.rtl ? 'rtl' : 'ltr';
         $('wordInfo').replaceChildren(term, document.createTextNode(describe(w)));
       });
+      b.tabIndex = grid.children.length ? -1 : 0;
       grid.append(b);
     }
+    grid.addEventListener('keydown', walk);
     map.append(grid);
   }
 
+  announceAwards();                                  // anything earned since the last finished round
   const have = loadAwards();
   $('awardList').replaceChildren(...AWARDS.map(a => {
     const date = have[awardKey(a, L.id)], li = el('li', date ? 'done' : 'todo');

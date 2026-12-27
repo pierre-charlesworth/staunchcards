@@ -1,17 +1,17 @@
 /* Daily goal and days practised: loading, saving and counting. The rules are in srs-core.js. */
 import { goal, setGoal, idxsFor } from './state.js';
 import { GOALS, DEFAULT_GOAL, recordDay, goalDays, dayKey } from './srs-core.js';
+import * as store from './storage.js';
 
 export const GOAL_KEY = 'vocab-goal-v1';
 export const DAYS_KEY = 'vocab-days-v1';
 let days = {};
-const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
-function read(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } }
 
 export function loadGoal(){
-  const g = read(GOAL_KEY), d = read(DAYS_KEY);
-  setGoal(GOALS.includes(g) ? g : DEFAULT_GOAL);
-  days = d && typeof d === 'object' && !Array.isArray(d) ? d : {};
+  const g = store.getJSON(GOAL_KEY, v => GOALS.includes(v)), d = store.getJSON(DAYS_KEY);
+  setGoal(g ?? DEFAULT_GOAL);
+  days = {};
+  for (const k in d) if (store.isObject(d[k])) days[k] = d[k];
 }
 export function today(){
   const key = dayKey(), d = days[key] || { g: 0, ok: 0, goal: false };
@@ -24,7 +24,7 @@ export const allDays = () => days;
 export function countCard(ok){
   const was = today().met;
   days = recordDay(days, dayKey(), ok, goal, idxsFor('__due').length === 0);
-  save(DAYS_KEY, days);
+  store.setJSON(DAYS_KEY, days);
   return !was && today().met;
 }
 /* A card counted as missed turned out right. */
@@ -32,15 +32,15 @@ export function fixCard(){
   const key = dayKey(), d = days[key];
   if (!d) return;
   days = { ...days, [key]: { ...d, ok: d.ok + 1 } };
-  save(DAYS_KEY, days);
+  store.setJSON(DAYS_KEY, days);
 }
 /* A lower goal can already be met by the cards done today. A higher one never takes a met day away. */
 export function chooseGoal(n){
   if (!GOALS.includes(n)) return false;
-  setGoal(n); save(GOAL_KEY, n);
+  setGoal(n); store.setJSON(GOAL_KEY, n);
   const key = dayKey(), d = days[key];
   if (!d || d.goal || d.g < n) return false;
   days = { ...days, [key]: { ...d, goal: true } };
-  save(DAYS_KEY, days);
+  store.setJSON(DAYS_KEY, days);
   return true;
 }

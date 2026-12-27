@@ -267,13 +267,13 @@ const tokens = text => text.toLowerCase().split(/[^\p{L}\p{M}]+/u).filter(Boolea
 /* Something for a creature to mutter: { id, text, help } from a word already met, or null.
    Never the card on screen (avoid), nor a sentence containing it. group narrows it to one word set.
    A word still being learned comes with its meaning; a Familiar one is left to be read. */
-export function chatter(words, srs, missed, { form = 0, avoid = null, group = null, ar = false } = {}, random = Math.random){
+export function chatter(words, srs, { form = 0, avoid = null, group = null, ar = false } = {}, random = Math.random){
   const shaky = [], strong = [];
   for (const w of words){
     if ((group && w.set !== group) || (avoid && (w.id === avoid.id || w.term === avoid.term || w.en === avoid.en))) continue;
-    if (!srs[w.id] && !missed.has(w.id)) continue;
+    if (!srs[w.id]) continue;
     const s = stageOf(srs[w.id]);
-    (!missed.has(w.id) && (s === 'familiar' || s === 'known') ? strong : shaky).push(w);
+    (!srs[w.id].m && (s === 'familiar' || s === 'known') ? strong : shaky).push(w);
   }
   const pool = shaky.length && (!strong.length || random() < SHAKY_SHARE) ? shaky : strong;
   if (!pool.length) return null;

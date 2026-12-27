@@ -1,6 +1,7 @@
 /* The sanctuary section of the menu: retired creatures of both languages wandering together, never hungry, and the way a
    creature gets there. The canvas runs only while the section is open; with reduced motion they stand still. */
 import { $ } from '../dom.js';
+import { niceDate } from './el.js';
 import { LANGS } from '../state.js';
 import { sanctuary } from '../pet.js';
 import { dispatch } from '../actions.js';
@@ -21,7 +22,6 @@ const run = () => { if (seen && !reduced()) loop.start(); else loop.stop(); };
 new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); }).observe(canvas);
 onReduced(() => { for (const c of herd){ c.idle = null; c.walking = false; } run(); draw(); });
 const between = (a, b) => a + Math.random() * (b - a);
-const nice = key => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }); };
 
 export const sanctuaryOpen = () => !$('sanctuaryBody').hidden;
 export function setSanctuary(open){
@@ -52,7 +52,7 @@ export function renderSanctuary(){
   $('sanctuaryNote').textContent = n ? '' : 'Nobody here yet. A creature fed on ' + RETIRE_AFTER + ' days can retire here.';
   $('retirees').replaceChildren(...retired.map(c => {
     const li = document.createElement('li');
-    for (const text of [c.name, 'retired ' + nice(c.on)]) li.append(Object.assign(document.createElement('span'), { textContent: text }));
+    for (const text of [c.name, 'retired ' + niceDate(c.on, true)]) li.append(Object.assign(document.createElement('span'), { textContent: text }));
     return li;
   }));
   $('retirers').replaceChildren(...living.map(c => {

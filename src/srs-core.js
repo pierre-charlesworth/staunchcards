@@ -78,6 +78,14 @@ export function dueDeck(srs, ids, today, goal){
    Any other round can be restarted. */
 export const againOffer = (set, dueLeft) => set !== '__due' ? 'restart' : dueLeft > 0 ? 'more' : 'sets';
 
+/* The word ids on a saved Missed list, from its stored text. Older versions saved "term|english" instead of ids. */
+export function oldMissedIds(raw, words){
+  let keys;
+  try { keys = JSON.parse(raw || '[]'); } catch(e){ return []; }
+  if (!Array.isArray(keys)) return [];
+  const byOld = new Map(words.map(w => [w.term + '|' + w.en, w.id])), known = new Set(words.map(w => w.id));
+  return [...new Set(keys.map(k => byOld.get(k) ?? k).filter(k => known.has(k)))];
+}
 /* Words on the old Missed list start in box 1, due today. */
 export function seedFromMissed(ids, today){
   const srs = {};
@@ -131,7 +139,7 @@ export function heatWeeks(today, weeks = 12){
 export const heatLevel = n => !n ? 0 : n < 5 ? 1 : n < 10 ? 2 : n < 20 ? 3 : 4;
 
 /* Progress backup. Only the app's own keys go out, and only those come back in. */
-export const BACKUP_KEY = /^vocab-((srs|missed)-v1-[a-z]{2,3}|days-v1|accepted-v1|goal-v1|shuffle-v1|language-v1|theme-v1|rom-v1|sound-v1|awards-v1|pet-v1-[a-z]{2,3})$/;
+export const BACKUP_KEY = /^vocab-((srs|missed)-v1-[a-z]{2,3}|days-v1|accepted-v1|goal-v1|shuffle-v1|dir-v1|language-v1|theme-v1|rom-v1|sound-v1|awards-v1|pet-v1-[a-z]{2,3})$/;
 export function makeBackup(entries, today){
   const data = {};
   for (const [k, v] of entries) if (BACKUP_KEY.test(k)) data[k] = v;
@@ -147,6 +155,7 @@ export function parseBackup(text){
     for (const [k, v] of Object.entries(f.data)){
       if (!BACKUP_KEY.test(k) || typeof v !== 'string') return null;
       if (k === 'vocab-language-v1'){ if (!/^[a-z]{2,3}$/.test(v)) return null; }
+      else if (k === 'vocab-dir-v1'){ if (!/^(fwd|rev)$/.test(v)) return null; }
       else if (k === 'vocab-theme-v1'){ if (!/^(auto|light|dark)$/.test(v)) return null; }
       else if (k === 'vocab-awards-v1'){
         const x = JSON.parse(v);

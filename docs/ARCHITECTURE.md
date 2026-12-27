@@ -22,7 +22,8 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 |---|---|
 | `src/main.js` | Boot: wires buttons, restores the session, registers the service worker |
 | `src/actions.js` | `dispatch()` and every state change |
-| `src/state.js` | Shared state and how decks are built (set, Due, Missed) |
+| `src/storage.js` | All reading and writing of `localStorage`: keeps unreadable records, reports failed writes |
+| `src/state.js` | Shared state and how decks are built (a set, or Due) |
 | `src/data.js` | Loads and caches word lists, switches language |
 | `src/dom.js` | `$()` shorthand |
 | `src/srs-core.js` | Pure rules: review boxes, daily goal, milestones, backup format |
@@ -30,7 +31,7 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/srs.js` | Loads, grades and saves review records |
 | `src/goal.js` | Daily goal and days practised |
 | `src/awards.js` | Milestones earned |
-| `src/store.js` | Missed list, last language, shuffle setting |
+| `src/store.js` | Shuffle and direction settings, the first-flip flag, accepted answers |
 | `src/session.js` | Remembers your place for the rest of the study day, and the last set used |
 | `src/prefs.js` | Theme and romanisation settings |
 | `src/audio.js` | Plays MP3s, falls back to the browser voice |
@@ -38,6 +39,7 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/motion.js` | Timings and easing (for the CSS too), the 30-a-second ticker, reduced-motion check |
 | `src/genes.js` | Pure rules: the genes a creature carries, kept for breeding |
 | `src/pet-core.js` | Pure rules: hatching, feeding, moods, evolution, items, speech |
+| `src/floor-core.js` | Pure rules: the creature's caption, its clip, items in play |
 | `src/pet-life.js` | Pure rules: time of day, temperament, touch, study reactions, coming back, chirp notes |
 | `src/chirp.js` | Plays the creature's chirps with WebAudio |
 | `src/pet.js` | Loads and saves the creature |
@@ -48,12 +50,15 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/ui/check.js` | The typed check on the card |
 | `src/ui/strip.js` | Neighbouring words above the card |
 | `src/ui/menu.js` | Slide-out menu |
+| `src/ui/award-toast.js` | Announces newly earned milestones |
 | `src/ui/progress-view.js` | Progress section, export and import |
 | `src/ui/anim.js` | Card flip and fly-off, strip and end-of-round animations |
 | `src/ui/pet-draw.js` | Loads the sheets, and draws an egg or a creature |
 | `src/ui/rename.js` | Renaming the floor's creature from the menu |
 | `src/ui/sanctuary.js` | The sanctuary section of the menu, and retiring |
 | `src/ui/book.js` | The collection book inside the sanctuary section |
+| `src/ui/floor-icons.js` | The small pixel pictures on the floor |
+| `src/ui/el.js` | Small helpers for building the menu sections |
 | `src/ui/floor.js` | Draws the floor, creature, food, items and speech bubble |
 | `src/styles/` | CSS, one file per area; colours are in `tokens.css` |
 | `tools/validate.py` | Checks the word lists |
@@ -78,7 +83,8 @@ Each language has 500 words in 11 sets. Line order is the order new words are in
 | `localStorage` key | Holds |
 |---|---|
 | `vocab-srs-v1-<lang>` | Review record per word id; `r` counts due reviews got right since Known |
-| `vocab-missed-v1-<lang>` | Missed word ids |
+| `vocab-dir-v1` | Which way round cards are asked (`fwd` or `rev`) |
+| `vocab-damaged-<key>` | The first unreadable copy of a record, kept before anything writes over it |
 | `vocab-pet-v1-<lang>` | Creature: species, form, birth day, its own goal days, food given today, items, nickname, last hello, today's cheered words, `rare`, `egg`, `temper`, `seen` (ms of the last visit), `find` (`{ id, on }`), `back` (day of the last welcome), `genes` (see **Genes**) |
 | `vocab-days-v1`, `vocab-goal-v1` | Cards per day, chosen goal (both languages together) |
 | `vocab-awards-v1` | Milestones and their dates |
@@ -86,9 +92,20 @@ Each language has 500 words in 11 sets. Line order is the order new words are in
 | `vocab-accepted-v1` | Answers accepted by hand: `{day, lang, id, typed}`, to improve the `accept` lists |
 | `vocab-tips-v1` | Set at the first card flip |
 | `vocab-language-v1`, `vocab-shuffle-v1`, `vocab-theme-v1`, `vocab-rom-v1`, `vocab-sound-v1` | Settings (creature sounds are off unless this is `true`) |
-| `vocab-missed-legacy-<lang>`, `arabic-core-missed-v1` | Old formats, read for migration |
+| `vocab-missed-v1-<lang>`, `arabic-core-missed-v1` | The Missed list of older versions: read once to start those words in review, never written |
 
-Export and import in the menu cover all of these except the session, the tips flag and the old formats (`BACKUP_KEY` in `srs-core.js`).
+Export and import in the menu cover all of these except the session, the tips flag, the damaged copies and the
+`arabic-core` list (`BACKUP_KEY` in `srs-core.js`).
+
+The session record also holds `rounds`: the round left in each other language, so that switching back picks it up.
+
+**Not losing it** (`storage.js`). A record that can't be read is copied aside and said so; a write that fails is said
+so. When another tab saves review records, days or the goal, this one reads them in before it writes again. The first
+graded card asks the browser to keep the data (`navigator.storage.persist()`); it may refuse.
+
+## The menu
+Language, sets, the daily goal, Progress, Rename, the Sanctuary, then **Settings** (direction, shuffle, romanisation,
+creature sounds, theme). Text sizes are in `rem`, so they follow the browser's text size.
 
 ## Review rules
 - A day starts at 04:00 local time.
@@ -104,7 +121,7 @@ Export and import in the menu cover all of these except the session, the tips fl
 A card whose right answer would move the word into box 3 or 5 (`needsCheck`: due, in box 2 or 4) can't be turned over or
 marked. Foreign to English asks for the meaning to be typed; English to foreign offers four words, from the same set
 where it can and never sharing a meaning (`choices`). Right moves it up, wrong is a miss and shows the answer. **Skip**
-keeps the box, makes it due tomorrow and counts towards nothing. Quizzer view has no check.
+keeps the box, makes it due tomorrow and counts towards nothing.
 
 Matching (`match.js`) ignores capitals, punctuation, brackets and a leading to/a/an/the. A right answer is any part of
 `en` or anything in `accept`. Answers of 5 or more letters allow one typo (swapped neighbours count as one), unless what
@@ -243,7 +260,8 @@ skateboard and suitcase standing on top (`RIDES`).
 
 **Art.** Each form has a sheet, `public/pet/forms/<lang>-<line>-<form>.png`: rows idle, walk right, walk left, sleep,
 turn, groggy, curl, tilt, scratch and back, of 64px frames. `-rare.png` beside it is the same sheet in the line's rare colour. They are baked from 3D models and committed; the app has no 3D code. A sheet loads when its creature
-is first drawn, and all are precached for offline. The grown forms are tall, so they stand towards the front of the floor
+is first drawn, and the first forms are precached for offline; the grown ones are
+cached when first shown, and the next form is fetched ahead. The grown forms are tall, so they stand towards the front of the floor
 and hop less. Eggs come from `eggs.png`.
 
 With reduced motion the creature does not move or visit items: an idle move shows as one still pose for a few seconds
@@ -274,12 +292,14 @@ current and retired creatures (`collection()`), so earlier ones count and nothin
 form up to its own as met.
 
 ## Offline and updates
-`vite-plugin-pwa` precaches everything except audio. MP3s are cached as they are played (up to 1,200).
+`vite-plugin-pwa` precaches everything except audio and the grown creature sheets. MP3s are cached as they are played
+(up to 1,200), grown sheets as they are shown.
 A new version waits until the person taps **Reload**.
 
 ## Tests and deploy
 The browser tests run in whatever time zone makes it early afternoon (`playwright.config.js`), as the creature goes by the hour.
 - `tests/unit/`: the pure rules and the file map.
+- `tests/offline.spec.js`: the app with no network, and the "new version" message.
 - `tests/smoke.spec.js`: behaviour in light and dark at phone size, with screenshots compared to `tests/reference/`.
 - `.github/workflows/deploy.yml`: every push runs the word checks and all tests; `main` then builds and deploys to Pages.
 - `vite.config.js` sets `base: '/staunchcards/'`; change it if the repo is renamed.
