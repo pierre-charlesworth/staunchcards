@@ -4,7 +4,7 @@ import { $ } from '../dom.js';
 import { L, S, WORDS, srs } from '../state.js';
 import { LINES, WAKE_DAYS, MIDDLE_AT, FINAL_AT, LATER_MIDDLE_AT, LATER_FINAL_AT, ITEMS, eggRow, chatter, itemSpot, itemAt,
   IDLES, COMMON, STILL_FOR, GREETINGS, leeches, leechToName, bugSpot, floorTap, fullName, pickIdle, idlePose, stillPose, isDark } from '../pet-core.js';
-import { drawCreature, drawEgg, sizeOf, lowest, onArt } from './pet-draw.js';
+import { drawCreature, drawEgg, sizeOf, lowest, onArt, art } from './pet-draw.js';
 import { frameFor, stepGait } from '../pet-sheets.js';
 import { petState, leavePet } from '../pet.js';
 import { TEMPERS, timeOfDay, STIR_FOR, quickTap, BACK_FOR, stroke, TILT_AFTER, mayReact, FINDS } from '../pet-life.js';
@@ -272,6 +272,7 @@ export function renderFloor(res){
     else if (next.rare) glint = setTimeout(() => { glint = 0; draw(); }, 2000);
   }
   state = next;
+  if (next.species !== null && next.form < 2) art(L.id, next.species, next.form + 1, next.rare);   // fetched ahead, for growing offline
   const had = bugs.length;
   bugs = next.species === null ? [] : leeches(WORDS, srs);
   if (had && !bugs.length && !reduced() && !switched && next.species !== null) {

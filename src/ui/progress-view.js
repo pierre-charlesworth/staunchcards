@@ -36,6 +36,15 @@ export function setProgress(open){
   if (open) renderProgressView();
 }
 
+const STEP = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -18, ArrowDown: 18 };     // 18 dots to a row
+function walk(e){
+  const dots = [...e.currentTarget.children], at = dots.indexOf(e.target), to = dots[at + STEP[e.key]];
+  if (!(e.key in STEP)) return;
+  e.preventDefault(); e.stopPropagation();          // the arrows are the card's everywhere else
+  if (!to) return;
+  e.target.tabIndex = -1; to.tabIndex = 0; to.focus();
+}
+
 export function renderProgressView(){
   const today = dayKey(), c = counts(srs, WORDS.map(w => w.id), today);
   $('headline').textContent = 'Known ' + c.known + ' · Familiar ' + c.familiar + ' · Due today ' + c.due;
@@ -52,11 +61,13 @@ export function renderProgressView(){
       b.addEventListener('click', () => {
         map.querySelector('[aria-current]')?.removeAttribute('aria-current');
         b.setAttribute('aria-current', 'true');
-        const term = el('b', '', w.term); term.lang = L.id; term.dir = L.rtl ? 'rtl' : 'ltr';
+        const term = el('b', L.rtl ? 'script-ar' : '', w.term); term.lang = L.id; term.dir = L.rtl ? 'rtl' : 'ltr';
         $('wordInfo').replaceChildren(term, document.createTextNode(describe(w)));
       });
+      b.tabIndex = grid.children.length ? -1 : 0;
       grid.append(b);
     }
+    grid.addEventListener('keydown', walk);
     map.append(grid);
   }
 

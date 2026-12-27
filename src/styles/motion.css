@@ -20,7 +20,7 @@ main{position:relative}
 .circ:active:not(:disabled),.step:active:not(:disabled){transform:scale(.94)}
 
 /* Keyboard shortcuts, shown only where there is a keyboard */
-.keys{display:none;margin:0;color:var(--muted);font-size:13px}
+.keys{display:none;margin:0;color:var(--muted);font-size:.8125rem}
 @media (min-width:700px) and (hover:hover) and (pointer:fine){.keys{display:block}}
 
 /* Perfect round */

@@ -577,6 +577,30 @@ test('progress: one dot per word, tapping one names it, and set chips carry mast
   expect(errors).toEqual([]);
 });
 
+test('the word map is one keyboard stop per set, and a screen reader hears the word, then its meaning', async ({ page }) => {
+  await fresh(page);
+  await expect(page.locator('#say')).toHaveText('في. ');
+  await reveal(page);
+  await expect(page.locator('#say')).toHaveText('في. in. ');
+  await toggleMenu(page); await page.click('#progressBtn');
+  await expect(page.locator('.dots button[tabindex="0"]')).toHaveCount(11);
+  await page.locator('.dots button').first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.dots button').nth(1)).toBeFocused();
+});
+
+test('a larger browser text size is followed, and every word still fits its card', async ({ page }) => {
+  await fresh(page);
+  const size = () => page.locator('.ex-t').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+  await reveal(page);
+  const usual = await size();
+  await page.addStyleTag({ content: 'html{font-size:20px}' });
+  await page.locator('#okBtn').click();
+  await reveal(page);
+  expect(await size()).toBeGreaterThanOrEqual(usual);
+  expect(await page.evaluate(() => { const b = document.getElementById('cardBody'); return b.scrollHeight - b.clientHeight; })).toBeLessThanOrEqual(1);
+});
+
 test('export then import brings progress back; a wrong file changes nothing', async ({ page }) => {
   await fresh(page);
   await grade(page, 3);

@@ -64,6 +64,15 @@ export function renderProgress(){
   $('fwdBtn').disabled = !n || S.done || prevMark === undefined;
 }
 
+/* What a screen reader is told about the card: each part in its own language, and only when it changes. */
+let said = '';
+function announce(...parts){
+  const key = parts.map(([text]) => text).join('|');
+  if (key === said) return;
+  said = key;
+  $('say').replaceChildren(...parts.filter(([text]) => text).map(([text, lang]) => Object.assign(document.createElement('span'), { textContent: text + '. ', lang })));
+}
+
 /* The card (or the end-of-round summary). Text and attributes are updated in place. */
 export function renderCard(){
   const n = S.order.length;
@@ -78,10 +87,11 @@ export function renderCard(){
     sum.hidden = true; card.hidden = false; $('award').hidden = true;
     $('prompt').className = 'prompt en'; $('prompt').textContent = 'Nothing here yet'; card.classList.remove('open');
     $('answer').hidden = true; $('hint').hidden = false; $('hint').textContent = 'Open the menu and pick a set to start.';
+    announce(['Nothing here yet', 'en']);
     return;
   }
   if (S.done){
-    stopAudio(); ui.spokenKey = '';
+    stopAudio(); ui.spokenKey = ''; announce();
     card.hidden = true; sum.hidden = false;
     $('sumText').textContent = okN + ' of ' + n + ' got it, ' + missN + ' missed.' + (skipN ? ' ' + skipN + ' skipped.' : '');
     $('sumGains').replaceChildren(...gainLines(Object.values(S.gains), S.goalMet).map(text => {
@@ -128,6 +138,8 @@ export function renderCard(){
   $('hint').hidden = show;
   $('hint').textContent = 'Tap to show the answer';
   card.toggleAttribute('data-flipped', hasFlipped());
+  const word = [w.term, L.id], meaning = [w.en, 'en'], asked = S.dir === 'fwd' ? word : meaning;
+  announce(...(show && !S.checks[S.order[S.pos]] ? [asked, S.dir === 'fwd' ? meaning : word] : [asked]));
   renderCheck(w);                                     // takes the card over when this one has to be earned
   prefetchAudio();
 }
