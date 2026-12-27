@@ -2,11 +2,13 @@
    With reduced motion nothing moves: the picture is redrawn only when something changes. */
 import { $ } from '../dom.js';
 import { L, S, WORDS, srs } from '../state.js';
-import { LINES, WAKE_DAYS, MIDDLE_AT, FINAL_AT, LATER_MIDDLE_AT, LATER_FINAL_AT, ITEMS, eggRow, chatter, itemSpot, itemAt,
+import { LINES, ITEMS, eggRow, chatter, itemSpot, itemAt,
   IDLES, COMMON, STILL_FOR, GREETINGS, leeches, leechToName, bugSpot, floorTap, fullName, pickIdle, idlePose, stillPose, isDark } from '../pet-core.js';
 import { drawCreature, drawEgg, sizeOf, lowest, onArt, art } from './pet-draw.js';
 import { frameFor, stepGait } from '../pet-sheets.js';
 import { petState, leavePet } from '../pet.js';
+import { captionFor, clipNow, playing } from '../floor-core.js';
+import { icon } from './floor-icons.js';
 import { TEMPERS, timeOfDay, STIR_FOR, quickTap, BACK_FOR, stroke, TILT_AFTER, mayReact, FINDS } from '../pet-life.js';
 import { chirp } from '../chirp.js';
 import { reduced, onReduced, ticker } from '../motion.js';
@@ -17,31 +19,6 @@ const SCALE = 2, H = 52, MAX_FOOD = 8, BACK = 37, PLAY = 2.8, HOP = .5;   // BAC
 // how far to the side of an item the creature stands; 0 means on or under it (18 for the rest, so the item stays in view)
 const BESIDE = { skateboard: 0, suitcase: 0, bunting: 0 };
 const RIDES = { skateboard: 7, suitcase: 10 };      // the ones it gets up on, and how high that is
-const ICON = {
-  bug: [['.k...k.', '..kkk..', 'kkgwgkk', '.kgggk.', 'kkgggkk', '..kkk..', '.k...k.'], { k: '#282030', g: '#8cd030', w: '#fff' }],
-  z: [['kkkk', '..k.', '.k..', 'kkkk'], { k: '#5060a8' }],
-  blob: [['.r.g.', 'rrbgg', '.bbb.', 'y.b.v'], { r: '#e8505c', g: '#60c070', b: '#68a8f0', y: '#ffd942', v: '#a878d8' }],
-  steam: [['.s', 's.', '.s', 's.'], { s: '#a0a8b8' }],
-  heart: [['.r.r.', 'rwrrr', 'rrrrr', '.rrr.', '..r..'], { r: '#e8505c', w: '#fff' }],
-  spark: [['..y..', '..y..', 'yywyy', '..y..', '..y..'], { y: '#f8b838', w: '#fff' }],
-  moon: [['.yy', 'yy.', 'yy.', '.yy'], { y: '#f8c030' }],
-  note: [['..kk', '..k.', '..k.', 'kkk.', 'kk..'], { k: '#5060a8' }],
-  sun: [['y.y.y', '.ooo.', 'yooyy', '.ooo.', 'y.y.y'], { y: '#f8b838', o: '#f89828' }],
-  flower: [['.p.', 'pyp', '.p.'], { p: '#f080a0', y: '#f8c030' }],
-  leaf: [['..gg', '.ggg', 'ggg.', 'g...'], { g: '#48a858' }],
-  puff: [['.ss..', 'swwss', 'swwws', '.sss.'], { s: '#a0a8b8', w: '#fff' }],
-  drop: [['.b.', '.b.', 'bwb', 'bbb', '.b.'], { b: '#58a8e8', w: '#fff' }],
-  ask: [['.kk.', 'k..k', '..k.', '.k..', '....', '.k..'], { k: '#5060a8' }],
-  pebble: [['.sss.', 'swsss', 'sssdd', '.ddd.'], { s: '#a0a8b8', w: '#fff', d: '#687088' }],
-  feather: [['....bk', '..bbk.', '.bbkb.', '.bkb..', 'kbb...', 'k.....'], { b: '#68a8f0', k: '#404c86' }],
-  shell: [['..p..', '.pwp.', 'pwpwp', 'pwpwp', '.ooo.'], { p: '#f080a0', w: '#fff0d0', o: '#c87830' }],
-  button: [['.rrr.', 'rkrkr', 'rrrrr', 'rkrkr', '.rrr.'], { r: '#d85058', k: '#282030' }],
-  acorn: [['..k..', '.ddd.', 'ddddd', '.ooo.', '.ooo.', '..o..'], { k: '#282030', d: '#783818', o: '#e8a060' }],
-  bag: [['.........kk', '........kk.', '.......kk..', '..kk..kk...', '...kkkk....', '.krrrrrrk..', 'krrwrrrrrk.', 'krrrrrwrrk.', 'krrwrrrrrk.', '.krrrrrrk..', '..kkkkkk...'], { k: '#282030', r: '#d85058', w: '#fff' }],
-  ar: [['...k...', '..kbk..', '.kbwbk.', '.kbwbk.', '.kbbbk.', '.kbbdk.', '..kkk..'], { k: '#282030', b: '#a85828', w: '#e8a060', d: '#783818' }],
-  it: [['kkkkkkkkk', 'koooooook', '.kyrryyk.', '.kyrryyk.', '..kyyrk..', '...kyk...', '....k....'], { k: '#282030', o: '#c87830', y: '#ffd942', r: '#d84050' }],
-};
-
 const form = $('nameForm'), nameInput = $('nameInput');
 const answer = name => { dispatch({ type: 'name', lang, name }); };
 form.addEventListener('submit', e => { e.preventDefault(); nameInput.blur(); answer(nameInput.value); });
@@ -221,19 +198,9 @@ function tick(dt){
 
 function label(){
   const line = state.species === null ? null : LINES[lang][state.species];
-  const name = line && fullName(line.names[state.form], state.nick), left = WAKE_DAYS - state.woken;
-  const so = ' · ' + Math.min(state.done, state.goal) + '/' + state.goal + ' ' + L.name + ' cards today';
-  const feeling = { full: name, hungry: name + ' is hungry' + so, sad: name + ' is sad' + so, bag: name + ' is packing a bag' + so,
-    asleep: name + ' is asleep · ' + left + ' ' + (left === 1 ? 'more ' : '') + L.name + ' goal ' + (left === 1 ? 'day' : 'days') + ' to wake it' };
-  const toGo = (have, need, what) => Math.min(have, need) + '/' + need + ' ' + what + ' to evolve';
-  const next = state.form === 2 ? 'fully grown'
-    : state.later ? toGo(state.ate, state.form ? LATER_FINAL_AT : LATER_MIDDLE_AT, 'food')
-    : state.form ? toGo(state.known, FINAL_AT, 'Known') : toGo(state.familiar, MIDDLE_AT, 'Familiar');
-  const text = named ? named.text : hatching > 0 ? 'Hatching…' : evolving > 0 ? fullName(line.names[from], state.nick) + ' is evolving…'
-    : story && !showWords ? story.text : !line
-    ? 'Egg · ' + Math.min(state.answered, state.hatchAt) + ' of ' + state.hatchAt + (state.later ? ' answers to hatch' : ' words answered to hatch')
-    : showWords ? line.words + ' · ' + next + ' · ' + TEMPERS[state.temper].name
-    : curled() ? name + ' is curled up for the night' : feeling[state.mood];
+  const name = line && fullName(line.names[state.form], state.nick);
+  const text = captionFor(state, { line, language: L.name, told: named?.text, hatching: hatching > 0,
+    from: evolving > 0 ? from : null, story: story?.text, showWords, curled: curled() });
   box.dataset.time = line ? phase() : '';
   box.dataset.curled = curled() ? 'yes' : '';
   box.dataset.temper = state.temper || '';
@@ -403,23 +370,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) leave
 
 const spot = id => itemSpot(id, W);
 
-/* What an item does while the creature plays with it: how far it moves, and whether it flips. */
-function playing(id, p){
-  const swing = n => Math.sin(p / PLAY * n * Math.PI);       // n whole swings, so it is back in its place at the end
-  if (id === 'marbles') return { dx: Math.round(swing(12) * 2) };
-  if (id === 'ball') return { dx: Math.round(swing(4) * 4), dy: -Math.round(Math.abs(swing(6)) * 9) };
-  if (id === 'skateboard') return { dx: Math.round(swing(4) * 9) };
-  if (id === 'clock') return { dx: Math.floor(p * 16) % 2 ? 1 : -1 };
-  if (id === 'globe') return { flip: Math.floor(p * 8) % 2 === 1 };
-  return {};
-}
-
 /* How far up on its ride the creature is, 0 to 1: on and off in a few frames. */
 const aboard = () => visit?.started && RIDES[visit.id] ? Math.max(0, Math.min(1, (PLAY - visit.left) / .15, visit.left / .15)) : 0;
 
 function drawItem(id){
   const i = ITEMS.findIndex(x => x.id === id), x = spot(id), busy = visit && visit.started && visit.id === id;
-  const { dx = 0, dy = 0, flip = false } = busy ? playing(id, PLAY - visit.left) : {};
+  const { dx = 0, dy = 0, flip = false } = busy ? playing(id, (PLAY - visit.left) / PLAY) : {};
   ctx.save();
   // a ride comes forward to be under the creature's feet
   ctx.translate(x + dx, Math.round((drops[id] ?? BACK) + (busy ? aboard() * (feet() + 1 - BACK) : 0)) + dy);
@@ -442,13 +398,6 @@ function beat(id){
   if (id === 'bunting' || id === 'clock' || id === 'ball') jump();
 }
 
-function icon(name, cx, bottom, part = 1){
-  const [rows, colours] = ICON[name], n = Math.ceil(rows.length * part);
-  const left = Math.round(cx - rows[0].length / 2), top = Math.round(bottom - rows.length);
-  rows.slice(rows.length - n).forEach((row, j) => [...row].forEach((c, i) => {
-    if (c !== '.'){ ctx.fillStyle = colours[c]; ctx.fillRect(left + i, top + rows.length - n + j, 1, 1); }
-  }));
-}
 function burst(name, count){
   const up = Math.min(40, Math.max(24, size().tall - 4));
   for (let i = 0; i < count; i++) bits.push({ name, x: within(pet.x) + (i - (count - 1) / 2) * 8, y: feet() - up, vx: (i - (count - 1) / 2) * 4, vy: -12 - (i % 3) * 4, life: 1.4 + i * .15 });
@@ -508,7 +457,7 @@ function move(dt){
     const before = visit.beat;
     visit.left -= dt; visit.beat = Math.floor((PLAY - visit.left) / .7);
     pet.walking = false;
-    if (RIDES[visit.id]) pet.x = spot(visit.id) + (playing(visit.id, PLAY - visit.left).dx || 0);
+    if (RIDES[visit.id]) pet.x = spot(visit.id) + (playing(visit.id, (PLAY - visit.left) / PLAY).dx || 0);
     if (visit.beat !== before) beat(visit.id);
     if (visit.left <= 0){ visit = null; pet.wait = 2; label(); }
     return;
@@ -562,9 +511,8 @@ function draw(t = now){
   const still = reduced(), egg = state.species === null || hatching > 0;
   const playingWith = !still && visit && visit.started ? visit.id : '';
   const night = !egg && upAndAbout() && phase() === 'night', asleepNow = !egg && curled();
-  // its own clip for the moment: turned away comes first, then curled up, then a study reaction, then morning grogginess
-  const clip = egg ? '' : act?.kind === 'back' ? 'back' : asleepNow ? 'curl' : act?.kind === 'tilt' || act?.kind === 'scratch' ? act.kind
-    : !act && !pose0() && !pet.walking && pet.eat <= 0 && !playingWith && groggy() ? 'groggy' : '';
+  const clip = egg ? '' : clipNow({ act: act?.kind, curled: asleepNow, groggy: groggy(),
+    busy: !!pose0() || pet.walking || pet.eat > 0 || !!playingWith });
   const happy = act?.kind === 'tap' || act?.kind === 'hearts';
   const pose = clip ? null : pose0();
   // while evolving it flickers between the old form and the new, faster and faster
@@ -596,7 +544,7 @@ function draw(t = now){
   const beside = (from, off, reach) => from + off + reach > W ? from - off : from + off;
 
   ctx.clearRect(0, 0, W, H);
-  const layers = food.map(f => ({ y: f.y, run: () => icon(lang, f.x, f.y, eating && f === pet.meal ? Math.max(.2, pet.eat / 1.2) : 1) }));
+  const layers = food.map(f => ({ y: f.y, run: () => icon(ctx, lang, f.x, f.y, eating && f === pet.meal ? Math.max(.2, pet.eat / 1.2) : 1) }));
   for (const id of state.items) layers.push({ y: BACK, run: () => drawItem(id) });
   if (state.mood === 'asleep' && !egg) layers.push({ y: y + .5, run: () => {
     // fast asleep on one frame of its own sleeping, and small z's: nothing about it moves
@@ -604,37 +552,37 @@ function draw(t = now){
     drawCreature(ctx, { x: home, y, lang, species: state.species, form: state.form, rare: state.rare,
       show: frameFor({ lang, species: state.species }, { eyes: 'asleep', still: true }) });
     const zy = y - Math.min(tall * .7, 22);                            // it lies lower than it stands
-    icon('z', beside(home, half - 2, 7), zy); icon('z', beside(home, half + 3, 2), zy - 6);
-    if (bugs.length){ const at = bugSpot({ x: home, y }, W, size()); icon('bug', at.x + 3, at.y + 8); }
+    icon(ctx, 'z', beside(home, half - 2, 7), zy); icon(ctx, 'z', beside(home, half + 3, 2), zy - 6);
+    if (bugs.length){ const at = bugSpot({ x: home, y }, W, size()); icon(ctx, 'bug', at.x + 3, at.y + 8); }
   } });
   else layers.push({ y: y + .5, run: () => {
     if (egg) drawEgg(ctx, sheet, { x, y, row: eggRow(lang, state.egg, hatching > 0 ? state.hatchAt : state.answered, state.hatchAt), frame, squash: sy, lift });
     else if (dimmed(night, on => drawCreature(on, { x, y, lang, species: state.species, form, rare: state.rare, show, lift, glow: pose?.glow })))
       canvas.dataset.art = lang + '-' + state.species + '-' + form + (state.rare ? '-rare' : '');
     const { half, tall } = size(), side = Math.max(13, half + 1);
-    if (glint) for (const [sx, sy] of ring()) icon('spark', x + sx, y + sy);
-    if (cheering) icon('spark', x - side, y - Math.min(tall, 30));
-    if (bugs.length && !egg){ const at = bugSpot({ x, y }, W, size()); icon('bug', at.x + 3, at.y + 3 - lift); }
+    if (glint) for (const [sx, sy] of ring()) icon(ctx, 'spark', x + sx, y + sy);
+    if (cheering) icon(ctx, 'spark', x - side, y - Math.min(tall, 30));
+    if (bugs.length && !egg){ const at = bugSpot({ x, y }, W, size()); icon(ctx, 'bug', at.x + 3, at.y + 3 - lift); }
     const mark = still && pose && IDLES[idle.move].mark;
-    if (mark) icon(mark[0], x + mark[1], y + mark[2]);
-    if (act?.kind === 'scratch' && !asleepNow) icon('ask', x - side, y - Math.min(tall - 2, 26));
-    if (act?.kind === 'hearts' && still) icon('heart', x, y - Math.min(tall + 1, feet() - 6));
-    if (story?.prop) icon(story.prop, beside(x, side + 3, 4), y - 1);
+    if (mark) icon(ctx, mark[0], x + mark[1], y + mark[2]);
+    if (act?.kind === 'scratch' && !asleepNow) icon(ctx, 'ask', x - side, y - Math.min(tall - 2, 26));
+    if (act?.kind === 'hearts' && still) icon(ctx, 'heart', x, y - Math.min(tall + 1, feet() - 6));
+    if (story?.prop) icon(ctx, story.prop, beside(x, side + 3, 4), y - 1);
     if (asleepNow) return;                  // curled up: no tear, bag or thought of food
-    if (state.mood === 'bag') icon('bag', beside(home, Math.max(17, half + 4), 6), y + 2);
-    if (state.mood === 'sad') icon('drop', beside(home, side, 2), y - Math.min(tall - 8, 24) + (still ? 0 : Math.floor(t * 4) % 4));   // a tear, always
+    if (state.mood === 'bag') icon(ctx, 'bag', beside(home, Math.max(17, half + 4), 6), y + 2);
+    if (state.mood === 'sad') icon(ctx, 'drop', beside(home, side, 2), y - Math.min(tall - 8, 24) + (still ? 0 : Math.floor(t * 4) % 4));   // a tear, always
     if (state.mood === 'hungry' && !said && !pose && (still || t % 4 < 2)){     // thinking about food
       const off = Math.max(17, half + 7), bx = beside(home, off, 9), by = y - 30, near = bx < home ? 6 : -8;
       ctx.fillStyle = '#fff'; ctx.strokeStyle = '#282030'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.ellipse(bx, by, 8, 7, 0, 0, 7); ctx.fill(); ctx.stroke();
       ctx.fillRect(bx + near, by + 7, 2, 2);
-      icon(lang, bx, by + 4);
+      icon(ctx, lang, bx, by + 4);
     }
   } });
-  if (state.find) layers.push({ y: 49, run: () => icon(state.find, findAt(), 50) });
+  if (state.find) layers.push({ y: 49, run: () => icon(ctx, state.find, findAt(), 50) });
   layers.sort((a, b) => a.y - b.y).forEach(l => l.run());
-  if (hop) icon('bug', hop.x - 26 * hop.t, hop.y - 40 * hop.t + 70 * hop.t * hop.t);     // up and away
-  for (const b of bits){ ctx.globalAlpha = Math.min(1, b.life); icon(b.name, b.x, b.y); ctx.globalAlpha = 1; }
+  if (hop) icon(ctx, 'bug', hop.x - 26 * hop.t, hop.y - 40 * hop.t + 70 * hop.t * hop.t);     // up and away
+  for (const b of bits){ ctx.globalAlpha = Math.min(1, b.life); icon(ctx, b.name, b.x, b.y); ctx.globalAlpha = 1; }
 }
 
 ticker((t, dt) => {

@@ -115,6 +115,10 @@ if ('serviceWorker' in navigator){
   const updateSW = registerSW({
     onNeedRefresh(){ $('toast').hidden = false; },
   });
-  $('toastReload').addEventListener('click', () => updateSW(true));
+  $('toastReload').addEventListener('click', () => {
+    // a tab open since before the app was first installed is not reloaded by the plugin, so reload here as well
+    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+    updateSW(true);
+  });
   $('toastClose').addEventListener('click', () => { $('toast').hidden = true; });
 }

@@ -23,8 +23,7 @@ main:has(.floor:not([hidden])) .card{flex:1 0 260px;min-height:0;max-height:560p
 .floor p[hidden]{display:none}
 
 /* What the creature mutters. Decoration only: it takes no taps. */
-.says-bubble{position:absolute;pointer-events:none;width:max-content;padding:3px 10px;border-radius:12px;
-  background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);text-align:center;line-height:1.25}
+.says-bubble{position:absolute;pointer-events:none;width:max-content;padding:3px 10px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);text-align:center;line-height:1.25}
 .says-bubble::before{content:"";position:absolute;top:10px;width:7px;height:7px;background:var(--card);border:solid var(--line);transform:rotate(45deg)}
 .says-bubble[data-side=right]::before{left:-5px;border-width:0 0 1px 1px}
 .says-bubble[data-side=left]::before{right:-5px;border-width:1px 1px 0 0}

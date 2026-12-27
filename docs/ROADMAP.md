@@ -7,6 +7,7 @@ parents' languages (one if they share it); the baby takes either parent's body a
 inherits colour, signature move and temperament. Markings (plain, freckles or a star) come after that, then new habits.
 
 ## To check
+- On a real iPhone: that progress survives a week away, and how the app sounds with VoiceOver.
 - On a real phone: stroking (the page must still scroll up and down from the floor), the five taps, and the chirps.
 - The scratch is one added paw in the head's colour on every line; see if any line wants its own.
 - Temperaments move the groggy and curled hours a little (table in ARCHITECTURE.md); confirm that is wanted.
@@ -84,6 +85,9 @@ Ask the owner before building any of these.
 - Quizzing inside speech bubbles: bubbles are deliberately idle.
 
 ## Done
+- An audit and its fixes: progress kept safe from second tabs, damaged saves and full storage; a place kept per
+  language; the Missed list and Quizzer view removed; Settings in the menu; a smaller first download; darker faint text,
+  browser text size and screen reader announcements; offline and update tests.
 - An animation audit: shared timings, no jumps when a card is let go or a menu is stopped part way, a steady 30 frames a
   second, feet that don't slide, and creatures kept whole at the edges of the floor.
 - A livelier creature: time of day, temperaments, tap and stroke, study reactions, things to say and find after time

@@ -1,13 +1,11 @@
 import { $ } from '../dom.js';
-import { L, SETS, S, idxsFor } from '../state.js';
+import { L, LANGS, WORDS, SETS, S, idxsFor } from '../state.js';
 import { pick } from '../actions.js';
 import { switchLang } from '../data.js';
-import { LANGS } from '../state.js';
 import { DUR, EASE, reduced } from '../motion.js';
 import { stageBar, setProgress, initProgressView } from './progress-view.js';
 import { setSanctuary } from './sanctuary.js';
 import { setRename, renderRename } from './rename.js';
-import { WORDS } from '../state.js';
 
 /* The menu is a left slide-out over a dimmed scrim. The page behind is inert while it is open, so focus and taps stay inside. */
 let anims = [];

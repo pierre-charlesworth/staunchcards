@@ -147,7 +147,7 @@ export function renderCard(){
 export function renderAll(){ renderMenu(); renderProgress(); renderStrip(); renderCard(); }
 
 const PARTS = { menu: renderMenu, progress: renderProgress, strip: renderStrip, card: renderCard };
-/* Called by dispatch with {changed, anim}. Redraws only what changed; Phase 4 reads anim to animate. */
+/* Called by dispatch with {changed, anim}. Redraws only what changed; anim.js reads anim. */
 export function update(res){
   const ctx = beforeUpdate(res);          // snapshot of the outgoing card, if it will animate
   for (const part of ['menu', 'progress', 'strip', 'card']) if (res.changed.includes(part)) PARTS[part]();

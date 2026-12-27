@@ -1,6 +1,7 @@
 /* The Progress section of the menu: headline numbers, one dot per word, 12 weeks of activity, export and import.
    Built only while the section is open. */
 import { $ } from '../dom.js';
+import { el, niceDate as nice } from './el.js';
 import { L, WORDS, SETS, srs } from '../state.js';
 import { dayKey, stageOf, counts, heatWeeks, heatLevel, makeBackup, parseBackup, BACKUP_KEY, AWARDS, awardKey } from '../srs-core.js';
 import { loadAwards } from '../awards.js';
@@ -8,8 +9,6 @@ import { announceAwards } from './award-toast.js';
 import { dayRecord } from '../goal.js';
 
 export const STAGES = [['new', 'New'], ['learning', 'Learning'], ['familiar', 'Familiar'], ['known', 'Known']];
-const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
-const nice = key => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }); };
 
 /* The thin stacked bar under a set chip. */
 export function stageBar(ids){
