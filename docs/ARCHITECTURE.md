@@ -22,6 +22,7 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 |---|---|
 | `src/main.js` | Boot: wires buttons, restores the session, registers the service worker |
 | `src/actions.js` | `dispatch()` and every state change |
+| `src/storage.js` | All reading and writing of `localStorage`: keeps unreadable records, reports failed writes |
 | `src/state.js` | Shared state and how decks are built (set, Due, Missed) |
 | `src/data.js` | Loads and caches word lists, switches language |
 | `src/dom.js` | `$()` shorthand |
@@ -30,7 +31,7 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/srs.js` | Loads, grades and saves review records |
 | `src/goal.js` | Daily goal and days practised |
 | `src/awards.js` | Milestones earned |
-| `src/store.js` | Missed list, last language, shuffle setting |
+| `src/store.js` | Shuffle and direction settings, the first-flip flag, accepted answers |
 | `src/session.js` | Remembers your place for the rest of the study day, and the last set used |
 | `src/prefs.js` | Theme and romanisation settings |
 | `src/audio.js` | Plays MP3s, falls back to the browser voice |
@@ -48,6 +49,7 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/ui/check.js` | The typed check on the card |
 | `src/ui/strip.js` | Neighbouring words above the card |
 | `src/ui/menu.js` | Slide-out menu |
+| `src/ui/award-toast.js` | Announces newly earned milestones |
 | `src/ui/progress-view.js` | Progress section, export and import |
 | `src/ui/anim.js` | Card flip and fly-off, strip and end-of-round animations |
 | `src/ui/pet-draw.js` | Loads the sheets, and draws an egg or a creature |

@@ -1,9 +1,9 @@
 import { $ } from '../dom.js';
-import { S, L, WORDS, srs, missed, ui, MISSED_NOTE, DUE_NOTE, keyOf, idxsFor } from '../state.js';
+import { S, L, WORDS, srs, ui, DUE_NOTE, keyOf, idxsFor } from '../state.js';
 import { stopAudio, prefetchAudio } from '../audio.js';
 import { hasFlipped } from '../store.js';
 import { renderLangs, renderChips } from './menu.js';
-import { claimAwards } from '../awards.js';
+import { announceAwards } from './award-toast.js';
 import { gainLines, tierOf, againOffer } from '../srs-core.js';
 import { today } from '../goal.js';
 import { progressOpen, renderProgressView } from './progress-view.js';
@@ -23,13 +23,12 @@ function tally(){
   return { okN: n('ok'), missN: n('miss'), skipN: n('skip'), marked: results.length };
 }
 
-/* Menu: language buttons, set chips, switches. Redrawn only when it opens or language, set, missed count or switches change. */
+/* Menu: language buttons, set chips, switches. Redrawn only when it opens or language, set or switches change. */
 export function renderMenu(){
   renderLangs();
   renderChips();
-  $('sub').textContent = L.name + ' · ' + WORDS.length + ' words. Order within each set is approximate, not a strict frequency rank.';
+  $('sub').textContent = L.name + ' · ' + WORDS.length + ' words';
   $('dirBtn').textContent = S.dir === 'fwd' ? L.name + ' → English' : 'English → ' + L.name;
-  $('quizBtn').setAttribute('aria-pressed', String(S.quiz));
   $('shuffleBtn').setAttribute('aria-pressed', String(S.shuffle));
   $('romBtn').hidden = !L.rom;
   if (progressOpen()) renderProgressView();
@@ -54,13 +53,13 @@ export function renderProgress(){
   const n = S.order.length;
   const { okN, missN, marked } = tally();
   const prevMark = !S.done && n ? S.results[S.order[S.pos]] : undefined;
-  $('where').textContent = S.set === '__missed' ? 'Missed words' : S.set === '__due' ? 'Due today' : S.set;
+  $('where').textContent = S.set === '__due' ? 'Due today' : S.set;
   $('where').dataset.lang = L.name;                  // shown on the back of the card, not here
   $('fill').style.width = n ? (100 * S.pos / n) + '%' : '0';
   $('posBig').textContent = n ? Math.min(S.pos + 1, n) : '';
   $('posOf').textContent = n ? '/' + n : '';
   $('pos').textContent = prevMark === 'skip' ? 'Skipped' : prevMark ? 'Marked ' + (prevMark === 'ok' ? 'got it' : 'missed') : '';
-  $('score').textContent = marked ? okN + ' got it · ' + missN + ' missed' : '';
+  $('score').textContent = marked && !S.done ? okN + ' got it · ' + missN + ' missed' : '';
   $('backBtn').disabled = !n || (!S.done && S.pos === 0);
   $('fwdBtn').disabled = !n || S.done || prevMark === undefined;
 }
@@ -70,7 +69,7 @@ export function renderCard(){
   const n = S.order.length;
   const { okN, missN, skipN } = tally();
   if (!n || S.done) renderCheck(null);
-  $('note').textContent = S.set === '__missed' ? MISSED_NOTE : S.set === '__due' ? DUE_NOTE : ((L.notes && L.notes[S.set]) || '');
+  $('note').textContent = S.set === '__due' ? DUE_NOTE : ((L.notes && L.notes[S.set]) || '');
   const card = $('card'), sum = $('summary');
   if (!n){
     stopAudio(); ui.spokenKey = '';
@@ -88,11 +87,7 @@ export function renderCard(){
     $('sumGains').replaceChildren(...gainLines(Object.values(S.gains), S.goalMet).map(text => {
       const li = document.createElement('li'); li.textContent = text; return li;
     }));
-    const won = claimAwards();                        // empty on every later redraw, so the bar is left as it is
-    if (won.length){
-      $('awardText').textContent = won.map(a => '🏅 ' + a.name + ': ' + a.when).join('\n');
-      $('award').hidden = false;
-    }
+    announceAwards();
     const offer = againOffer(S.set, idxsFor('__due').length);
     $('moreBtn').hidden = offer !== 'more'; $('setsBtn').hidden = offer !== 'sets'; $('againBtn').hidden = offer !== 'restart';
     $('reviewBtn').hidden = missN === 0;
@@ -105,7 +100,7 @@ export function renderCard(){
   const tier = tierOf(srs[w.id]);
   card.dataset.tier = tier;
   $('tier').hidden = false; $('tier').textContent = tier;
-  const show = S.revealed || S.quiz;
+  const show = S.revealed;
   const script = L.rtl ? 'script-ar' : 'script-lat';
   const p = $('prompt'), a1 = $('a1'), a2 = $('a2');
   const setTerm = (el, cls) => { el.className = cls + ' ' + script; el.lang = L.id; el.dir = L.rtl ? 'rtl' : 'ltr'; el.textContent = w.term; };

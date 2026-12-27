@@ -4,15 +4,12 @@ import { toRecord, feed, hatch, familiarCount, answeredCount, hatchAt, eggAnswer
 import { giveTemper, visit, findOn, gentle } from './pet-life.js';
 import { giveGenes } from './genes.js';
 import { dayKey, recordDay } from './srs-core.js';
+import * as store from './storage.js';
 
 export const PET_PREFIX = 'vocab-pet-v1-';
 
-function load(lang = L.id){
-  try { return toRecord(JSON.parse(localStorage.getItem(PET_PREFIX + lang))); } catch(e){ return toRecord(null); }
-}
-function save(rec, lang = L.id){
-  try { localStorage.setItem(PET_PREFIX + lang, JSON.stringify(rec)); return true; } catch(e){ return false; }
-}
+const load = (lang = L.id) => toRecord(store.getJSON(PET_PREFIX + lang));
+const save = (rec, lang = L.id) => store.setJSON(PET_PREFIX + lang, rec);
 
 /* True if this word earns a piece of food now. */
 export function feedPet(id){

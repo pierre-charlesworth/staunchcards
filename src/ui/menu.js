@@ -1,5 +1,5 @@
 import { $ } from '../dom.js';
-import { L, SETS, S, missed, idxsFor } from '../state.js';
+import { L, SETS, S, idxsFor } from '../state.js';
 import { pick } from '../actions.js';
 import { switchLang } from '../data.js';
 import { LANGS } from '../state.js';
@@ -12,6 +12,12 @@ import { WORDS } from '../state.js';
 /* The menu is a left slide-out over a dimmed scrim. The page behind is inert while it is open, so focus and taps stay inside. */
 let anims = [];
 export const isMenuOpen = () => $('menu').dataset.open === 'true';
+
+/* Settings: the switches that are set once and left. */
+export function setSettings(open){
+  $('settingsBody').hidden = !open;
+  $('settingsBtn').setAttribute('aria-expanded', String(open));
+}
 
 export function setMenu(open){
   const menu = $('menu'), scrim = $('scrim');
@@ -37,7 +43,7 @@ export function setMenu(open){
     const done = () => {
       if (isMenuOpen()) return;
       menu.hidden = scrim.hidden = true;
-      setProgress(false); setSanctuary(false); setRename(false);      // out of sight, so nothing collapses as it slides away
+      setProgress(false); setSanctuary(false); setRename(false); setSettings(false);      // out of sight, so nothing collapses as it slides away
     };
     if (instant) done();
     else {
@@ -52,6 +58,7 @@ export function setMenu(open){
 /* Swipe the panel left to close it. Vertical scrolling still works (touch-action: pan-y). */
 export function initMenu(){
   initProgressView();
+  $('settingsBtn').addEventListener('click', () => setSettings($('settingsBody').hidden));
   const menu = $('menu');
   let x0 = 0, y0 = 0, id = null;
   menu.addEventListener('pointerdown', e => { id = e.pointerId; x0 = e.clientX; y0 = e.clientY; });
@@ -84,7 +91,6 @@ export function renderChips(){
   box.textContent = '';
   const due = idxsFor('__due').length;
   const names = [['__due', due ? 'Due · ' + due : 'Nothing due']].concat(SETS.map(s => [s, s + ' · ' + idxsFor(s).length]));
-  if (missed.size) names.push(['__missed', 'Missed · ' + missed.size]);
   for (const [id, label] of names){
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'chip'; b.textContent = label;

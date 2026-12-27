@@ -62,7 +62,6 @@
 .tog[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
 .confirm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:1px solid var(--miss);border-radius:10px;padding:10px 12px;font-size:14px}
 .confirm span{flex:1 1 200px}
-#confirmReset{border-color:var(--miss);color:var(--miss);font-weight:600}
 
 .awards{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .awards li{display:flex;justify-content:space-between;gap:10px}

@@ -1,21 +1,21 @@
 import { $ } from './dom.js';
 import { LANGS, L, setLang } from './state.js';
-import { loadMissed } from './store.js';
+import { park, parkedRound } from './session.js';
 import { loadGoal } from './goal.js';
 import { loadSrs } from './srs.js';
 import { dispatch } from './actions.js';
 
 const cache = {};
-export function loadLang(id){
+/* leaving: called just before the new language replaces the old one. */
+export function loadLang(id, leaving = () => {}){
   const lang = LANGS.find(l => l.id === id) || LANGS[0];
   const ready = cache[lang.id] ? Promise.resolve(cache[lang.id]) : fetch(lang.file).then(r => r.json()).then(d => (cache[lang.id] = d));
-  return ready.then(d => { setLang(lang, d, [...new Set(d.map(w => w.set))]); loadMissed(); loadSrs(); loadGoal(); });
+  return ready.then(d => { leaving(); setLang(lang, d, [...new Set(d.map(w => w.set))]); loadSrs(); loadGoal(); });
 }
 export function switchLang(id){
   if (L && L.id === id) return;
-  loadLang(id).then(() => {
-    $('confirm').hidden = true;
-    dispatch({ type: 'lang' });
+  loadLang(id, park).then(() => {
+    dispatch({ type: 'lang', round: parkedRound(id) });
   }).catch(() => { $('note').textContent = 'Could not load that language. Check your connection and try again.'; });
 }
 

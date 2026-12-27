@@ -1,6 +1,7 @@
-import { S, L, WORDS, SETS, srs, missed, setMissed, keyOf, idxsFor, newDeck, checkDue, isCheck, opensRevealed, hooks } from './state.js';
-import { saveMissed, saveShuffle, loadShuffle, hasFlipped, saveFlipped, loadAccepted, saveAccepted, LANG_KEY } from './store.js';
-import { scheduleSave } from './session.js';
+import { S, L, WORDS, SETS, srs, keyOf, idxsFor, newDeck, checkDue, isCheck, opensRevealed, hooks } from './state.js';
+import { saveShuffle, loadShuffle, loadDir, saveDir, hasFlipped, saveFlipped, loadAccepted, saveAccepted, LANG_KEY } from './store.js';
+import * as store from './storage.js';
+import { scheduleSave, toState, savedToday, savedLastSet } from './session.js';
 import { grade, skip, canRegrade } from './srs.js';
 import { feedPet, countPetCard, retirePet, namePet, cheerPet } from './pet.js';
 import { countCard, fixCard, chooseGoal } from './goal.js';
@@ -17,15 +18,14 @@ const vocab = () => vocabs.get(WORDS) || vocabs.set(WORDS, vocabulary(WORDS)).ge
 function score(i, ok){
   const k = keyOf(WORDS[i]), prev = S.results[i];
   S.results[i] = ok ? 'ok' : 'miss';
-  if (ok){ if (S.set === '__missed' || prev === 'miss') missed.delete(k); } else missed.add(k);
-  saveMissed();
+  store.keepData();
   const gain = grade(k, ok, prev !== undefined);
   if (gain) S.gains[i] = gain;
   const food = gain?.up ? feedPet(k) : false;
   const jump = cheerPet(k, srs[k], ok);       // before today's goal is counted: a card that wakes it doesn't also cheer
   let goalMet = false;
   // counts once per card, and only when its answer was showing (a check always is)
-  if (prev === undefined && (S.revealed || S.quiz || S.checks[i])){ goalMet = countCard(ok); countPetCard(ok); }
+  if (prev === undefined && (S.revealed || S.checks[i])){ goalMet = countCard(ok); countPetCard(ok); }
   if (goalMet) S.goalMet = true;
   return { food, jump, goalMet, miss: !ok };
 }
@@ -39,30 +39,38 @@ export function dispatch(action){
   let changed = ALL, anim = null, goalMet = false, food = false, jump = false, miss = false, firstFlip = false;
   switch (action.type){
     case 'open-day':   // first visit of a study day: Due, or the last set used when nothing is due
-      S.lang = L.id; S.day = dayKey(); S.shuffle = loadShuffle();
+      S.lang = L.id; S.day = dayKey(); S.shuffle = loadShuffle(); S.dir = loadDir() || S.dir;
       if (action.lastSet !== undefined) S.lastSet = SETS.includes(action.lastSet) ? action.lastSet : '';
       S.set = idxsFor('__due').length ? '__due' : S.lastSet || SETS[0];
       newDeck(idxsFor(S.set)); anim = 'set-change'; break;
     case 'restore': {  // a saved session, already checked by session.toState
       const t = action.state;
-      S.lang = L.id; S.day = dayKey(); S.lastSet = t.lastSet; S.set = t.set; S.dir = t.dir; S.quiz = t.quiz; S.shuffle = loadShuffle();
+      S.lang = L.id; S.day = dayKey(); S.lastSet = t.lastSet; S.set = t.set; S.dir = loadDir() || t.dir; S.shuffle = loadShuffle();
       S.gains = t.gains; S.goalMet = t.goalMet; S.order = t.order; S.pos = t.pos; S.results = t.results; S.checks = t.checks; S.revealed = t.revealed; S.done = t.pos >= t.order.length;
       break;
     }
-    case 'lang':       // language loaded by switchLang
-      S.lang = L.id;
-      try { localStorage.setItem(LANG_KEY, L.id); } catch(e){}
-      S.day ||= dayKey(); S.set = SETS[0]; newDeck(idxsFor(S.set)); anim = 'set-change'; break;
+    case 'lang': {     // language loaded by switchLang. round: where this language was left, if anywhere
+      S.lang = L.id; S.day = dayKey();
+      store.set(LANG_KEY, L.id);
+      const t = savedToday(action.round) ? toState(action.round) : null;
+      if (t){
+        S.lastSet = t.lastSet; S.set = t.set; S.gains = t.gains; S.goalMet = t.goalMet; S.order = t.order; S.pos = t.pos;
+        S.results = t.results; S.checks = t.checks; S.revealed = t.revealed; S.done = t.pos >= t.order.length;
+      } else {
+        const last = savedLastSet(action.round);
+        S.lastSet = SETS.includes(last) ? last : '';
+        S.set = idxsFor('__due').length ? '__due' : S.lastSet || SETS[0];
+        newDeck(idxsFor(S.set));
+      }
+      anim = 'set-change'; break;
+    }
     case 'pick':
-      if (action.day){ S.lang = L.id; S.day = action.day; S.lastSet = action.lastSet; S.shuffle = loadShuffle(); }   // at boot
+      if (action.day){ S.lang = L.id; S.day = action.day; S.lastSet = action.lastSet; S.shuffle = loadShuffle(); S.dir = loadDir() || S.dir; }   // at boot
       S.set = action.set; newDeck(idxsFor(S.set)); anim = 'set-change'; break;
     case 'shuffle':
       S.shuffle = !S.shuffle; saveShuffle(S.shuffle); newDeck(idxsFor(S.set)); anim = 'set-change'; break;
     case 'review':
       newDeck(Object.keys(S.results).filter(i => S.results[i] === 'miss').map(Number)); anim = 'set-change'; break;
-    case 'reset-missed':
-      setMissed(new Set()); saveMissed();
-      S.set = S.set === '__missed' ? SETS[0] : S.set; newDeck(idxsFor(S.set)); anim = 'set-change'; break;
     case 'reveal':
       if (S.done || !S.order.length || S.revealed || isCheck(S.order[S.pos])) return null;
       if (!hasFlipped()){ saveFlipped(); firstFlip = true; }
@@ -84,7 +92,7 @@ export function dispatch(action){
       const i = S.order[S.pos], typed = action.typed?.trim().slice(0, 100);
       if (S.done || !S.order.length || S.checks[i] || !checkDue(i) || typed === '') return null;
       const ok = typed === undefined ? action.pick === WORDS[i].id : isCorrect(typed, WORDS[i], vocab());
-      S.checks[i] = { r: ok ? 'ok' : 'miss', typed, wasMissed: missed.has(keyOf(WORDS[i])) };
+      S.checks[i] = { r: ok ? 'ok' : 'miss', typed };
       ({ food, jump, goalMet, miss } = score(i, ok));
       break;
     }
@@ -100,8 +108,6 @@ export function dispatch(action){
       if (S.done || c?.r !== 'miss' || !c.typed || !canAccept(list, today) || !canRegrade(keyOf(WORDS[i]))) return null;
       const k = keyOf(WORDS[i]);
       S.checks[i] = { ...c, r: 'ok', accepted: true }; S.results[i] = 'ok';
-      if (!c.wasMissed || S.set === '__missed') missed.delete(k);
-      saveMissed();
       const gain = grade(k, true, true);
       S.gains[i] = gain;
       food = gain.up ? feedPet(k) : false;
@@ -120,10 +126,10 @@ export function dispatch(action){
       changed = ['menu']; break;
     case 'refresh':    // back in view: the day may have changed
       changed = ['menu', 'progress']; break;
+    case 'synced':     // another tab saved progress, and it has been read in
+      break;
     case 'dir':
-      S.dir = S.dir === 'fwd' ? 'rev' : 'fwd'; S.revealed = false; changed = ['card', 'strip', 'menu']; break;
-    case 'quiz':
-      S.quiz = !S.quiz; changed = ['card', 'menu']; break;
+      S.dir = S.dir === 'fwd' ? 'rev' : 'fwd'; saveDir(S.dir); S.revealed = false; changed = ['card', 'strip', 'menu']; break;
     default: return null;
   }
   if (SETS.includes(S.set)) S.lastSet = S.set;

@@ -1,20 +1,26 @@
 /* Spaced repetition state for the current language: loading, saving and grading. The rules are in srs-core.js. */
-import { L, srs, setSrs, missed } from './state.js';
-import { gradeEntry, skipEntry, cardGain, seedFromMissed, dayKey } from './srs-core.js';
+import { L, WORDS, srs, setSrs } from './state.js';
+import { gradeEntry, skipEntry, cardGain, seedFromMissed, oldMissedIds, dayKey } from './srs-core.js';
+import * as store from './storage.js';
 
 export const SRS_PREFIX = 'vocab-srs-v1-';
 
-/* Called after the Missed list is loaded. With no saved records yet, words already on the Missed list start in box 1. */
+/* With no saved records yet, words on the Missed list an older version kept start in box 1.
+   That list is only read: it stays where it is, and in the export. */
 export function loadSrs(){
-  let data = null, raw = null;
-  try { raw = localStorage.getItem(SRS_PREFIX + L.id); data = raw === null ? null : JSON.parse(raw); } catch(e){ data = null; }
-  if (!data || typeof data !== 'object' || Array.isArray(data)){
-    data = raw === null ? seedFromMissed(missed, dayKey()) : {};
-    if (raw === null && missed.size) saveSrs(data);
+  const data = store.getJSON(SRS_PREFIX + L.id);
+  if (data){
+    for (const id in data) if (!store.isObject(data[id])) delete data[id];
+    return setSrs(data);
   }
-  setSrs(data);
+  if (store.get(SRS_PREFIX + L.id) !== null) return setSrs({});       // unreadable: a copy has been kept
+  let raw = store.get('vocab-missed-v1-' + L.id);
+  if (raw === null && L.id === 'ar') raw = store.get('arabic-core-missed-v1');    // older Arabic-only version
+  const seeded = seedFromMissed(oldMissedIds(raw, WORDS), dayKey());
+  setSrs(seeded);
+  if (Object.keys(seeded).length) saveSrs(seeded);
 }
-export function saveSrs(data = srs){ try { localStorage.setItem(SRS_PREFIX + L.id, JSON.stringify(data)); } catch(e){} }
+export function saveSrs(data = srs){ store.setJSON(SRS_PREFIX + L.id, data); }
 
 /* Before-grade copies, so marking a card again after going back replaces the first grade instead of adding a second. Lives until reload. */
 const before = new Map();
@@ -33,6 +39,8 @@ export function grade(id, ok, remark){
 }
 /* False once the page has been reloaded: the grade can no longer be replaced. */
 export const canRegrade = id => before.has(id);
+/* The before-grade copies are stale once another tab has saved. */
+export const forgetGrades = () => before.clear();
 export function skip(id){
   srs[id] = skipEntry(srs[id], dayKey());
   saveSrs();

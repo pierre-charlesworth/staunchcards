@@ -4,6 +4,7 @@ import { $ } from '../dom.js';
 import { L, WORDS, SETS, srs } from '../state.js';
 import { dayKey, stageOf, counts, heatWeeks, heatLevel, makeBackup, parseBackup, BACKUP_KEY, AWARDS, awardKey } from '../srs-core.js';
 import { loadAwards } from '../awards.js';
+import { announceAwards } from './award-toast.js';
 import { dayRecord } from '../goal.js';
 
 export const STAGES = [['new', 'New'], ['learning', 'Learning'], ['familiar', 'Familiar'], ['known', 'Known']];
@@ -59,6 +60,7 @@ export function renderProgressView(){
     map.append(grid);
   }
 
+  announceAwards();                                  // anything earned since the last finished round
   const have = loadAwards();
   $('awardList').replaceChildren(...AWARDS.map(a => {
     const date = have[awardKey(a, L.id)], li = el('li', date ? 'done' : 'todo');

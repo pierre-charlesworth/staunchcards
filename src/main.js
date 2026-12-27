@@ -17,8 +17,11 @@ import './styles/pixel.css';
 import { $ } from './dom.js';
 import { S, L, LANGS, SETS, setLangs, hooks } from './state.js';
 import { LANG_KEY, loadShuffle } from './store.js';
+import * as store from './storage.js';
+import { SRS_PREFIX, loadSrs, forgetGrades } from './srs.js';
+import { DAYS_KEY, GOAL_KEY, loadGoal } from './goal.js';
 import { dispatch, go, mark } from './actions.js';
-import { readSession, toState, savedToday, savedLastSet, flushOnLeave } from './session.js';
+import { readSession, toState, savedToday, savedLastSet, flushOnLeave, loadRounds } from './session.js';
 import { dayKey } from './srs-core.js';
 import { loadLang, warmLanguages } from './data.js';
 import langs from '../public/data/languages.json';
@@ -47,7 +50,6 @@ $('backBtn').addEventListener('click', e => { e.stopPropagation(); go(S.pos - 1)
 $('fwdBtn').addEventListener('click', e => { e.stopPropagation(); go(S.pos + 1); });
 $('sumBack').addEventListener('click', () => go(S.order.length - 1));
 $('dirBtn').addEventListener('click', () => dispatch({ type: 'dir' }));
-$('quizBtn').addEventListener('click', () => dispatch({ type: 'quiz' }));
 $('shuffleBtn').addEventListener('click', () => dispatch({ type: 'shuffle' }));
 for (const b of document.querySelectorAll('[data-goal]')) b.addEventListener('click', () => dispatch({ type: 'goal', n: Number(b.dataset.goal) }));
 // back in view: on a new study day this counts as that day's first visit
@@ -57,15 +59,6 @@ document.addEventListener('visibilitychange', () => {
 $('moreBtn').addEventListener('click', () => dispatch({ type: 'pick', set: '__due' }));
 $('setsBtn').addEventListener('click', () => setMenu(true));
 $('againBtn').addEventListener('click', () => dispatch({ type: 'pick', set: S.set }));
-$('resetBtn').addEventListener('click', () => {
-  $('confirmText').textContent = 'Clear all missed ' + L.name + ' words and restart this set?';
-  $('confirm').hidden = false; $('confirmReset').focus();
-});
-$('cancelReset').addEventListener('click', () => { $('confirm').hidden = true; });
-$('confirmReset').addEventListener('click', () => {
-  $('confirm').hidden = true;
-  dispatch({ type: 'reset-missed' });
-});
 $('reviewBtn').addEventListener('click', () => {
   dispatch({ type: 'review' });
 });
@@ -74,8 +67,8 @@ $('reviewBtn').addEventListener('click', () => {
 function start(){
   setLangs(langs);
   const saved = readSession();
-  let id = null;
-  try { id = localStorage.getItem(LANG_KEY); } catch(e){}
+  loadRounds(saved);
+  let id = store.get(LANG_KEY);
   if (saved && LANGS.some(l => l.id === saved.lang)) id = saved.lang;
   if (!LANGS.some(l => l.id === id)) id = LANGS[0].id;
   loadLang(id).then(() => {
@@ -96,6 +89,26 @@ function start(){
 }
 
 start();
+
+/* Saving that fails, or a saved record that can't be read, is said out loud. */
+const PROBLEMS = {
+  damaged: 'Some saved progress could not be read. A copy was kept on this device.',
+  unsaved: 'Your progress is not being saved. This browser’s storage is full or blocked.',
+};
+const shownProblems = new Set();
+store.onProblem(kind => {
+  if (shownProblems.has(kind)) return;             // once a visit is enough
+  shownProblems.add(kind);
+  $('warnText').textContent = [...shownProblems].map(k => PROBLEMS[k]).join('\n');
+  $('warn').hidden = false;
+});
+$('warnClose').addEventListener('click', () => { $('warn').hidden = true; });
+/* Another tab saved: read its progress in, so this one does not write older records over it. */
+addEventListener('storage', e => {
+  if (!L || ![null, SRS_PREFIX + L.id, DAYS_KEY, GOAL_KEY].includes(e.key)) return;
+  loadSrs(); loadGoal(); forgetGrades();
+  if (S.day) dispatch({ type: 'synced' });
+});
 
 /* Offline support. A new version is only applied after the person taps Reload. */
 if ('serviceWorker' in navigator){

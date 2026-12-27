@@ -1,7 +1,7 @@
 /* The floor at the bottom of the study screen, where the egg or creature lives. Drawn on a small canvas scaled up 2x.
    With reduced motion nothing moves: the picture is redrawn only when something changes. */
 import { $ } from '../dom.js';
-import { L, S, WORDS, srs, missed } from '../state.js';
+import { L, S, WORDS, srs } from '../state.js';
 import { LINES, WAKE_DAYS, MIDDLE_AT, FINAL_AT, LATER_MIDDLE_AT, LATER_FINAL_AT, ITEMS, eggRow, chatter, itemSpot, itemAt,
   IDLES, COMMON, STILL_FOR, GREETINGS, leeches, leechToName, bugSpot, floorTap, fullName, pickIdle, idlePose, stillPose, isDark } from '../pet-core.js';
 import { drawCreature, drawEgg, sizeOf, lowest, onArt } from './pet-draw.js';
@@ -94,7 +94,7 @@ const within = x => { const edge = Math.max(12, size().half); return Math.max(ed
 function hush(){ said = null; bubble.hidden = true; }
 function say(group = null){
   if (!canTalk()) return;
-  const next = chatter(WORDS, srs, missed, { form: state.form, avoid: onScreen(), group, ar: lang === 'ar' });
+  const next = chatter(WORDS, srs, { form: state.form, avoid: onScreen(), group, ar: lang === 'ar' });
   if (next) show(next);
 }
 /* The day's hello waits for the menu to close and for the creature to be out of its egg, and never gives away the card:
@@ -348,7 +348,7 @@ canvas.addEventListener('click', e => {
   clearTimeout(namedTimer); named = null;
   const tell = (text, ms) => { named = { text }; namedTimer = setTimeout(() => { named = null; label(); }, ms); };
   if (hit === 'bug'){
-    const { word, hidden } = leechToName(bugs, S.revealed || S.quiz || S.checks[S.order[S.pos]] ? null : onScreen());
+    const { word, hidden } = leechToName(bugs, S.revealed || S.checks[S.order[S.pos]] ? null : onScreen());
     tell(hidden ? 'The bug’s word is the one on your card' : '\u2068' + word.term + '\u2069 · ' + word.en, 3500);
   } else if (item){
     tell(item.id + ' · ' + item.group, 2500);

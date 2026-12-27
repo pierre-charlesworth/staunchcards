@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gradeEntry, tierOf, dayKey, addDays, dueIds, newQuota, seedFromMissed, counts, stageOf, isDue, INTERVALS, recordDay, goalDays, trimDays, heatWeeks, heatLevel, makeBackup, parseBackup, AWARDS, awardKey, satisfied, cardGain, gainLines, dueDeck, CAP_GOALS, againOffer } from '../../src/srs-core.js';
+import { gradeEntry, tierOf, dayKey, addDays, dueIds, newQuota, seedFromMissed, oldMissedIds, counts, stageOf, isDue, INTERVALS, recordDay, goalDays, trimDays, heatWeeks, heatLevel, makeBackup, parseBackup, AWARDS, awardKey, satisfied, cardGain, gainLines, dueDeck, CAP_GOALS, againOffer } from '../../src/srs-core.js';
 
 const T = '2026-12-19';
 
@@ -68,6 +68,12 @@ test('new-word quota counts words first graded today', () => {
   assert.equal(newQuota(srs, T, 2), 0);
 });
 
+test('an old Missed list is read as ids, from either form, without unknown or repeated words', () => {
+  const words = [{ id: 'a1', term: 'من', en: 'from' }, { id: 'b2', term: 'في', en: 'in' }];
+  assert.deepEqual(oldMissedIds(JSON.stringify(['من|from', 'b2', 'a1', 'gone']), words), ['a1', 'b2']);
+  for (const bad of [null, '', '{oops', '{"a":1}']) assert.deepEqual(oldMissedIds(bad, words), []);
+});
+
 test('the Missed list migrates to box 1, due today, not counted as introduced today', () => {
   const srs = seedFromMissed(new Set(['x', 'y']), T);
   assert.equal(srs.x.b, 1); assert.equal(srs.x.due, T); assert.ok(isDue(srs.x, T));
@@ -112,7 +118,7 @@ test('backup: round trip keeps only app keys; other files are refused', () => {
   const data = parseBackup(JSON.stringify(makeBackup(entries, '2026-03-11')));
   assert.deepEqual(Object.keys(data).sort(), ['vocab-goal-v1', 'vocab-missed-v1-it', 'vocab-srs-v1-ar']);
   const file = d => JSON.stringify({ app: 'staunchcards', version: 1, data: d });
-  for (const bad of ['nope', '{}', file({}), file({ evil: '1' }), file({ 'vocab-srs-v1-ar': '[1]' }), file({ 'vocab-missed-v1-ar': '{}' })])
+  for (const bad of ['nope', '{}', file({}), file({ evil: '1' }), file({ 'vocab-srs-v1-ar': '[1]' }), file({ 'vocab-missed-v1-ar': '{}' }), file({ 'vocab-dir-v1': 'sideways' })])
     assert.equal(parseBackup(bad), null);
 });
 
