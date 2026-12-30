@@ -7,6 +7,7 @@ parents' languages (one if they share it); the baby takes either parent's body a
 inherits colour, signature move and temperament. Markings (plain, freckles or a star) come after that, then new habits.
 
 ## To check
+- On a real phone: how the right-answer chirps sound, and whether they grate over a long round.
 - On a real iPhone: that **Say word on turn** plays when a card is swiped over.
 - The creature now stays quiet about every word the round still has to ask; see if it feels too quiet with a big backlog.
 - On a real iPhone: that progress survives a week away, and how the app sounds with VoiceOver.
@@ -29,31 +30,6 @@ inherits colour, signature move and temperament. Markings (plain, freckles or a 
 
 ## Planned, not built
 The owner has to agree each of these before it is built.
-
-### Cosmetic drops
-Rare items to collect in the book. Looks only.
-
-**When one drops.** A right answer on a review at least 3 days after the word's last one. A word gives at most one item,
-ever; until it has, each such review is another roll.
-
-**Rate.** 1 in 60, never an item already found, only that language's six. The Due cap (3 x the daily goal) limits the
-rolls: about 20 a day at a goal of 10, so about one item every 3 days and all twelve in five or six weeks of daily study
-in both languages. At a goal of 5 it takes about twice as long, at 20 about half.
-
-| Arabic | Italian |
-|---|---|
-| Brass coffee pot | Moka pot |
-| Lantern | Carnival mask |
-| Pomegranate | Lemon branch |
-| Date palm | Olive jar |
-| Oud | Violin |
-| Astrolabe | Gondola |
-
-**Art.** Twelve 16 x 16 icons, one frame each, added to `tools/make_items.py` as a second sheet. Silhouettes for
-items not found yet are made in code.
-
-**Saved data.** In each language's pet record: `finds` (`{ id, on }` each) and `gave` (word ids that have dropped one).
-Both go out with export. Old records read as nothing found. A new find gets a short sparkle, still with reduced motion.
 
 ### A branching final form
 The final form comes in two kinds, chosen once, when the creature reaches it. Accuracy never counts.
@@ -87,6 +63,7 @@ Ask the owner before building any of these.
 - Quizzing inside speech bubbles: bubbles are deliberately idle.
 
 ## Done
+- Treasures (cosmetic drops), a creature that celebrates the end of a round, and a chirp for a right answer.
 - From a game design review: the creature no longer gives away cards still to come, the typed check explains itself,
   an optional **Say word on turn**, a line on what a new creature is for, and the next goals on the round summary.
 - An audit and its fixes: progress kept safe from second tabs, damaged saves and full storage; a place kept per

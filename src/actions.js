@@ -3,7 +3,7 @@ import { saveShuffle, loadShuffle, loadDir, saveDir, hasFlipped, saveFlipped, lo
 import * as store from './storage.js';
 import { scheduleSave, toState, savedToday, savedLastSet } from './session.js';
 import { grade, skip, canRegrade } from './srs.js';
-import { feedPet, countPetCard, retirePet, namePet, cheerPet } from './pet.js';
+import { feedPet, countPetCard, retirePet, namePet, cheerPet, treasurePet } from './pet.js';
 import { countCard, fixCard, chooseGoal } from './goal.js';
 import { dayKey } from './srs-core.js';
 import { isCorrect, vocabulary, canAccept } from './match.js';
@@ -19,15 +19,17 @@ function score(i, ok){
   const k = keyOf(WORDS[i]), prev = S.results[i];
   S.results[i] = ok ? 'ok' : 'miss';
   store.keepData();
+  const from = srs[k], had = S.gains[i]?.treasure;    // grading puts a new record in place, so from stays as it was
   const gain = grade(k, ok, prev !== undefined);
-  if (gain) S.gains[i] = gain;
+  const treasure = prev === undefined ? treasurePet(k, from, ok) : null;    // marking a card again rolls nothing
+  if (gain) S.gains[i] = had || treasure ? { ...gain, treasure: had || treasure } : gain;
   const food = gain?.up ? feedPet(k) : false;
   const jump = cheerPet(k, srs[k], ok);       // before today's goal is counted: a card that wakes it doesn't also cheer
   let goalMet = false;
   // counts once per card, and only when its answer was showing (a check always is)
   if (prev === undefined && (S.revealed || S.checks[i])){ goalMet = countCard(ok); countPetCard(ok); }
   if (goalMet) S.goalMet = true;
-  return { food, jump, goalMet, miss: !ok };
+  return { food, jump, goalMet, miss: !ok, right: ok, up: !!gain?.up, treasure };
 }
 function moveOn(){
   const p = S.pos + 1;
@@ -37,6 +39,7 @@ function moveOn(){
 
 export function dispatch(action){
   let changed = ALL, anim = null, goalMet = false, food = false, jump = false, miss = false, firstFlip = false;
+  let right = false, up = false, treasure = null;
   switch (action.type){
     case 'open-day':   // first visit of a study day: Due, or the last set used when nothing is due
       S.lang = L.id; S.day = dayKey(); S.shuffle = loadShuffle(); S.dir = loadDir() || S.dir;
@@ -83,7 +86,7 @@ export function dispatch(action){
     }
     case 'mark': {
       if (S.done || !S.order.length || isCheck(S.order[S.pos])) return null;
-      ({ food, jump, goalMet, miss } = score(S.order[S.pos], action.ok));
+      ({ food, jump, goalMet, miss, right, up, treasure } = score(S.order[S.pos], action.ok));
       moveOn();
       changed = ['card', 'strip', 'progress', 'menu'];   // menu: the Due count changes with every grade
       anim = action.ok ? 'mark-ok' : 'mark-miss'; break;
@@ -93,7 +96,7 @@ export function dispatch(action){
       if (S.done || !S.order.length || S.checks[i] || !checkDue(i) || typed === '') return null;
       const ok = typed === undefined ? action.pick === WORDS[i].id : isCorrect(typed, WORDS[i], vocab());
       S.checks[i] = { r: ok ? 'ok' : 'miss', typed };
-      ({ food, jump, goalMet, miss } = score(i, ok));
+      ({ food, jump, goalMet, miss, right, up, treasure } = score(i, ok));
       break;
     }
     case 'skip': {
@@ -109,7 +112,8 @@ export function dispatch(action){
       const k = keyOf(WORDS[i]);
       S.checks[i] = { ...c, r: 'ok', accepted: true }; S.results[i] = 'ok';
       const gain = grade(k, true, true);
-      S.gains[i] = gain;
+      S.gains[i] = S.gains[i]?.treasure ? { ...gain, treasure: S.gains[i].treasure } : gain;
+      right = true; up = gain.up;
       food = gain.up ? feedPet(k) : false;
       jump = cheerPet(k, srs[k], true);
       fixCard();
@@ -133,7 +137,7 @@ export function dispatch(action){
     default: return null;
   }
   if (SETS.includes(S.set)) S.lastSet = S.set;
-  const result = { type: action.type, lang: action.lang, anim, changed, goalMet, food, jump, miss, firstFlip };
+  const result = { type: action.type, lang: action.lang, anim, changed, goalMet, food, jump, miss, right, up, treasure, firstFlip };
   hooks.update(result);
   scheduleSave();
   return result;

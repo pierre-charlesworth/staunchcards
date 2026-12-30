@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { collection, EGGS, dressEgg, RARE_CHANCE, leeches, leechToName, bugSpot, floorTap, greet, cheer, GREETINGS, cleanNick, fullName, rename, LINES, RETIRE_AFTER, fedDays, canRetire, retire, isLater, eggAnswers, LATER_MIDDLE_AT, LATER_FINAL_AT, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, eggRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter, givesAway, nextGoals } from '../../src/pet-core.js';
+import { collection, EGGS, dressEgg, RARE_CHANCE, leeches, leechToName, bugSpot, floorTap, greet, cheer, GREETINGS, cleanNick, fullName, rename, LINES, RETIRE_AFTER, fedDays, canRetire, retire, isLater, eggAnswers, LATER_MIDDLE_AT, LATER_FINAL_AT, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, eggRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter, givesAway, nextGoals, TREASURES, findTreasure } from '../../src/pet-core.js';
 import { makeBackup, parseBackup } from '../../src/srs-core.js';
 
 test('five lines of three forms in each language', () => {
@@ -427,4 +427,30 @@ test('the round summary names what is left to the next goal', () => {
   assert.deepEqual(lines({ form: 2, fed: 30, items: ['ball'] }), []);
   assert.deepEqual(nextGoals({ ...p, species: null, answered: 6 }, words, srs), ['Answer 4 more words to hatch your egg.']);
   assert.deepEqual(nextGoals({ ...p, species: null, later: true, answered: 9 }, words, srs), ['Answer 1 more card to hatch your egg.']);
+});
+
+test('treasures: a right review after 3 days; the first is certain, then 1 in 60; one per word', () => {
+  const rec = toRecord({}), from = { b: 2, n: 2, ok: 2, last: '2026-01-01' };
+  const first = findTreasure(rec, 'ar', 'w', from, true, '2026-01-04', () => .99);
+  assert.ok(TREASURES.ar.some(t => t.id === first.found));
+  assert.deepEqual(first.rec.treasures, [{ id: first.found, on: '2026-01-04' }]);
+  assert.deepEqual(first.rec.gave, ['w']);
+  assert.equal(findTreasure(rec, 'ar', 'w', from, false, '2026-01-04').found, null);            // missed
+  assert.equal(findTreasure(rec, 'ar', 'w', from, true, '2026-01-03').found, null);             // too soon
+  assert.equal(findTreasure(rec, 'ar', 'w', undefined, true, '2026-01-04').found, null);        // a new word
+  assert.equal(findTreasure(first.rec, 'ar', 'x', from, true, '2026-01-04', () => .5).found, null);   // missed the 1 in 60
+  const second = findTreasure(first.rec, 'ar', 'x', from, true, '2026-01-04', () => 0);
+  assert.notEqual(second.found, first.found);                                                    // never one already had
+  assert.ok(second.found);
+  assert.equal(findTreasure(first.rec, 'ar', 'w', from, true, '2026-01-04', () => 0).found, null);   // that word gave one
+  const all = { ...rec, treasures: TREASURES.ar.map(t => ({ id: t.id, on: '2026-01-01' })) };
+  assert.equal(findTreasure(all, 'ar', 'x', from, true, '2026-01-04', () => 0).found, null);
+});
+
+test('treasures are kept by a stored record and through retiring', () => {
+  const rec = toRecord({ s: 1, born: '2026-01-01', treasures: [{ id: 'oud', on: '2026-01-04' }, { id: 'nonsense' }], gave: ['w', 3],
+    days: Object.fromEntries(Array.from({ length: 30 }, (_, i) => ['2026-01-' + String(i + 1).padStart(2, '0'), { goal: true }])) });
+  assert.deepEqual(rec.treasures, [{ id: 'oud', on: '2026-01-04' }]);
+  assert.deepEqual(rec.gave, ['w']);
+  assert.deepEqual(retire(rec, '2026-02-01').treasures, rec.treasures);
 });

@@ -71,7 +71,7 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `tools/creatures/sheet.js` | The page the build runs in the browser |
 | `tools/creatures/palette.py` | Rewrites a sheet as a palette PNG, pixel for pixel |
 | `tools/creatures/rare.js` | The rare colour of each line |
-| `tools/make_items.py` | Draws `public/pet/items.png` (needs Pillow) |
+| `tools/make_items.py` | Draws `public/pet/items.png` and `treasures.png` (needs Pillow) |
 
 ## Words
 `public/data/languages.json` lists the languages (a new one also needs egg designs, see **The pet**). Each `public/data/<id>.json` holds one word per line:
@@ -85,13 +85,13 @@ Each language has 500 words in 11 sets. Line order is the order new words are in
 | `vocab-srs-v1-<lang>` | Review record per word id; `r` counts due reviews got right since Known |
 | `vocab-dir-v1` | Which way round cards are asked (`fwd` or `rev`) |
 | `vocab-damaged-<key>` | The first unreadable copy of a record, kept before anything writes over it |
-| `vocab-pet-v1-<lang>` | Creature: species, form, birth day, its own goal days, food given today, items, nickname, last hello, today's cheered words, `rare`, `egg`, `temper`, `seen` (ms of the last visit), `find` (`{ id, on }`), `back` (day of the last welcome), `genes` (see **Genes**) |
+| `vocab-pet-v1-<lang>` | Creature: species, form, birth day, its own goal days, food given today, items, nickname, last hello, today's cheered words, `rare`, `egg`, `temper`, `seen` (ms of the last visit), `find` (`{ id, on }`), `back` (day of the last welcome), `genes` (see **Genes**), `treasures` (`{ id, on }` each) and `gave` (word ids that have turned one up) |
 | `vocab-days-v1`, `vocab-goal-v1` | Cards per day, chosen goal (both languages together) |
 | `vocab-awards-v1` | Milestones and their dates |
 | `vocab-session-v1` | Current deck and position, the study day (`day`) and last named set (`lastSet`); older records lack the last two |
 | `vocab-accepted-v1` | Answers accepted by hand: `{day, lang, id, typed}`, to improve the `accept` lists |
 | `vocab-tips-v1` | Set at the first card flip |
-| `vocab-language-v1`, `vocab-shuffle-v1`, `vocab-theme-v1`, `vocab-rom-v1`, `vocab-sound-v1`, `vocab-say-v1` | Settings (creature sounds and saying the word are off unless `true`) |
+| `vocab-language-v1`, `vocab-shuffle-v1`, `vocab-theme-v1`, `vocab-rom-v1`, `vocab-sound-v1`, `vocab-say-v1` | Settings (sounds and saying the word are off unless `true`) |
 | `vocab-missed-v1-<lang>`, `arabic-core-missed-v1` | The Missed list of older versions: read once to start those words in review, never written |
 
 Export and import in the menu cover all of these except the session, the tips flag, the damaged copies and the
@@ -105,7 +105,7 @@ graded card asks the browser to keep the data (`navigator.storage.persist()`); i
 
 ## The menu
 Language, sets, the daily goal, Progress, Rename, the Sanctuary, then **Settings** (direction, shuffle, romanisation,
-creature sounds, say word on turn, theme). Text sizes are in `rem`, so they follow the browser's text size.
+sounds, say word on turn, theme). Text sizes are in `rem`, so they follow the browser's text size.
 
 ## Review rules
 - A day starts at 04:00 local time.
@@ -237,8 +237,10 @@ find (`FINDS`) then, once a day at most; the find lies on the floor until the da
 more days with no card and no visit it says welcome back instead, and for that study day sad and packing-a-bag show as
 plain hungry.
 
-**Sound.** **Creature sounds** in the menu, off by default: square-wave chirps made in code (`CHIRPS`), higher or lower
-per line, for taps, strokes, reactions, a welcome and switching it on. Nothing vibrates for the creature.
+**Sound.** **Sounds** in the menu, off by default: square-wave chirps made in code (`CHIRPS`), higher or lower
+per line, for taps, strokes, reactions, a welcome and switching it on. A right answer chirps too, higher when the word moves up;
+a miss makes no answer chirp, and a typed check answered while **Say the word** is on stays quiet so as not to talk over it.
+Nothing vibrates for the creature.
 
 Leech bug: a word with 4 or more misses (`n - ok`) that is still New or Learning puts one tiny bug on the creature,
 however many words qualify. A tap on it shows the most missed word and its meaning (never one still to be asked). It hops
@@ -273,6 +275,17 @@ and hop less. Eggs come from `eggs.png`.
 With reduced motion the creature does not move or visit items: an idle move shows as one still pose for a few seconds
 (`stillPose()`), and groggy, curled, tilted, scratching and turned away each hold one frame (`STILL_AT`). Hearts and the
 question mark show still. Bubbles still appear.
+
+### Treasures
+Twelve small collectables, six per language (`TREASURES` in `pet-core.js`, art in `treasures.png`), looks only. A right
+answer on a review at least 3 days after the word's last one can turn one up: the first in a language is certain, then
+1 in 60, never one already found, and a word gives at most one. Marking a card again, or **Accept my answer**, rolls
+nothing. It shows as "Found: …!" under the floor and on the round summary, and in the book, where the rest are
+silhouettes marked "Not found yet". They stay through retiring, and go out with export. Old records have none.
+
+### Round end
+When a round finishes the creature jumps and gives off its line's effect (with reduced motion, a still spark). Not if it
+is asleep or curled up.
 
 ### Genes
 Nothing shows them yet; they are kept so that breeding can pass them on (`genes.js`). Each creature has two copies of

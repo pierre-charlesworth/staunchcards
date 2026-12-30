@@ -1,6 +1,6 @@
 /* Each language's pet: loading, saving, feeding, hatching and retiring. The rules are in pet-core.js. */
 import { L, WORDS, srs, goal, idxsFor } from './state.js';
-import { toRecord, feed, hatch, familiarCount, answeredCount, hatchAt, eggAnswers, isLater, fedDays, retire, rename, fullName, dressEgg, collection, greet, cheer, LINES, care, evolve, knownCount, earnItems, nextGoals as goalsFor } from './pet-core.js';
+import { toRecord, feed, hatch, familiarCount, answeredCount, hatchAt, eggAnswers, isLater, fedDays, retire, rename, fullName, dressEgg, collection, findTreasure, greet, cheer, LINES, care, evolve, knownCount, earnItems, nextGoals as goalsFor } from './pet-core.js';
 import { giveTemper, visit, findOn, gentle } from './pet-life.js';
 import { giveGenes } from './genes.js';
 import { dayKey, recordDay } from './srs-core.js';
@@ -17,6 +17,13 @@ export function feedPet(id){
   if (drop) save(rec.s === null ? rec : { ...rec, ate: rec.ate + 1 });
   return drop;
 }
+/* The treasure a graded card turns up, or null. from: the word's record before the grade. */
+export function treasurePet(id, from, ok){
+  const { rec, found } = findTreasure(load(), L.id, id, from, ok, dayKey());
+  return found && save(rec) ? found : null;
+}
+/* Ids of the treasures found, per language. */
+export const treasuresFound = lang => (load(lang).treasures || []).map(t => t.id);
 /* Count one graded card towards this language's own goal, which is what feeds its creature. */
 export function countPetCard(ok){
   const rec = load();

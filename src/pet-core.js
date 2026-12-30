@@ -85,6 +85,34 @@ export function earnItems(rec, words, srs){
   return has.length === rec.items.length ? rec : { ...rec, items: has };
 }
 
+/* Treasures: small collectables, looks only, six per language, in the order of the cells in public/pet/treasures.png
+   (tools/make_items.py), Arabic's first. */
+export const TREASURES = {
+  ar: [{ id: 'coffeepot', name: 'Coffee pot' }, { id: 'lantern', name: 'Lantern' }, { id: 'pomegranate', name: 'Pomegranate' },
+    { id: 'datepalm', name: 'Date palm' }, { id: 'oud', name: 'Oud' }, { id: 'astrolabe', name: 'Astrolabe' }],
+  it: [{ id: 'mokapot', name: 'Moka pot' }, { id: 'mask', name: 'Carnival mask' }, { id: 'lemon', name: 'Lemon branch' },
+    { id: 'olivejar', name: 'Olive jar' }, { id: 'violin', name: 'Violin' }, { id: 'gondola', name: 'Gondola' }],
+};
+export const TREASURE_GAP = 3;          // days since the word was last answered
+export const TREASURE_CHANCE = 1 / 60;
+export const treasureName = id => Object.values(TREASURES).flat().find(t => t.id === id)?.name ?? '';
+/* One right answer on a review, TREASURE_GAP days or more after the last, may turn one up. from: the word's record before
+   this grade. The first of a language is certain, then 1 in 60. A word gives at most one. found: its id, or null. */
+export function findTreasure(rec, lang, wordId, from, ok, today, random = Math.random){
+  const none = { rec, found: null };
+  if (!ok || !from?.n || !day(from.last) || daysBetween(from.last, today) < TREASURE_GAP) return none;
+  const have = rec.treasures || [], gave = rec.gave || [];
+  const left = (TREASURES[lang] || []).filter(t => !have.some(h => h.id === t.id));
+  if (!left.length || gave.includes(wordId) || (have.length && random() >= TREASURE_CHANCE)) return none;
+  const found = left[Math.floor(random() * left.length)].id;
+  return { rec: { ...rec, treasures: [...have, { id: found, on: today }], gave: [...gave, wordId] }, found };
+}
+const treasures = r => {
+  const list = Array.isArray(r.treasures) ? r.treasures.filter(t => t && treasureName(t.id)).map(t => ({ id: t.id, on: day(t.on) })) : [];
+  const gave = Array.isArray(r.gave) ? r.gave.filter(x => typeof x === 'string') : [];
+  return { ...(list.length ? { treasures: list } : {}), ...(gave.length ? { gave } : {}) };
+};
+
 /* A clean record from whatever was stored. */
 export function toRecord(raw){
   const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
@@ -109,6 +137,7 @@ export function toRecord(raw){
     ...(day(r.back) ? { back: r.back } : {}),
     ...(r.naming === true ? { naming: true } : {}),
     ...(day(r.greeted) ? { greeted: r.greeted } : {}),
+    ...treasures(r),
     ...(day(r.cheerDay) && Array.isArray(r.cheered) ? { cheerDay: r.cheerDay, cheered: r.cheered.filter(x => typeof x === 'string') } : {}),
   };
 }

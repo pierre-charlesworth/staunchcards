@@ -18,6 +18,8 @@ import { setIconPath } from './set-icons.js';
 import { beforeUpdate, afterUpdate } from './anim.js';
 import { renderFloor } from './floor.js';
 import { renderCheck } from './check.js';
+import { chirp } from '../chirp.js';
+import { treasureName } from '../pet-core.js';
 
 function tally(){
   const results = Object.values(S.results);
@@ -96,7 +98,8 @@ export function renderCard(){
     stopAudio(); ui.spokenKey = ''; announce();
     card.hidden = true; sum.hidden = false;
     $('sumText').textContent = okN + ' of ' + n + ' got it, ' + missN + ' missed.' + (skipN ? ' ' + skipN + ' skipped.' : '');
-    $('sumGains').replaceChildren(...gainLines(Object.values(S.gains), S.goalMet).map(text => {
+    const found = Object.values(S.gains).filter(g => g.treasure).map(g => 'Found: ' + treasureName(g.treasure) + '!');
+    $('sumGains').replaceChildren(...[...gainLines(Object.values(S.gains), S.goalMet), ...found].map(text => {
       const li = document.createElement('li'); li.textContent = text; return li;
     }));
     announceAwards();
@@ -163,7 +166,10 @@ export function update(res){
   renderFloor(res);
   renderNextGoals();                                   // after the floor, which hatches and grows
   // in the same tap that turned it, or a phone won't play it
-  if ((res.type === 'reveal' || res.type === 'check') && sayOn()) speak();
+  const saying = (res.type === 'reveal' || res.type === 'check') && sayOn();
+  if (saying) speak();
+  // a right answer chirps (nothing for a miss), except over the word being said
+  if (res.right && !saying) chirp(res.up ? 'up' : 'right', L.id, null);
   if (res.firstFlip) $('tip').hidden = false;          // once ever; gone when closed or a card is marked
   else if (res.type === 'mark') $('tip').hidden = true;
   fitCard();                               // after the floor, which decides how tall the card is

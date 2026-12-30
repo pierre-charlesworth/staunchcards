@@ -3,7 +3,7 @@
 import { $ } from '../dom.js';
 import { L, S, WORDS, srs } from '../state.js';
 import { LINES, ITEMS, eggRow, chatter, itemSpot, itemAt,
-  IDLES, COMMON, STILL_FOR, GREETINGS, leeches, leechToName, givesAway, bugSpot, floorTap, fullName, pickIdle, idlePose, stillPose, isDark } from '../pet-core.js';
+  IDLES, COMMON, STILL_FOR, GREETINGS, leeches, leechToName, givesAway, bugSpot, floorTap, fullName, treasureName, pickIdle, idlePose, stillPose, isDark } from '../pet-core.js';
 import { drawCreature, drawEgg, sizeOf, lowest, onArt, art } from './pet-draw.js';
 import { frameFor, stepGait } from '../pet-sheets.js';
 import { petState, leavePet } from '../pet.js';
@@ -35,6 +35,7 @@ things.src = import.meta.env.BASE_URL + 'pet/items.png';
 let state = null, lang = '', W = 180, food = [], bits = [], showWords = false, hatching = 0, evolving = 0, from = 0, aura = 0;
 let glint = 0;                          // the timer of the still sparks a rare hatch shows with reduced motion
 let bugs = [], hop = null;              // the words the bug stands for; the bug while it hops off
+let finished = false;                     // was the round over at the last look
 let hello = false, cheering = 0;          // a greeting waiting to be said; the mark shown in place of a jump
 let visit = null, queue = [], drops = {}, named = null, namedTimer = 0;   // visit: { id, left, started }
 // idle: { move, t, dur, dir } while a nap, a yawn or some other move is under way. FIRST_IDLE and IDLE_EVERY: seconds stood still.
@@ -256,16 +257,17 @@ export function renderFloor(res){
     story = { text: 'Meet your daily goal to keep ' + name + ' fed. It grows as you learn words.', left: STORY_FOR };
     showWords = false;
   }
-  if (res?.miss && mayStudyReact()){ reacted = clock; perform('scratch'); }
-  else if (res?.jump && mayStudyReact()){
-    reacted = clock;
-    if (!reduced()){ if (idle) endIdle(); jump(); }
-    else {                                          // no jump: a spark beside it for a moment
-      clearTimeout(cheering); cheering = setTimeout(() => { cheering = 0; box.dataset.cheer = ''; draw(); }, 1500);
-    }
-    box.dataset.cheer = 'yes';
-    if (!reduced()) setTimeout(() => { box.dataset.cheer = ''; }, 500);
+  // the card just graded, or stepped past, was the last one
+  const ended = S.done && !finished && !switched && ['mark', 'skip', 'go'].includes(res?.type);
+  finished = S.done;
+  if (ended && canTalk()){
+    act = null;
+    cheerNow(1500);
+    if (!reduced()) burst(LINES[lang][next.species].fx, 5);
   }
+  else if (res?.miss && mayStudyReact()){ reacted = clock; perform('scratch'); }
+  else if (res?.jump && mayStudyReact()){ reacted = clock; cheerNow(500); }
+  if (res?.treasure){ story = { text: 'Found: ' + treasureName(res.treasure) + '!', left: STORY_FOR }; showWords = false; }
   if (state.mood === 'asleep'){ visit = null; pet.hop = 0; pet.eat = 0; pet.walking = false; }
   if (said && (!canTalk() || givesAway(WORDS.find(w => w.id === said.id), said.text, held()))) hush();     // a new card or round may make it a giveaway
   if (next.evolvedFrom !== null){ from = next.evolvedFrom; showWords = false; stir = 20; act = null; if (idle) endIdle(); if (!reduced()) evolving = EVOLVE; }
@@ -280,6 +282,13 @@ export function renderFloor(res){
     food.push(item);
   }
   label(); draw();
+}
+
+/* A jump, or with reduced motion a spark beside it for a moment. ms: how long it counts as cheering. */
+function cheerNow(ms){
+  if (!reduced()){ if (idle) endIdle(); jump(); }
+  clearTimeout(cheering); cheering = setTimeout(() => { cheering = 0; box.dataset.cheer = ''; draw(); }, reduced() ? 1500 : ms);
+  box.dataset.cheer = 'yes';
 }
 
 /* The first look after time away: a welcome after missed days, or what it has been up to, and perhaps a find. */
