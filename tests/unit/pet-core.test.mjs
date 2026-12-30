@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { collection, EGGS, dressEgg, RARE_CHANCE, leeches, leechToName, bugSpot, floorTap, greet, cheer, GREETINGS, cleanNick, fullName, rename, LINES, RETIRE_AFTER, fedDays, canRetire, retire, isLater, eggAnswers, LATER_MIDDLE_AT, LATER_FINAL_AT, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, eggRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter } from '../../src/pet-core.js';
+import { collection, EGGS, dressEgg, RARE_CHANCE, leeches, leechToName, bugSpot, floorTap, greet, cheer, GREETINGS, cleanNick, fullName, rename, LINES, RETIRE_AFTER, fedDays, canRetire, retire, isLater, eggAnswers, LATER_MIDDLE_AT, LATER_FINAL_AT, COMMON, IDLES, pickIdle, idlePose, stillPose, isDark, itemSpot, itemAt, hatchAt, answeredCount, familiarCount, cracks, eggRow, toRecord, feed, hatch, care, evolve, knownCount, earnItems, ITEMS, ITEM_AT, chatter, givesAway, nextGoals } from '../../src/pet-core.js';
 import { makeBackup, parseBackup } from '../../src/srs-core.js';
 
 test('five lines of three forms in each language', () => {
@@ -396,4 +396,35 @@ test('the book has every form each creature has been through, rare ones marked, 
   assert.equal(got[1][0].rare, false);
   assert.equal(got.flat().filter(c => c.met).length, 5);
   assert.equal(collection(toRecord(null)).flat().some(c => c.met), false);
+});
+
+test('chatter and the bug hold back every word still to come in the round', () => {
+  const words = [
+    { id: 'a', set: 'Verbs', term: 'tea', en: 'tea', ex: [] },
+    { id: 'b', set: 'Verbs', term: 'house / home', en: 'house', ex: [] },
+    { id: 'c', set: 'Verbs', term: 'big', en: 'big', ex: [{ t: 'a big home', en: 'x' }, { t: 'a big dog', en: 'y' }] },
+  ];
+  const srs = { a: { b: 1 }, b: { b: 1 }, c: { b: 1 } }, held = [words[0], words[1]];
+  for (let i = 0; i < 20; i++) assert.equal(chatter(words, srs, { avoid: held, form: 2 }).text, 'a big dog');
+  assert.equal(chatter(words, srs, { avoid: words }), null);
+  assert.equal(givesAway(words[2], 'a big home', held), true);
+  assert.equal(givesAway(words[2], 'a big dog', held), false);
+  assert.equal(givesAway(words[0], 'tea!', held), true);
+  assert.deepEqual(leechToName([words[0], words[2]], held), { word: words[2], hidden: false });
+  assert.deepEqual(leechToName([words[0]], held), { word: words[0], hidden: true });
+});
+
+test('the round summary names what is left to the next goal', () => {
+  const words = Array.from({ length: 20 }, (_, i) => ({ id: 'w' + i, set: 'Verbs' }));
+  const srs = Object.fromEntries(words.slice(0, 12).map(w => [w.id, { b: 3 }]));
+  const p = { lang: 'ar', species: 1, form: 0, nick: '', later: false, ate: 0, familiar: 88, known: 0, mood: 'full', woken: 0, fed: 0, items: [], answered: 0, hatchAt: 10 };
+  const lines = over => nextGoals({ ...p, ...over }, words, srs);
+  assert.deepEqual(lines(), ['12 more Familiar words until Jamal grows.', '3 more Familiar words in Verbs bring Jamal something new.']);
+  assert.equal(lines({ form: 1, known: 199 })[0], '1 more Known word until Jameel grows.');
+  assert.equal(lines({ later: true, form: 1, ate: 260 })[0], 'Move words up 40 more times and Jameel grows.');
+  assert.equal(lines({ form: 2, fed: 18 })[0], 'Meet your goal on 12 more days and Jamalik can retire.');
+  assert.equal(lines({ mood: 'asleep' })[0], '2 more goal days will wake Jamal.');
+  assert.deepEqual(lines({ form: 2, fed: 30, items: ['ball'] }), []);
+  assert.deepEqual(nextGoals({ ...p, species: null, answered: 6 }, words, srs), ['Answer 4 more words to hatch your egg.']);
+  assert.deepEqual(nextGoals({ ...p, species: null, later: true, answered: 9 }, words, srs), ['Answer 1 more card to hatch your egg.']);
 });

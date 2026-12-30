@@ -96,12 +96,14 @@
       <p class="check-word" id="checkWord"></p>
       <p class="check-rom rom" id="checkRom"></p>
       <div class="check-ask" id="checkAsk">
+        <p class="check-why" id="checkWhy"></p>
         <form class="check-form" id="checkForm">
           <input id="checkInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="100" aria-label="Type the meaning in English" placeholder="Meaning in English">
           <button class="tog" type="submit">Check</button>
         </form>
         <div class="check-choices" id="checkChoices" role="group" aria-label="Pick the word"></div>
         <button class="tog" id="checkSkip" type="button">Skip</button>
+        <p class="check-why">Skip leaves it where it is, back tomorrow.</p>
       </div>
       <div class="check-result" id="checkResult" hidden>
         <p class="check-verdict" id="checkVerdict" role="status"></p>
@@ -134,6 +136,7 @@
     <h2>Round finished</h2>
     <p id="sumText"></p>
     <ul class="gains" id="sumGains"></ul>
+    <ul class="gains" id="sumNext"></ul>
     <div class="row">
       <button class="btn primary" id="reviewBtn" type="button">Review missed</button>
       <button class="btn" id="moreBtn" type="button" hidden>Keep going</button>
@@ -233,6 +236,7 @@
         <button class="tog" id="shuffleBtn" type="button" aria-pressed="false">Shuffle</button>
         <button class="tog" id="romBtn" type="button" aria-pressed="true">Romanisation</button>
         <button class="tog" id="soundBtn" type="button" aria-pressed="false">Creature sounds</button>
+        <button class="tog" id="sayBtn" type="button" aria-pressed="false">Say word on turn</button>
       </div>
       <div class="goal-pick" role="group" aria-label="Theme">
         <span aria-hidden="true">Theme</span>

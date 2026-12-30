@@ -196,6 +196,35 @@ export function evolve(rec, familiar, known){
   return f === rec.f ? rec : { ...rec, f };
 }
 
+/* What is left to the next things, as the round summary words them: growth (or waking, or retiring), then the nearest
+   floor item. p: what petState() knows, with fed (days, see fedDays). */
+export function nextGoals(p, words, srs){
+  const count = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
+  if (p.species === null){
+    const n = p.hatchAt - p.answered;
+    return n > 0 ? ['Answer ' + count(n, p.later ? 'more card' : 'more word') + ' to hatch your egg.'] : [];
+  }
+  const name = p.nick ? '\u2068' + p.nick + '\u2069' : LINES[p.lang][p.species].names[p.form];
+  const out = [];
+  if (p.mood === 'asleep') out.push(count(WAKE_DAYS - p.woken, 'more goal day') + ' will wake ' + name + '.');
+  else if (p.form === 2){
+    const n = RETIRE_AFTER - p.fed;
+    if (n > 0) out.push('Meet your goal on ' + count(n, 'more day') + ' and ' + name + ' can retire.');
+  } else if (p.later){
+    const n = (p.form ? LATER_FINAL_AT : LATER_MIDDLE_AT) - p.ate;
+    if (n > 0) out.push('Move words up ' + count(n, 'more time') + ' and ' + name + ' grows.');
+  } else {
+    const n = p.form ? FINAL_AT - p.known : MIDDLE_AT - p.familiar;
+    if (n > 0) out.push(count(n, 'more ' + (p.form ? 'Known' : 'Familiar') + ' word') + ' until ' + name + ' grows.');
+  }
+  const item = ITEMS.filter(i => !p.items.includes(i.id)).map(i => {
+    const ids = words.filter(w => w.set === i.group).map(w => w.id);
+    return { group: i.group, n: ids.length >= ITEM_AT ? ITEM_AT - familiarCount(srs, ids) : 0 };
+  }).filter(i => i.n > 0).sort((a, b) => a.n - b.n)[0];
+  if (item) out.push(count(item.n, 'more Familiar word') + ' in ' + item.group + (item.n === 1 ? ' brings ' : ' bring ') + name + ' something new.');
+  return out;
+}
+
 /* Days unfed before each mood. Meeting the daily goal is a feed. A lazy day, LAZY_CARDS cards or more without
    meeting it, isn't counted: it gets no hungrier. */
 export const HUNGRY = 2, SAD = 3, BAG = 7, ASLEEP = 14, WAKE_DAYS = 2, LAZY_CARDS = 2;
@@ -240,9 +269,10 @@ const misses = e => e ? e.n - e.ok : 0;
 /* Every word that qualifies, the most missed first. */
 export const leeches = (words, srs) => words.filter(w => misses(srs[w.id]) >= LEECH_MISSES && ['new', 'learning'].includes(stageOf(srs[w.id])))
   .sort((a, b) => misses(srs[b.id]) - misses(srs[a.id]));
-/* The one a tap on the bug names: avoid (the card being asked) only when no other qualifies, and then hidden. */
+/* The one a tap on the bug names: a held word (avoid) only when no other qualifies, and then hidden. */
 export function leechToName(list, avoid){
-  const other = list.find(w => !avoid || (w.id !== avoid.id && w.term !== avoid.term && w.en !== avoid.en));
+  const held = [avoid || []].flat();
+  const other = list.find(w => !held.some(h => same(w, h)));
   return other ? { word: other, hidden: false } : list.length ? { word: list[0], hidden: true } : null;
 }
 /* Where a tap on the floor lands, in canvas pixels: 'bug', 'pet' or null. pet: where the creature stands. With a bug
@@ -264,13 +294,23 @@ export const SHAKY_SHARE = .75;  // how often it picks a word still being learne
 
 const tokens = text => text.toLowerCase().split(/[^\p{L}\p{M}]+/u).filter(Boolean);
 
+const same = (w, h) => w.id === h.id || w.term === h.term || w.en === h.en;
+/* Whether text says one of the held words, as a whole word or phrase ("a / b" counts as either). */
+const says = (text, held) => {
+  const line = ' ' + tokens(text).join(' ') + ' ';
+  return held.some(h => h.term.split('/').some(part => { const t = tokens(part).join(' '); return !!t && line.includes(' ' + t + ' '); }));
+};
+/* Whether a bubble about word w, reading text, would give away one of the held words. */
+export const givesAway = (w, text, held) => !!w && held.some(h => same(w, h)) || says(text, held);
+
 /* Something for a creature to mutter: { id, text, help } from a word already met, or null.
-   Never the card on screen (avoid), nor a sentence containing it. group narrows it to one word set.
+   Never a held word (avoid: the card on screen and those still to come), nor a sentence containing one.
+   group narrows it to one word set.
    A word still being learned comes with its meaning; a Familiar one is left to be read. */
 export function chatter(words, srs, { form = 0, avoid = null, group = null, ar = false } = {}, random = Math.random){
-  const shaky = [], strong = [];
+  const shaky = [], strong = [], held = [avoid || []].flat();
   for (const w of words){
-    if ((group && w.set !== group) || (avoid && (w.id === avoid.id || w.term === avoid.term || w.en === avoid.en))) continue;
+    if ((group && w.set !== group) || held.some(h => same(w, h))) continue;
     if (!srs[w.id]) continue;
     const s = stageOf(srs[w.id]);
     (!srs[w.id].m && (s === 'familiar' || s === 'known') ? strong : shaky).push(w);
@@ -279,8 +319,7 @@ export function chatter(words, srs, { form = 0, avoid = null, group = null, ar =
   if (!pool.length) return null;
   const w = pool[Math.floor(random() * pool.length)], help = meaning => pool === shaky ? meaning : '';
   if (form === 2){
-    const held = avoid ? avoid.term.toLowerCase() : null;
-    const fits = (w.ex || []).filter(e => e.t.length <= SAY_MAX && !(held && tokens(e.t).includes(held)));
+    const fits = (w.ex || []).filter(e => e.t.length <= SAY_MAX && !says(e.t, held));
     if (fits.length){ const e = fits[Math.floor(random() * fits.length)]; return { id: w.id, text: e.t, help: help(e.en) }; }
   }
   const mark = form === 0 ? '' : random() < .5 ? '!' : ar ? '؟' : '?';
