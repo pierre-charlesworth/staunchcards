@@ -131,14 +131,14 @@
 .card[data-tier][data-flipped]:not(.open) .hint{opacity:0}
 @media (max-height:700px){ .card[data-tier]:not(.open) .hint{bottom:44px} }
 
-/* Motion: the card floats, lifts when held, and catches the light where the finger is. base.css stops it all for reduced motion. */
+/* Motion: the card floats, lifts its shadow when held, and catches the light where the finger is. base.css stops it all for reduced motion. */
 .frame .glint{position:absolute;inset:0;opacity:0;transition:opacity var(--fast);
   background:radial-gradient(180px circle at var(--gx,50%) var(--gy,50%),color-mix(in srgb,var(--m2) 55%,transparent),transparent 70%)}
 @media (prefers-reduced-motion:no-preference){
-  .card[data-tier]{--amp:1;transition:scale var(--fast),box-shadow var(--fast)}
+  .card[data-tier]{--amp:1;transition:box-shadow var(--fast)}
   .card[data-tier].open{--amp:.4}                               /* the back drifts less, to be read */
   .card[data-tier]:not(.held){animation:float 8s ease-in-out infinite}
-  .card.held{scale:1.025;box-shadow:12px 18px 0 var(--drop)}
+  .card.held{box-shadow:10px 13px 0 var(--drop)}   /* lifted by the shadow alone: the card never grows */
   .card.held .glint{opacity:1}
   .card.card.ghost{animation:none}
 }

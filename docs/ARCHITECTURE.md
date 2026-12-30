@@ -141,7 +141,7 @@ The front shows the word alone; a tap, a swipe or Show answer turns it over. Unt
 "Tap to show the answer"; that flip shows a one-time tip (swipe right for got it, left for missed), which goes when
 closed or when a card is marked. The frame (`.frame` in `index.html`,
 styled in `card.css`) shows the tier: bronze New, silver Learning, gold Familiar, purple Known, holographic Mastered.
-A press lifts the card, which follows the finger; a sideways swipe on the back marks it, right for got it. A hold
+A press lifts the card (a longer shadow; it doesn't grow), which follows the finger; a sideways swipe on the back marks it, right for got it. A hold
 over 0.3 s is not a tap. The card drifts while idle, less on the back; with reduced motion nothing floats, tilts or flips.
 
 The turn is squashed as it goes, so the near edge never stands taller than the card (`playFlip()`).
