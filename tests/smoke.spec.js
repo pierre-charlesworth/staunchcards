@@ -625,6 +625,7 @@ test('the round summary reports what was learned, and survives a reload', async 
   await page.evaluate(([key, ids]) => {
     const r = (b, m) => ({ b, due: '2000-01-01', n: 1, ok: 0, last: '2000-01-01', f: '2000-01-01', d: null, m });
     localStorage.clear(); localStorage.setItem('vocab-shuffle-v1', 'false'); localStorage.setItem('vocab-goal-v1', '5');
+    localStorage.setItem('vocab-mix-v1', 'false');                     // markAll answers typed checks only
     localStorage.setItem(key, JSON.stringify({ [ids[0]]: r(4, false), [ids[1]]: r(1, true), [ids[2]]: r(2, false), [ids[3]]: r(3, false), [ids[4]]: r(1, false) }));
   }, [srsKey('ar'), ids]);
   await page.goto('./');
@@ -1381,16 +1382,17 @@ test('a treasure turns up on the floor, the round summary and in the book', asyn
 });
 
 /* The typed check: words seeded due in a box whose next step is 3 or 5. */
-async function seeded(page, { lang = 'ar', boxes = [2, 4], dir = 'fwd' } = {}) {
+async function seeded(page, { lang = 'ar', boxes = [2, 4], dir = 'fwd', mix = false } = {}) {
   const errors = await fresh(page);
   const file = await page.evaluate(async l => (await fetch('data/' + l + '.json')).json(), lang);
   await page.goto('./data/languages.json');
-  await page.evaluate(([lang, ids, boxes]) => {
+  await page.evaluate(([lang, ids, boxes, mix]) => {
     localStorage.clear(); localStorage.setItem('vocab-shuffle-v1', 'false'); localStorage.setItem('vocab-goal-v1', '5');
+    if (!mix) localStorage.setItem('vocab-mix-v1', 'false');
     localStorage.setItem('vocab-language-v1', lang);
     localStorage.setItem('vocab-srs-v1-' + lang, JSON.stringify(Object.fromEntries(boxes.map((b, i) =>
       [ids[i], { b, due: '2000-01-01', n: 1, ok: 1, last: '2000-01-01', f: '2000-01-01', d: null }]))));
-  }, [lang, file.map(w => w.id), boxes]);
+  }, [lang, file.map(w => w.id), boxes, mix]);
   await page.goto('./');
   await expect(page.locator('#where')).toContainText('Due today');
   if (dir === 'rev') await flipDirection(page);
@@ -1458,6 +1460,63 @@ for (const lang of ['ar', 'it']) test(`typed check: English to ${lang} picks fro
   await expect(page.locator('#checkVerdict')).toHaveText('✓ Correct');
   await expect(page.locator('#checkAnswer')).toHaveText(words[0].term);
   expect((await record(page, words[0].id, lang)).b).toBe(3);
+  expect(errors).toEqual([]);
+});
+
+/* Mixed cards. Due words are dealt box by box, so boxes [1, 3, 4] come as listen, say it, fill the gap. */
+for (const lang of ['ar', 'it']) test(`mixed cards, ${lang}: listen, say it and fill the gap`, async ({ page }) => {
+  const { errors, words } = await seeded(page, { lang, boxes: [1, 3, 4], mix: true });
+  const [heard, said, gapped] = words;
+  await expect(page.locator('#listenBtn')).toBeVisible();
+  await expect(page.locator('#prompt')).toBeHidden();
+  await expect(page.locator('#strip .cur')).toHaveText('?');
+  await expect(page.locator('#say')).not.toContainText(heard.term);
+  await page.click('#listenBtn');                                   // playing it doesn't turn the card
+  await expect(page.locator('#revealBtn')).toBeVisible();
+  await reveal(page);
+  await expect(page.locator('#prompt')).toHaveText(heard.term);
+  await page.click('#okBtn');
+
+  await expect(page.locator('#prompt')).toHaveText(said.en);
+  await expect(page.locator('#strip .cur')).toHaveText(said.en);
+  await page.reload();                                              // the kind of card is remembered
+  await expect(page.locator('#prompt')).toHaveText(said.en);
+  await reveal(page);
+  await expect(page.locator('#a1')).toHaveText(said.term);
+  await page.click('#okBtn');
+
+  await expect(page.locator('#checkWhy')).toHaveText('Pick the missing word to move it up.');
+  await expect(page.locator('#checkWord .blank')).toHaveText('_____');
+  await expect(page.locator('#strip .cur')).toHaveText('?');
+  await expect(page.locator('#say')).not.toContainText(gapped.term);
+  await expect(page.locator('#checkChoices button')).toHaveCount(4);
+  await page.locator('#checkChoices button').getByText(gapped.term, { exact: true }).click();
+  await expect(page.locator('#checkVerdict')).toHaveText('✓ Correct');
+  await expect(page.locator('#checkWord mark')).toBeVisible();
+  expect((await record(page, gapped.id, lang)).b).toBe(5);
+  await page.reload();
+  await expect(page.locator('#checkWord mark')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('mixed cards: Show the word and the switch both give the plain card back', async ({ page }) => {
+  const { errors, words } = await seeded(page, { boxes: [1, 3, 4], mix: true });
+  await page.click('#unheardBtn');
+  await expect(page.locator('#prompt')).toHaveText(words[0].term);
+  await reveal(page); await page.click('#okBtn');
+  await expect(page.locator('#prompt')).toHaveText(words[1].en);
+  await openSettings(page); await page.click('#mixBtn'); await toggleMenu(page);
+  await expect(page.locator('#prompt')).toHaveText(words[1].term);
+  await reveal(page); await page.click('#okBtn');
+  await expect(page.locator('#checkInput')).toBeVisible();          // box 4 is typed again
+  expect(errors).toEqual([]);
+});
+
+test('mixed cards: a listening card plays itself as it arrives', async ({ page }) => {
+  await page.addInitScript(() => { window.played = []; HTMLMediaElement.prototype.play = function(){ window.played.push(this.src); return Promise.resolve(); }; });
+  const { errors, words } = await seeded(page, { boxes: [1, 1], mix: true });
+  await reveal(page); await page.click('#okBtn');
+  await expect.poll(() => page.evaluate(() => window.played.at(-1))).toContain(words[1].audio);
   expect(errors).toEqual([]);
 });
 

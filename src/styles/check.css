@@ -4,6 +4,12 @@
 .check-word.script-ar{font-size:3.5rem;line-height:1.4;font-weight:500}
 .check-word.script-lat{font-size:2.375rem;line-height:1.15;font-weight:500}
 .check-word[lang="en"]{font-size:1.75rem;line-height:1.15;font-weight:700}
+.check-sentence{line-height:1.5;font-weight:500}
+.check-sentence.script-ar{font-size:2rem;line-height:1.8}
+.check-sentence.script-lat{font-size:1.5rem}
+.check-sentence .blank{color:var(--muted)}
+.check-sentence mark.blank{background:none;color:inherit;font-weight:700;box-shadow:inset 0 -3px 0 currentColor}
+.check.gap .check-answer{display:none}
 .check-rom,.check-typed{font-size:1rem;color:var(--muted)}
 .check-why{font-size:.9375rem;line-height:1.3;color:var(--muted)}
 .check-ask,.check-result{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
@@ -29,4 +35,15 @@
 @media (max-height:700px){
   .check{padding:0 2px 22px;gap:2px} .check-ask{gap:4px} .check-word.script-ar{font-size:2.5rem;line-height:1.3}
   .check-choices{gap:6px} .check-choices .tog{min-height:48px}
+}
+/* A gap card carries a sentence and its translation as well, so on a small phone everything closes up to keep Skip in reach. */
+@media (max-height:700px){
+  .check.gap{gap:0} .check.gap .check-ask{gap:2px}
+  .check.gap .check-sentence.script-ar{font-size:1.5rem;line-height:1.6} .check.gap .check-sentence.script-lat{font-size:1.125rem;line-height:1.3}
+  .check.gap .check-rom,.check.gap .check-why{font-size:.8125rem;line-height:1.2}
+  .check.gap .check-choices{gap:4px} .check.gap .check-choices .tog{min-height:44px;padding:0 4px}
+  .check.gap .check-choices .tog.script-ar{font-size:1.25rem} .check.gap #checkSkip{min-height:44px}
+  .check.gap #checkSkip + .check-why{display:none}
+  .card.checking:not(.answered) .tier{display:none}
+  .check.gap #checkSaid{display:none} .check.gap .check-result{gap:2px} .check.gap .check-verdict{font-size:1.125rem}
 }

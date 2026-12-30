@@ -149,3 +149,11 @@
   50%{transform:perspective(1100px) translateY(calc(var(--amp) * -5px));box-shadow:6px 13px 0 var(--drop)}
   75%{transform:perspective(1100px) translateY(calc(var(--amp) * -3px)) rotateX(calc(var(--amp) * -.8deg)) rotateY(calc(var(--amp) * 1.8deg));box-shadow:calc(6px - var(--amp) * 4px) 11px 0 var(--drop)}
 }
+
+/* A listening card's front: the speaker where the word would be. */
+.prompt[hidden],.listen[hidden]{display:none}
+.listen{display:flex;flex-direction:column;align-items:center;gap:14px}
+.listen .circ{width:96px;height:102px}
+.listen .circ .pxi{width:36px;height:36px}
+.listen-ask{margin:0;color:var(--muted);font-size:1.0625rem}
+.listen .tog{min-height:44px;cursor:pointer}

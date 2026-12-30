@@ -1,4 +1,4 @@
-import { S, L, WORDS, SETS, srs, keyOf, idxsFor, newDeck, checkDue, isCheck, opensRevealed, hooks } from './state.js';
+import { S, L, WORDS, SETS, srs, keyOf, idxsFor, newDeck, checkDue, isCheck, kindOf, opensRevealed, hooks } from './state.js';
 import { saveShuffle, loadShuffle, loadDir, saveDir, hasFlipped, saveFlipped, loadAccepted, saveAccepted, LANG_KEY } from './store.js';
 import * as store from './storage.js';
 import { scheduleSave, toState, savedToday, savedLastSet } from './session.js';
@@ -49,7 +49,7 @@ export function dispatch(action){
     case 'restore': {  // a saved session, already checked by session.toState
       const t = action.state;
       S.lang = L.id; S.day = dayKey(); S.lastSet = t.lastSet; S.set = t.set; S.dir = loadDir() || t.dir; S.shuffle = loadShuffle();
-      S.gains = t.gains; S.goalMet = t.goalMet; S.order = t.order; S.pos = t.pos; S.results = t.results; S.checks = t.checks; S.revealed = t.revealed; S.done = t.pos >= t.order.length;
+      S.gains = t.gains; S.goalMet = t.goalMet; S.order = t.order; S.pos = t.pos; S.results = t.results; S.checks = t.checks; S.kinds = t.kinds; S.revealed = t.revealed; S.done = t.pos >= t.order.length;
       break;
     }
     case 'lang': {     // language loaded by switchLang. round: where this language was left, if anywhere
@@ -58,7 +58,7 @@ export function dispatch(action){
       const t = savedToday(action.round) ? toState(action.round) : null;
       if (t){
         S.lastSet = t.lastSet; S.set = t.set; S.gains = t.gains; S.goalMet = t.goalMet; S.order = t.order; S.pos = t.pos;
-        S.results = t.results; S.checks = t.checks; S.revealed = t.revealed; S.done = t.pos >= t.order.length;
+        S.results = t.results; S.checks = t.checks; S.kinds = t.kinds; S.revealed = t.revealed; S.done = t.pos >= t.order.length;
       } else {
         const last = savedLastSet(action.round);
         S.lastSet = SETS.includes(last) ? last : '';
@@ -78,6 +78,11 @@ export function dispatch(action){
       if (S.done || !S.order.length || S.revealed || isCheck(S.order[S.pos])) return null;
       if (!hasFlipped()){ saveFlipped(); firstFlip = true; }
       S.revealed = true; changed = ['card']; anim = 'reveal'; break;
+    case 'unheard':    // "Show the word" on a listening card: it becomes a plain one
+      if (S.done || kindOf(S.order[S.pos]) !== 'listen' || S.revealed) return null;
+      delete S.kinds[S.order[S.pos]]; changed = ['card', 'strip']; break;
+    case 'mix':        // the Mixed cards switch has just changed
+      changed = ['card', 'strip', 'menu']; break;
     case 'go': {
       const p = action.pos, from = S.pos;
       if (p >= S.order.length){ S.pos = S.order.length; S.done = true; S.revealed = false; }
@@ -95,7 +100,7 @@ export function dispatch(action){
       const i = S.order[S.pos], typed = action.typed?.trim().slice(0, 100);
       if (S.done || !S.order.length || S.checks[i] || !checkDue(i) || typed === '') return null;
       const ok = typed === undefined ? action.pick === WORDS[i].id : isCorrect(typed, WORDS[i], vocab());
-      S.checks[i] = { r: ok ? 'ok' : 'miss', typed };
+      S.checks[i] = { r: ok ? 'ok' : 'miss', typed, gap: kindOf(i) === 'gap' || undefined };
       ({ food, jump, goalMet, miss, right, up, treasure } = score(i, ok));
       break;
     }

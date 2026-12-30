@@ -27,7 +27,7 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/data.js` | Loads and caches word lists, switches language |
 | `src/dom.js` | `$()` shorthand |
 | `src/srs-core.js` | Pure rules: review boxes, daily goal, milestones, backup format |
-| `src/match.js` | Pure rules for the typed check: matching answers, the four choices |
+| `src/match.js` | Pure rules for the checks: matching answers, the four choices, cutting a gap from a sentence |
 | `src/srs.js` | Loads, grades and saves review records |
 | `src/goal.js` | Daily goal and days practised |
 | `src/awards.js` | Milestones earned |
@@ -47,7 +47,7 @@ redraws only those. Marking a card grades the word, may drop food for the creatu
 | `src/ui/render.js` | Redraws the card, progress and menu |
 | `src/ui/card.js` | Example sentences, and fitting text to the fixed card |
 | `src/ui/set-icons.js` | The pixel icon for each word set |
-| `src/ui/check.js` | The typed check on the card |
+| `src/ui/check.js` | The checks on the card: typed, pick from four, fill the gap |
 | `src/ui/strip.js` | Neighbouring words above the card |
 | `src/ui/menu.js` | Slide-out menu |
 | `src/ui/award-toast.js` | Announces newly earned milestones |
@@ -89,6 +89,7 @@ Each language has 500 words in 11 sets. Line order is the order new words are in
 | `vocab-days-v1`, `vocab-goal-v1` | Cards per day, chosen goal (both languages together) |
 | `vocab-awards-v1` | Milestones and their dates |
 | `vocab-session-v1` | Current deck and position, the study day (`day`) and last named set (`lastSet`); older records lack the last two |
+| `vocab-mix-v1` | Mixed cards, on unless `false` |
 | `vocab-accepted-v1` | Answers accepted by hand: `{day, lang, id, typed}`, to improve the `accept` lists |
 | `vocab-tips-v1` | Set at the first card flip |
 | `vocab-language-v1`, `vocab-shuffle-v1`, `vocab-theme-v1`, `vocab-rom-v1`, `vocab-sound-v1`, `vocab-say-v1` | Settings (sounds and saying the word are off unless `true`) |
@@ -97,7 +98,8 @@ Each language has 500 words in 11 sets. Line order is the order new words are in
 Export and import in the menu cover all of these except the session, the tips flag, the damaged copies and the
 `arabic-core` list (`BACKUP_KEY` in `srs-core.js`).
 
-The session record also holds `rounds`: the round left in each other language, so that switching back picks it up.
+The session record also holds `kinds` (`{ <word id>: 'listen' | 'say' | 'gap' }`, see **Mixed cards**; older records lack it, and
+their round stays plain), and `rounds`: the round left in each other language, so that switching back picks it up.
 
 **Not losing it** (`storage.js`). A record that can't be read is copied aside and said so; a write that fails is said
 so. When another tab saves review records, days or the goal, this one reads them in before it writes again. The first
@@ -105,7 +107,7 @@ graded card asks the browser to keep the data (`navigator.storage.persist()`); i
 
 ## The menu
 Language, sets, the daily goal, Progress, Rename, the Sanctuary, then **Settings** (direction, shuffle, romanisation,
-sounds, say word on turn, theme). Text sizes are in `rem`, so they follow the browser's text size.
+sounds, say word on turn, mixed cards, theme). Text sizes are in `rem`, so they follow the browser's text size.
 
 ## Review rules
 - A day starts at 04:00 local time.
@@ -117,7 +119,30 @@ sounds, say word on turn, theme). Text sizes are in `rem`, so they follow the br
 - A Known word got right on 2 more due reviews is Mastered (`tierOf`); a miss clears that. Counts and milestones treat it as Known.
 - Re-marking a card replaces its grade, unless the page was reloaded in between.
 
+## Mixed cards
+On by default. In the **Due** round only, with the direction foreign to English, how a due word is asked goes by its box
+(`cardKind`). The kind is fixed when the round is built (`newDeck`), so going back or reloading doesn't change it.
+
+| Box | Asked as |
+|---|---|
+| New, 2 | Unchanged (box 2 is the typed check) |
+| 1 | **listen**: a speaker instead of the word; turn and mark as usual. **Show the word** makes it a plain card |
+| 3 | **say**: English on the front; turn and mark as usual |
+| 4 | **gap**: an example sentence with the word left out and its English; pick from four. Replaces the typed check |
+| 5 (Known, Mastered) | the three in turn, by times graded |
+
+A gap is cut only where a sentence holds the word whole, ignoring Arabic vowel marks and capitals; an Italian noun also
+matches without its article (`gap` in `match.js`). Otherwise the card asks for the word from four by its English. A gap
+card never announces or shows the word before it is answered, and hides the sentence's romanisation until then.
+
+A listening card plays itself as it arrives. If the browser wants a tap first (usually the first card of a visit) it
+stays quiet and the speaker does it. In the strip, an unanswered listen or gap card shows `?` and a say card its English.
+Browsing a set, early practice and **Review missed** are plain. Switching **Mixed cards** off, or asking English first, puts
+every unanswered card back to plain.
+
 ## Typed check
+With mixed cards on, box 4 in the Due round is a gap card instead (above).
+
 A card whose right answer would move the word into box 3 or 5 (`needsCheck`: due, in box 2 or 4) can't be turned over or
 marked. Foreign to English asks for the meaning to be typed; English to foreign offers four words, from the same set
 where it can and never sharing a meaning (`choices`). Right moves it up, wrong is a miss and shows the answer. **Skip**

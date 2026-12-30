@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gradeEntry, tierOf, dayKey, addDays, dueIds, newQuota, seedFromMissed, oldMissedIds, counts, stageOf, isDue, INTERVALS, recordDay, goalDays, trimDays, heatWeeks, heatLevel, makeBackup, parseBackup, AWARDS, awardKey, satisfied, cardGain, gainLines, dueDeck, CAP_GOALS, againOffer } from '../../src/srs-core.js';
+import { gradeEntry, tierOf, dayKey, addDays, dueIds, newQuota, seedFromMissed, oldMissedIds, counts, stageOf, isDue, INTERVALS, recordDay, goalDays, trimDays, heatWeeks, heatLevel, makeBackup, parseBackup, AWARDS, awardKey, satisfied, cardGain, gainLines, dueDeck, CAP_GOALS, againOffer, cardKind } from '../../src/srs-core.js';
 
 const T = '2026-12-19';
 
@@ -217,4 +217,9 @@ test('a finished Due round offers the rest, or the sets when nothing waits; othe
   assert.equal(againOffer('__due', 0), 'sets');
   assert.equal(againOffer('Verbs', 0), 'restart');
   assert.equal(againOffer('__missed', 5), 'restart');
+});
+
+test('cardKind: harder as the word gets stronger, and a Known word takes turns', () => {
+  assert.deepEqual([undefined, 1, 2, 3, 4].map(b => cardKind(b && { b, n: 1 })), [undefined, 'listen', undefined, 'say', 'gap']);
+  assert.deepEqual([3, 4, 5].map(n => cardKind({ b: 5, n })), ['listen', 'say', 'gap']);
 });

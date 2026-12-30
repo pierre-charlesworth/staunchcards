@@ -75,6 +75,13 @@
     <div class="card-body" id="cardBody">
     <div class="art">
       <div class="prompt" id="prompt"></div>
+      <div class="listen" id="listen" hidden>
+        <button class="circ speak" id="listenBtn" type="button" aria-label="Play the word" title="Play the word">
+          <svg class="pxi" viewBox="0 0 9 9" aria-hidden="true"><path d="M4 0h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM7 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM8 6h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM7 7h1v1h-1zM4 8h1v1h-1z"/></svg>
+        </button>
+        <p class="listen-ask">What does it mean?</p>
+        <button class="tog" id="unheardBtn" type="button">Show the word</button>
+      </div>
       <div class="meaning" id="meaning">
         <p class="a1" id="a1"></p>
         <p class="a2" id="a2"></p>
@@ -95,6 +102,7 @@
     <div class="check" id="check" hidden>
       <p class="check-word" id="checkWord"></p>
       <p class="check-rom rom" id="checkRom"></p>
+      <p class="check-rom rom" id="checkSaid" hidden></p>
       <div class="check-ask" id="checkAsk">
         <p class="check-why" id="checkWhy"></p>
         <form class="check-form" id="checkForm">
@@ -237,6 +245,7 @@
         <button class="tog" id="romBtn" type="button" aria-pressed="true">Romanisation</button>
         <button class="tog" id="soundBtn" type="button" aria-pressed="false">Sounds</button>
         <button class="tog" id="sayBtn" type="button" aria-pressed="false">Say word on turn</button>
+        <button class="tog" id="mixBtn" type="button" aria-pressed="true">Mixed cards</button>
       </div>
       <div class="goal-pick" role="group" aria-label="Theme">
         <span aria-hidden="true">Theme</span>

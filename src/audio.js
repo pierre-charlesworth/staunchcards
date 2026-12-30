@@ -24,7 +24,8 @@ function speakFallback(w){
   u.onend = u.onerror = () => setSpeaking(false);
   window.speechSynthesis.speak(u);
 }
-export function speak(){
+/* auto: a listening card playing itself. If the browser wants a tap first, stay quiet and leave it to the button. */
+export function speak(auto){
   if (S.done || !S.order.length) return;
   const w = WORDS[S.order[S.pos]];
   stopAudio();
@@ -36,7 +37,7 @@ export function speak(){
   setSpeaking(true);
   el.src = w.audio;
   warm(w);
-  el.play().catch(() => { if (player === a){ player = null; setSpeaking(false); speakFallback(w); } });
+  el.play().catch(e => { if (player === a){ player = null; setSpeaking(false); if (!(auto === true && e?.name === 'NotAllowedError')) speakFallback(w); } });
 }
 
 /* Quietly fetch the next card's MP3 so the speaker button answers instantly. The service worker keeps the copy for offline.

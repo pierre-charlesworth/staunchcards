@@ -1,5 +1,5 @@
 import { $ } from '../dom.js';
-import { S, L, WORDS, srs, ui, DUE_NOTE, keyOf, idxsFor } from '../state.js';
+import { S, L, WORDS, srs, ui, DUE_NOTE, keyOf, idxsFor, kindOf } from '../state.js';
 import { stopAudio, prefetchAudio, speak } from '../audio.js';
 import { sayOn } from '../prefs.js';
 import { nextGoals } from '../pet.js';
@@ -35,6 +35,7 @@ export function renderMenu(){
   $('dirBtn').textContent = S.dir === 'fwd' ? L.name + ' → English' : 'English → ' + L.name;
   $('shuffleBtn').setAttribute('aria-pressed', String(S.shuffle));
   $('romBtn').hidden = !L.rom;
+  $('mixBtn').hidden = S.dir !== 'fwd';          // asking English first keeps every card plain
   if (progressOpen()) renderProgressView();
   if (sanctuaryOpen()) renderSanctuary();
   renderRename();
@@ -86,7 +87,7 @@ export function renderCard(){
   const card = $('card'), sum = $('summary');
   if (!n){
     stopAudio(); ui.spokenKey = '';
-    delete card.dataset.tier; $('tier').hidden = true;
+    delete card.dataset.tier; $('tier').hidden = true; $('listen').hidden = true;
     $('cardbar').hidden = true;
     sum.hidden = true; card.hidden = false; $('award').hidden = true;
     $('prompt').className = 'prompt en'; $('prompt').textContent = 'Nothing here yet'; card.classList.remove('open');
@@ -116,11 +117,14 @@ export function renderCard(){
   card.dataset.tier = tier;
   $('tier').hidden = false; $('tier').textContent = tier;
   const show = S.revealed;
+  const i = S.order[S.pos], kind = kindOf(i);
+  const listening = kind === 'listen' && !show && S.results[i] === undefined;
+  const fwd = S.dir === 'fwd' && kind !== 'say';          // say it: English first, this one card
   const script = L.rtl ? 'script-ar' : 'script-lat';
   const p = $('prompt'), a1 = $('a1'), a2 = $('a2');
   const setTerm = (el, cls) => { el.className = cls + ' ' + script; el.lang = L.id; el.dir = L.rtl ? 'rtl' : 'ltr'; el.textContent = w.term; };
   const setPlain = (el, cls, text, lang) => { el.className = cls; el.lang = lang || 'en'; el.dir = 'ltr'; el.textContent = text || ''; };
-  if (S.dir === 'fwd'){
+  if (fwd){
     setTerm(p, 'prompt');
     setPlain(a1, 'a1 en', w.en);
     if (L.rom) setPlain(a2, 'a2 rom', w.rom); else setPlain(a2, 'a2', '');
@@ -130,6 +134,8 @@ export function renderCard(){
     if (L.rom) setPlain(a2, 'a2 rom', w.rom); else setPlain(a2, 'a2', '');
   }
   a2.hidden = !a2.textContent;
+  p.hidden = listening; $('listen').hidden = !listening;
+  card.classList.toggle('listening', listening);
   $('setName').textContent = w.set;
   $('setLang').textContent = L.name;
   $('setIcon').setAttribute('d', setIconPath(w.set));
@@ -143,8 +149,10 @@ export function renderCard(){
   $('hint').hidden = show;
   $('hint').textContent = 'Tap to show the answer';
   card.toggleAttribute('data-flipped', hasFlipped());
-  const word = [w.term, L.id], meaning = [w.en, 'en'], asked = S.dir === 'fwd' ? word : meaning;
-  announce(...(show && !S.checks[S.order[S.pos]] ? [asked, S.dir === 'fwd' ? meaning : word] : [asked]));
+  const word = [w.term, L.id], meaning = [w.en, 'en'], asked = fwd ? word : meaning;
+  if (listening) announce(['Listening card', 'en']);
+  else if (S.checks[i]?.gap || (kind === 'gap' && S.results[i] === undefined)) announce(['Fill the gap card', 'en']);    // the word is the answer
+  else announce(...(show && !S.checks[i] ? [asked, fwd ? meaning : word] : [asked]));
   renderCheck(w);                                     // takes the card over when this one has to be earned
   prefetchAudio();
 }
@@ -160,6 +168,7 @@ export function renderAll(){ renderMenu(); renderProgress(); renderStrip(); rend
 
 const PARTS = { menu: renderMenu, progress: renderProgress, strip: renderStrip, card: renderCard };
 /* Called by dispatch with {changed, anim}. Redraws only what changed; anim.js reads anim. */
+let heard = '';        // the listening card that has already played itself
 export function update(res){
   const ctx = beforeUpdate(res);          // snapshot of the outgoing card, if it will animate
   for (const part of ['menu', 'progress', 'strip', 'card']) if (res.changed.includes(part)) PARTS[part]();
@@ -168,8 +177,15 @@ export function update(res){
   // in the same tap that turned it, or a phone won't play it
   const saying = (res.type === 'reveal' || res.type === 'check') && sayOn();
   if (saying) speak();
+  // a listening card plays as it arrives, inside the same tap where there was one, or a phone won't play it
+  if (res.anim === 'set-change') heard = '';
+  const i = S.order[S.pos], listening = !S.done && S.order.length && !S.revealed && S.results[i] === undefined && kindOf(i) === 'listen';
+  const key = listening ? L.id + '|' + S.pos + '|' + WORDS[i].id : '';
+  const playing = listening && key !== heard;
+  heard = key;
+  if (playing) speak(true);
   // a right answer chirps (nothing for a miss), except over the word being said
-  if (res.right && !saying) chirp(res.up ? 'up' : 'right', L.id, null);
+  if (res.right && !saying && !playing) chirp(res.up ? 'up' : 'right', L.id, null);
   if (res.firstFlip) $('tip').hidden = false;          // once ever; gone when closed or a card is marked
   else if (res.type === 'mark') $('tip').hidden = true;
   fitCard();                               // after the floor, which decides how tall the card is

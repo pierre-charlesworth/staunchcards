@@ -1,5 +1,5 @@
 import { $ } from './dom.js';
-import { S } from './state.js';
+import { S, kindOf } from './state.js';
 import { dispatch, go, mark } from './actions.js';
 import { speak } from './audio.js';
 import { setMenu, isMenuOpen } from './ui/menu.js';
@@ -96,5 +96,5 @@ document.addEventListener('keydown', e => {
   else if (k === 'ArrowLeft' && !$('backBtn').disabled) go(S.pos - 1);
   else if ((k === '1' || k === 'x' || k === 'X') && shown() && !S.done) mark(false);
   else if ((k === '2' || k === 'c' || k === 'C') && shown() && !S.done) mark(true);
-  else if ((k === 's' || k === 'S') && shown() && !S.done) speak();
+  else if ((k === 's' || k === 'S') && !S.done && (shown() || kindOf(S.order[S.pos]) === 'listen')) speak();
 });

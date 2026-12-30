@@ -1,7 +1,8 @@
 import { $ } from '../dom.js';
-import { S, L, WORDS } from '../state.js';
+import { S, L, WORDS, kindOf } from '../state.js';
 
-/* The strip shows the two words before and after the current one, in the language you are being asked in.
+/* The strip shows the two words before and after the current one, in the language you are being asked in. A card still
+   to be answered that hides its word shows ? (listening, fill the gap) or the English (say it).
    Its five spans are made once and only their text is updated. */
 let spans = null;
 function build(){
@@ -20,7 +21,10 @@ export function renderStrip(){
     const w = live ? WORDS[S.order[S.pos + d]] : null;
     let text = '', lang = '', dir = '', cls = '';
     if (w){
-      if (S.dir === 'fwd'){ text = w.term; lang = L.id; dir = L.rtl ? 'rtl' : 'ltr'; if (L.rtl) cls = 'script-ar'; }
+      const i = S.order[S.pos + d];
+      const kind = S.results[i] === undefined && !(d === 0 && (S.revealed || S.checks[i])) ? kindOf(i) : undefined;
+      if (kind === 'listen' || kind === 'gap') text = '?';
+      else if (S.dir === 'fwd' && kind !== 'say'){ text = w.term; lang = L.id; dir = L.rtl ? 'rtl' : 'ltr'; if (L.rtl) cls = 'script-ar'; }
       else { text = w.en; lang = 'en'; }
     }
     if (live && d === 0) cls += (cls ? ' ' : '') + 'cur';

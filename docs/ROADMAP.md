@@ -7,6 +7,8 @@ parents' languages (one if they share it); the baby takes either parent's body a
 inherits colour, signature move and temperament. Markings (plain, freckles or a star) come after that, then new habits.
 
 ## To check
+- On a real iPhone: that listening cards play as they arrive.
+- Gap cards use the machine-written sentences; watch for one where more than one of the four choices fits.
 - On a real phone: how the right-answer chirps sound, and whether they grate over a long round.
 - On a real iPhone: that **Say word on turn** plays when a card is swiped over.
 - The creature now stays quiet about every word the round still has to ask; see if it feels too quiet with a big backlog.
@@ -63,6 +65,7 @@ Ask the owner before building any of these.
 - Quizzing inside speech bubbles: bubbles are deliberately idle.
 
 ## Done
+- Mixed cards: listening, say it and fill the gap in the Due round, harder as a word gets stronger.
 - Treasures (cosmetic drops), a creature that celebrates the end of a round, and a chirp for a right answer.
 - From a game design review: the creature no longer gives away cards still to come, the typed check explains itself,
   an optional **Say word on turn**, a line on what a new creature is for, and the next goals on the round summary.

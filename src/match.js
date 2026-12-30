@@ -70,5 +70,30 @@ export function choices(word, words, seed, n = 4){
   return shuffle(out, rnd);
 }
 
+/* Fill the gap. An Italian noun's article, to find the noun where a sentence uses it without one. */
+const ARTICLE = /^(?:(?:il|lo|la|i|gli|le|un|uno|una) |(?:l|un)['’])/i;
+export const bare = term => term.replace(ARTICLE, '');
+const MARKS = /[\u064B-\u065F\u0670]/g;                 // Arabic vowel marks, ignored when looking
+const EDGE = '[\\p{L}\\p{M}\\p{N}]';
+/* Finds text as a whole word: vowel marks, capitals and the shape of an apostrophe don't count. */
+const finder = text => new RegExp('(?<!' + EDGE + ')' + [...text.replace(MARKS, '')].map(c =>
+  /['’]/.test(c) ? "['’]" : c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\u064B-\\u065F\\u0670]*')
+  + '[\\u064B-\\u065F\\u0670]*(?!' + EDGE + ')', 'iu');
+/* The first of the word's sentences, from example `from` on, that holds the word as written:
+   { ex, before, answer, after, short }, or null. short: it matched without its article. */
+export function gap(word, from = 0){
+  const ex = word.ex || [];
+  const terms = word.term.split(' / ').map(t => t.replace(/\([^)]*\)/g, '').trim()).filter(Boolean);
+  const tries = terms.map(t => [t, false]).concat(terms.filter(t => bare(t) !== t).map(t => [bare(t), true]));
+  for (const [text, short] of tries){
+    const re = finder(text);
+    for (let i = 0; i < ex.length; i++){
+      const e = ex[(from + i) % ex.length], m = re.exec(e.t);
+      if (m) return { ex: e, before: e.t.slice(0, m.index), answer: m[0], after: e.t.slice(m.index + m[0].length), short };
+    }
+  }
+  return null;
+}
+
 /* "Accept my answer": once a day, over both languages. list: the answers accepted so far, { day, lang, id, typed }. */
 export const canAccept = (list, today) => !list.some(a => a.day === today);

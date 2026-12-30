@@ -1,5 +1,5 @@
 import { S, L, WORDS, SETS } from './state.js';
-import { dayKey } from './srs-core.js';
+import { dayKey, KINDS } from './srs-core.js';
 import * as store from './storage.js';
 
 /* Remembers where you were: language, set, direction, shuffle switch, the card order, position and marks,
@@ -16,7 +16,9 @@ function snapshot(){
   for (const [i, g] of Object.entries(S.gains)) if (WORDS[i]) gains[WORDS[i].id] = g;
   const checks = {};
   for (const [i, c] of Object.entries(S.checks)) if (WORDS[i]) checks[WORDS[i].id] = c;
-  return { checks, gains, goalMet: S.goalMet, v: 1, t: Date.now(), day: S.day, lastSet: S.lastSet, lang: L.id, set: S.set, dir: S.dir, shuffle: S.shuffle,
+  const kinds = {};
+  for (const [i, k] of Object.entries(S.kinds)) if (WORDS[i]) kinds[WORDS[i].id] = k;
+  return { kinds, checks, gains, goalMet: S.goalMet, v: 1, t: Date.now(), day: S.day, lastSet: S.lastSet, lang: L.id, set: S.set, dir: S.dir, shuffle: S.shuffle,
     order: S.order.map(i => WORDS[i].id), pos: S.pos, revealed: S.revealed, results };
 }
 /* Set the current language's round aside, before another language is loaded. */
@@ -71,6 +73,8 @@ export function toState(s){
   for (const [id, g] of Object.entries(s.gains || {})) if (idx.has(id) && g) gains[idx.get(id)] = g;
   const checks = {};
   for (const [id, c] of Object.entries(s.checks || {})) if (idx.has(id) && c) checks[idx.get(id)] = c;
-  return { checks, gains, goalMet: !!s.goalMet, lastSet: savedLastSet(s), set: s.set, dir: s.dir === 'rev' ? 'rev' : 'fwd', shuffle: !!s.shuffle,
+  const kinds = {};
+  for (const [id, k] of Object.entries(s.kinds || {})) if (idx.has(id) && KINDS.includes(k)) kinds[idx.get(id)] = k;
+  return { kinds, checks, gains, goalMet: !!s.goalMet, lastSet: savedLastSet(s), set: s.set, dir: s.dir === 'rev' ? 'rev' : 'fwd', shuffle: !!s.shuffle,
     order, pos: s.pos, results, revealed: !!s.revealed && s.pos < order.length && !checks[order[s.pos]] };
 }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { norm, meanings, vocabulary, oneTypo, isCorrect, choices, canAccept } from '../../src/match.js';
+import { norm, meanings, vocabulary, oneTypo, isCorrect, choices, canAccept, gap } from '../../src/match.js';
 import { needsCheck, skipEntry, parseBackup, makeBackup } from '../../src/srs-core.js';
 
 const load = l => JSON.parse(readFileSync(new URL(`../../public/data/${l}.json`, import.meta.url)));
@@ -84,4 +84,18 @@ test('accept once a day, and backups with and without the list still load', () =
   assert.ok(parseBackup(file([['vocab-accepted-v1', '[{"typed":"x"}]']])));
   assert.ok(parseBackup(file([['vocab-goal-v1', '10']])));
   assert.equal(parseBackup(file([['vocab-accepted-v1', '{}']])), null);
+});
+
+test('gap: the word as written, whole, whatever its vowel marks, or a noun without its article', () => {
+  const word = (term, ...t) => ({ term, ex: t.map(x => ({ t: x, en: '' })) });
+  assert.equal(gap(word('في', 'الكتاب في الحقيبة.')).answer, 'في');
+  assert.equal(gap(word('كتب', 'هُوَ كَتَبَ.')).answer, 'كَتَبَ');
+  assert.equal(gap(word('بيت', 'البيت كبير.')), null);
+  assert.equal(gap(word('di', 'Vedi? Sono di Roma.')).before, 'Vedi? Sono ');
+  assert.equal(gap(word('volere', 'Voglio un caffè.')), null);
+  const sister = gap(word('la sorella', 'Mia sorella è qui.'));
+  assert.deepEqual([sister.answer, sister.short], ['sorella', true]);
+  assert.equal(gap(word("l'acqua", 'Dov’è l’acqua?')).answer, 'l’acqua');
+  assert.equal(gap(word('uno', 'Uno solo.')).answer, 'Uno');
+  assert.equal(gap(word('tra / fra', 'Fra poco.', 'Tra noi.'), 1).answer, 'Tra');
 });

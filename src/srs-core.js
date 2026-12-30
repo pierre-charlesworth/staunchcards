@@ -46,6 +46,16 @@ export const tierOf = e => stageOf(e) === 'known' && (e.r || 0) >= MASTERED_AFTE
 
 /* A right answer to this card would move the word into box 3 or 5, so it has to be earned with a typed check. */
 export const needsCheck = (e, today) => isDue(e, today) && (e.b === 2 || e.b === 4);
+/* With mixed cards on, how a due word in the Due round is asked, harder as it gets stronger. Undefined: the plain card
+   (and in box 2 the typed check). A Known word takes the three in turn. */
+export function cardKind(e){
+  if (!e) return undefined;
+  if (e.b === 1) return 'listen';
+  if (e.b === 3) return 'say';
+  if (e.b === 4) return 'gap';
+  if (e.b === 5) return ['listen', 'say', 'gap'][e.n % 3];
+}
+export const KINDS = ['listen', 'say', 'gap'];
 /* A skipped check: the word stays in its box and is due tomorrow. Nothing else counts it. */
 export const skipEntry = (e, today) => ({ ...e, due: addDays(today, 1) });
 
@@ -139,7 +149,7 @@ export function heatWeeks(today, weeks = 12){
 export const heatLevel = n => !n ? 0 : n < 5 ? 1 : n < 10 ? 2 : n < 20 ? 3 : 4;
 
 /* Progress backup. Only the app's own keys go out, and only those come back in. */
-export const BACKUP_KEY = /^vocab-((srs|missed)-v1-[a-z]{2,3}|days-v1|accepted-v1|goal-v1|shuffle-v1|dir-v1|language-v1|theme-v1|rom-v1|sound-v1|say-v1|awards-v1|pet-v1-[a-z]{2,3})$/;
+export const BACKUP_KEY = /^vocab-((srs|missed)-v1-[a-z]{2,3}|days-v1|accepted-v1|goal-v1|shuffle-v1|dir-v1|language-v1|theme-v1|rom-v1|sound-v1|say-v1|mix-v1|awards-v1|pet-v1-[a-z]{2,3})$/;
 export function makeBackup(entries, today){
   const data = {};
   for (const [k, v] of entries) if (BACKUP_KEY.test(k)) data[k] = v;
