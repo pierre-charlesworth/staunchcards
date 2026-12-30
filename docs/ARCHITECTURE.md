@@ -177,7 +177,7 @@ The pet needs no chores, shop or currency.
 | Part | Rule |
 |---|---|
 | Hatching | Once 10 words have been answered, right or wrong (5 at a daily goal of 5), into one of 5 lines (names in `LINES`) |
-| Food | A word moving up a box drops one piece, once per word per day |
+| Food | A word moving up a box drops one piece, once per word per day. None for an egg |
 | Fed | That language's cards alone meet the daily goal, or nothing is left due |
 | Neglect | Hungry after 2 days unfed, sad after 3, bag after 7, asleep after 14: it lies still with small z's, says nothing and doesn't evolve. Two goal days wake it. Its items stay |
 | Lazy day | 2 cards or more in the language, short of the goal: that day isn't counted as unfed, so it gets no hungrier |

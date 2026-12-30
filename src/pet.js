@@ -14,7 +14,7 @@ const save = (rec, lang = L.id) => store.setJSON(PET_PREFIX + lang, rec);
 /* True if this word earns a piece of food now. */
 export function feedPet(id){
   const { rec, drop } = feed(load(), id, dayKey());
-  if (drop) save(rec.s === null ? rec : { ...rec, ate: rec.ate + 1 });
+  if (drop) save({ ...rec, ate: rec.ate + 1 });
   return drop;
 }
 /* The treasure a graded card turns up, or null. from: the word's record before the grade. */

@@ -835,6 +835,11 @@ test('a word moving up drops food; a brand-new word does not', async ({ page }) 
   await expect(page.locator('#floor')).toHaveAttribute('data-food', '0');
   await seed(page, 3, 1);
   await reveal(page); await page.click('#okBtn');
+  await expect(page.locator('#floor')).toHaveAttribute('data-form', 'egg');
+  await expect(page.locator('#floor')).toHaveAttribute('data-food', '0');     // an egg can't eat
+  await seed(page, 12, 1);                                                    // enough answers to have hatched
+  await reveal(page); await page.click('#okBtn');
+  await expect(page.locator('#floor')).toHaveAttribute('data-form', 'creature');
   await expect(page.locator('#floor')).toHaveAttribute('data-food', '1');
   await expect(page.locator('#floor')).toHaveAttribute('data-food', '0');     // eaten
 });
