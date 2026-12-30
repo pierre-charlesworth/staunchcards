@@ -29,11 +29,16 @@ test('only Familiar and Known words count as Familiar', () => {
 });
 
 test('a word drops food once a day', () => {
-  let r = feed(toRecord(null), 'a', '2026-01-01');
+  let r = feed(toRecord({ s: 0 }), 'a', '2026-01-01');
   assert.equal(r.drop, true);
   assert.equal(feed(r.rec, 'a', '2026-01-01').drop, false);
   assert.equal(feed(r.rec, 'b', '2026-01-01').drop, true);
   assert.equal(feed(r.rec, 'a', '2026-01-02').drop, true);
+});
+
+test('an egg is given no food', () => {
+  const egg = toRecord(null);
+  assert.deepEqual(feed(egg, 'a', '2026-01-01'), { rec: egg, drop: false });
 });
 
 test('hatches at the threshold, once, and stays hatched', () => {

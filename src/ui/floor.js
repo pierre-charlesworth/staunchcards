@@ -431,7 +431,7 @@ function sparkle(){
   for (const [x, y] of ring()) bits.push({ name: 'spark', x: within(pet.x) + x, y: feet() + y, vx: x / 3, vy: y / 6, life: 1.6 });
 }
 
-/* One step of movement: fall, walk to food or wander (the egg only moves for food), eat, hatch. */
+/* One step of movement: fall, walk to food or wander, eat, hatch. An egg stays where it is. */
 function move(dt){
   if (pet.hop > 0) pet.hop -= dt;                // whatever else happens, it comes down again
   for (const f of food){
@@ -458,18 +458,17 @@ function move(dt){
     aura = state.form === 2 ? 1.1 : 3;
     burst(LINES[lang][state.species].fx, state.form === 2 ? 3 : 1);
   }
-  if (act || curled()){ pet.walking = false; return; }
+  if (state.species === null || act || curled()){ pet.walking = false; return; }
   if (pet.eat > 0){
     pet.eat -= dt;
     if (pet.eat <= 0){
       food = food.filter(f => f !== pet.meal);
-      burst(state.species === null ? 'spark' : LINES[lang][state.species].fx, 1 + state.form * 2);
+      burst(LINES[lang][state.species].fx, 1 + state.form * 2);
       label();
     }
     return;
   }
-  const own = state.species !== null, stand = own ? footing : y => y, stay = own ? within : x => x;
-  pet.x = stay(pet.x); pet.y = stand(pet.y);     // from where it is seen to be, so it never walks on the spot
+  pet.x = within(pet.x); pet.y = footing(pet.y);     // from where it is seen to be, so it never walks on the spot
   const meal = food.find(f => f.y >= f.land);
   if (meal) visit = null;                        // food comes first
   if (visit && visit.started){
@@ -483,21 +482,21 @@ function move(dt){
   }
   if (idling(dt) || idle){ pet.walking = false; return; }
   // a creature at home goes to play: new arrivals first, otherwise now and then
-  if (!meal && !visit && state.species !== null && queue.length && !Object.keys(drops).length) visit = { id: queue.shift(), left: PLAY };
-  if (meal){ const by = Math.max(9, size().half - 6); pet.tx = stay(meal.x + (pet.x < meal.x ? -by : by)); pet.ty = stand(meal.land); }
+  if (!meal && !visit && queue.length && !Object.keys(drops).length) visit = { id: queue.shift(), left: PLAY };
+  if (meal){ const by = Math.max(9, size().half - 6); pet.tx = within(meal.x + (pet.x < meal.x ? -by : by)); pet.ty = footing(meal.land); }
   else if (visit){
     const side = BESIDE[visit.id] ?? 18, x = spot(visit.id);
-    pet.tx = stay(x > W / 2 ? x - side : x + side);
-    pet.ty = stand(Math.max(BACK + 3, size().tall - 2 + (RIDES[visit.id] ?? 0)));      // a tall one needs room to get up
+    pet.tx = within(x > W / 2 ? x - side : x + side);
+    pet.ty = footing(Math.max(BACK + 3, size().tall - 2 + (RIDES[visit.id] ?? 0)));      // a tall one needs room to get up
     visit.going = true;                         // only now is the creature headed for it
   }
   else if (pet.walking || said){}                 // it gets where it is going first, and stands still to talk
-  else if (state.species !== null && (pet.wait -= dt) <= 0 && state.items.length && state.mood !== 'bag' && Math.random() < .45){
+  else if ((pet.wait -= dt) <= 0 && state.items.length && state.mood !== 'bag' && Math.random() < .45){
     visit = { id: state.items[Math.floor(Math.random() * state.items.length)], left: PLAY }; pet.wait = 3;
   }
-  else if (state.species !== null && pet.wait <= 0){
+  else if (pet.wait <= 0){
     const edge = Math.max(16, size().half);
-    pet.tx = edge + Math.random() * (W - 2 * edge); pet.ty = stand(39 + Math.random() * 9); pet.wait = 3 + Math.random() * 5;
+    pet.tx = edge + Math.random() * (W - 2 * edge); pet.ty = footing(39 + Math.random() * 9); pet.wait = 3 + Math.random() * 5;
     if (state.mood === 'sad') burst('drop', 1);
   }
   const dx = pet.tx - pet.x, dy = pet.ty - pet.y, d = Math.hypot(dx, dy), s = (meal ? 40 : state.mood === 'sad' || state.mood === 'bag' ? 7 : 14) * (groggy() ? .6 : 1) * dt;
@@ -505,7 +504,7 @@ function move(dt){
   pet.walking = d > s;
   if (pet.walking){
     pet.x += dx / d * s; pet.y += dy / d * s; pet.flip = dx > 0;
-    if (own) pet.gait = stepGait(pet.gait, { lang, ...state }, s, dt);
+    pet.gait = stepGait(pet.gait, { lang, ...state }, s, dt);
   }
   else if (visit?.going) arrive(visit.id);
   else if (meal){ pet.meal = meal; pet.eat = 1.2; pet.flip = meal.x > pet.x; }
@@ -542,10 +541,10 @@ function draw(t = now){
   // what it looks like just now
   let frame = 0, sy = 1, lift = 0, show = null;
   if (egg){
-    // the egg shakes now and then, while walking to food, and hard while hatching
-    const shaking = !still && (hatching > 0 || pet.walking || eating || pet.hop > 0 || t % 5 < .6);
+    // the egg shakes now and then, after a tap, and hard while hatching
+    const shaking = !still && (hatching > 0 || pet.hop > 0 || t % 5 < .6);
     if (shaking) frame = Math.floor(t * (hatching > 0 ? 20 : 10)) % 2 + 1;
-    if (!still){ sy = 1 + Math.sin(t * 2) * .03; lift = pet.walking && Math.floor(t * 6) % 2 ? 1 : hop * 8; }
+    if (!still){ sy = 1 + Math.sin(t * 2) * .03; lift = hop * 8; }
   } else {
     const who = { lang, species: state.species };
     show = frameFor(who, { t: act && (clip === 'tilt' || clip === 'scratch' || clip === 'back') ? act.t : t, still, act: clip,

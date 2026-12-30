@@ -194,8 +194,9 @@ export const isLater = rec => rec.retired.length > 0;
 /* The answers that count towards hatching. answered: every word ever answered, for the first egg. */
 export const eggAnswers = (rec, answered) => isLater(rec) ? rec.answers : answered;
 
-/* A word moved up. Each word drops food once a day, so going back and marking it again adds nothing. */
+/* A word moved up. Each word drops food once a day, so going back and marking it again adds nothing. An egg can't eat. */
 export function feed(rec, id, today){
+  if (rec.s === null) return { rec, drop: false };
   const fed = rec.day === today ? rec.fed : [];
   if (fed.includes(id)) return { rec, drop: false };
   return { rec: { ...rec, day: today, fed: [...fed, id] }, drop: true };
