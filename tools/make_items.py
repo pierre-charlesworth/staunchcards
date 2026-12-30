@@ -22,6 +22,22 @@ ITEMS = [
     ('clock', 'People, time & food', ['..rr....rr..', '.rrrr..rrrr.', '..rRRRRRRr..', '..RwwwwwwR..', '.RwwwkwwwwR.', '.RwwwkwwwwR.', '.RwwwkkkwwR.', '.RwwwwwwwwR.', '..RwwwwwwR..', '...RRRRRR...', '..R......R..']),
 ]
 
+# Treasures: rarer collectables shown in the book, Arabic's six and then Italian's (the order of TREASURES in pet-core.js)
+TREASURES = [
+    ('coffee pot', ['......Y.....', '.....YYY....', '......y.....', '....yyyyy...', '.y...yyy....', '.yy..yyy..y.', '..yy.yyy.yy.', '...yyyyyyy..', '....yyyyy...', '...yyyyyyy..', '...yyyyyyy..', '..YYYYYYYYY.']),
+    ('lantern', ['.....YY.....', '....Y..Y....', '.....YY.....', '...YYYYYY...', '..YYYYYYYY..', '...YyyyyY...', '...YywwyY...', '...YywwyY...', '...YyyyyY...', '..YYYYYYYY..', '...YYYYYY...']),
+    ('pomegranate', ['....R.R.R...', '....RRRRR...', '.....RRR....', '...rrrrrrr..', '..rwwrrrrrr.', '.rwrrrrrrrr.', '.rrrrrrrrrR.', '.rrrrrrrrRR.', '.rrrrrrrRRR.', '..RrrrrRRR..', '...RRRRRR...']),
+    ('date palm', ['..gg....gg..', '.gggg..gggg.', 'gg..gggg..gg', '....gGGg....', '..gggooggg..', '.gg.oOOo.gg.', '.g...OO...g.', '.....OO.....', '.....OO.....', '....OOOO....', '...yyyyyy...']),
+    ('oud', ['..........OO', '.........OO.', '........OO..', '.......OO...', '.....ooOo...', '....oooooo..', '..ooookoooo.', '.oookkooooo.', '.ooooooooOo.', '.oooooooOOo.', '..OOooOOOo..', '....OOOO....']),
+    ('astrolabe', ['.....YY.....', '....Y..Y....', '.....YY.....', '...yyyyyy...', '..yccyccyy..', '.ycccycccyy.', '.yccYyYccyy.', '.yyyykyyyyy.', '.yccYyYccyy.', '.ycccycccyy.', '..yccyccyy..', '...yyyyyy...']),
+    ('moka pot', ['....kk......', '...SSSS.....', '..sssssskk..', '.ssssssss.k.', '..ssssss..k.', '...ssss..kk.', '...SSSS.....', '...ssss.....', '..wsssss....', '..ssssss....', '.ssssssss...', '.SSSSSSSS...']),
+    ('carnival mask', ['.vv......vv.', '.vvv.yy.vvv.', '.vvvvyyvvvv.', 'vvkkvvvvkkvv', 'vkkkkvvkkkkv', 'vvkkvvvvkkvv', '.vvvvvvvvvv.', '..vvv..vvv..', '...y....y...']),
+    ('lemon branch', ['.......GG...', '..gg..Ggg...', '.gggg.G.....', '..ggGGG.....', '.....G.yy...', '....Gyyyyy..', '...yywwyyyy.', '..yywyyyyyy.', '..yyyyyyyyY.', '...yyyyyYY..', '....YYYY....']),
+    ('olive jar', ['...OOOOOO...', '...oooooo...', '..wsssssss..', '.ssGgssGgss.', '.sgggsgggss.', '.ssggssggss.', '.sGgssGgsss.', '.sgggsgggss.', '.ssggssggss.', '..ssssssss..']),
+    ('violin', ['.....OO.....', '.....kk.....', '.....kk.....', '....okko....', '...ookkoo...', '...ookkoo...', '....okko....', '...okkkko...', '..ooOkkOoo..', '..oookkooo..', '...oooooo...', '....OOOO....']),
+    ('gondola', ['.........y....', '.........k....', 'k.......rk...k', 'kk.....rrk..kk', '.kk.....k..kk.', '.kkkkkkkkkkkk.', '..kkkkkkkkkk..', '...rrrrrrrr...', 'bb..bbbbbb..bb', '..bbbb..bbbb..']),
+]
+
 def draw(rows):
     im = Image.new('RGBA', (N, N))
     width = max(len(r) for r in rows)
@@ -40,3 +56,7 @@ if __name__ == '__main__':
     for i, (_, _, rows) in enumerate(ITEMS):
         sheet.paste(draw(rows), (N * i, 0))
     sheet.save(Path(__file__).resolve().parent.parent / 'public/pet/items.png')
+    sheet = Image.new('RGBA', (N * len(TREASURES), N))
+    for i, (_, rows) in enumerate(TREASURES):
+        sheet.paste(draw(rows), (N * i, 0))
+    sheet.save(Path(__file__).resolve().parent.parent / 'public/pet/treasures.png')

@@ -44,3 +44,4 @@ main:has(.floor:not([hidden])) .card{flex:1 0 260px;min-height:0;max-height:560p
 .book canvas{width:96px;max-width:100%;aspect-ratio:1;image-rendering:pixelated}
 .book figcaption{font-size:.75rem;line-height:1.2;text-align:center}
 .book .unmet figcaption{color:var(--muted)}
+.book .treasure-grid canvas{width:48px}

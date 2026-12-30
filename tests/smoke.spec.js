@@ -633,9 +633,11 @@ test('the round summary reports what was learned, and survives a reload', async 
   await expect(page.locator('#where')).toContainText('Due today');
   await markAll(page, '#okBtn');
   const lines = ['↑ 5 words moved up', '★ 1 word now Known', '↺ 1 missed word rescued', 'Daily goal done'];
-  await expect(page.locator('#sumGains li')).toHaveText(lines);
+  // these words were last answered long ago, so the first treasure turns up too
+  await expect(page.locator('#sumGains li')).toHaveText([...lines, /^Found: .+!$/]);
+  const all = await page.locator('#sumGains li').allInnerTexts();
   await page.reload();
-  await expect(page.locator('#sumGains li')).toHaveText(lines);
+  await expect(page.locator('#sumGains li')).toHaveText(all);
 });
 
 test('theme and romanisation choices apply at once and survive a reload', async ({ page }) => {
@@ -1338,9 +1340,38 @@ test('the book names the forms met in both languages and keeps the rest as silho
   const errors = await fresh(page);
   await keeper(page, { ar: 1 }, { ar: { s: 1, f: 1, retired: [{ s: 4, f: 2, rare: true, born: '2026-01-01', on: '2026-03-01' }] } });
   await openSanctuary(page);
-  await expect(page.locator('#book figure')).toHaveCount(30);
-  await expect(page.locator('#book figure.met figcaption')).toHaveText(['Jamal', 'Jameel', 'Hilalarva ★', 'Qamoth ★', 'Badr Moth ★']);
-  await expect(page.locator('#book figure.unmet figcaption').first()).toHaveText('?');
+  await expect(page.locator('#book .book-grid:not(.treasure-grid) figure')).toHaveCount(30);
+  await expect(page.locator('#book .book-grid:not(.treasure-grid) figure.met figcaption')).toHaveText(['Jamal', 'Jameel', 'Hilalarva ★', 'Qamoth ★', 'Badr Moth ★']);
+  await expect(page.locator('#book .book-grid:not(.treasure-grid) figure.unmet figcaption').first()).toHaveText('?');
+  expect(errors).toEqual([]);
+});
+
+test('a treasure turns up on the floor, the round summary and in the book', async ({ page }) => {
+  const errors = await fresh(page);
+  await keeper(page, { ar: 1 }, { ar: { s: 1, f: 1 } });
+  await openSanctuary(page);
+  await expect(page.locator('#book .treasure-grid figure')).toHaveCount(12);
+  await expect(page.locator('#book .treasure-grid figure.met')).toHaveCount(0);
+  await toggleMenu(page);
+  const ids = await wordIds(page);
+  await page.goto('./data/languages.json');
+  await page.evaluate(([key, id]) => {
+    localStorage.setItem('vocab-goal-v1', '5');
+    localStorage.setItem(key, JSON.stringify({ [id]: { b: 1, due: '2000-01-01', n: 1, ok: 1, last: '2000-01-01', f: '2000-01-01', d: null } }));
+    localStorage.removeItem('vocab-session-v1');
+  }, [srsKey('ar'), ids[0]]);
+  await page.goto('./');
+  await reveal(page);
+  await page.click('#okBtn');
+  await expect(page.locator('#petName')).toContainText('Found: ');
+  const name = (await page.locator('#petName').innerText()).replace(/^Found: |!$/g, '');
+  await openSanctuary(page);
+  await expect(page.locator('#book .treasure-grid figure.met figcaption')).toHaveText([name]);
+  await toggleMenu(page);
+  while (await page.locator('#summary').isHidden()){ await reveal(page); await page.click('#okBtn'); }
+  await expect(page.locator('#summary h2')).toHaveText('Round done!');
+  await expect(page.locator('#sumGains')).toContainText('Found: ' + name + '!');
+  await expect(page.locator('#floor')).toHaveAttribute('data-cheer', 'yes');
   expect(errors).toEqual([]);
 });
 

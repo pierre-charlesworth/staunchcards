@@ -100,6 +100,8 @@ export const gentle = (mood, rec, today) => rec.back === today && (mood === 'sad
 
 /* Each chirp is a few notes: [start, length, from Hz, to Hz], seconds. */
 export const CHIRPS = {
+  right: [[0, .07, 660, 990]],
+  up: [[0, .07, 660, 880], [.08, .12, 990, 1320]],
   tap: [[0, .09, 620, 900]],
   hearts: [[0, .08, 700, 880], [.1, .12, 880, 1180]],
   back: [[0, .16, 330, 220]],
