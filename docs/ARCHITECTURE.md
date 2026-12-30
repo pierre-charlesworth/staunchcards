@@ -144,6 +144,8 @@ styled in `card.css`) shows the tier: bronze New, silver Learning, gold Familiar
 A press lifts the card, which follows the finger; a sideways swipe on the back marks it, right for got it. A hold
 over 0.3 s is not a tap. The card drifts while idle, less on the back; with reduced motion nothing floats, tilts or flips.
 
+The turn is squashed as it goes, so the near edge never stands taller than the card (`playFlip()`).
+
 Every change to the card starts from where the card is just then (let go mid-swipe, tilted by a press, part way through
 its float) and ends where the float begins, so nothing jumps (`beforeUpdate()` in `anim.js`). Timings: `fast` 140 ms for a
 press, a hold or something leaving, `base` 220 for something moving or arriving, `slow` 320 for the card turning, flying
