@@ -3,7 +3,7 @@
 import { $ } from '../dom.js';
 import { L, S, WORDS, srs } from '../state.js';
 import { LINES, ITEMS, eggRow, chatter, itemSpot, itemAt,
-  IDLES, COMMON, STILL_FOR, GREETINGS, leeches, leechToName, bugSpot, floorTap, fullName, pickIdle, idlePose, stillPose, isDark } from '../pet-core.js';
+  IDLES, COMMON, STILL_FOR, GREETINGS, leeches, leechToName, givesAway, bugSpot, floorTap, fullName, pickIdle, idlePose, stillPose, isDark } from '../pet-core.js';
 import { drawCreature, drawEgg, sizeOf, lowest, onArt, art } from './pet-draw.js';
 import { frameFor, stepGait } from '../pet-sheets.js';
 import { petState, leavePet } from '../pet.js';
@@ -47,6 +47,8 @@ const FIRST = [8, 14], EVERY = [30, 60], STAYS = 5;
 const between = ([a, b]) => a + Math.random() * (b - a);
 let said = null, now = 0, nextTalk = Infinity;
 const onScreen = () => S.done ? null : WORDS[S.order[S.pos]] || null;
+/* What the creature mustn't give away: the card on screen, and every card of the round not yet answered. */
+const held = () => S.done ? [] : S.order.filter((i, at) => at === S.pos || S.results[i] === undefined).map(i => WORDS[i]).filter(Boolean);
 /* The hour's effect (pet-life.js). At night it lies curled, unless a touch, food or a hatch has it up for a bit.
    A creature in its 14-day sleep is past all that. */
 const upAndAbout = () => state.species !== null && state.mood !== 'asleep' && hatching <= 0 && evolving <= 0;
@@ -71,16 +73,16 @@ const within = x => { const edge = Math.max(12, size().half); return Math.max(ed
 function hush(){ said = null; bubble.hidden = true; }
 function say(group = null){
   if (!canTalk()) return;
-  const next = chatter(WORDS, srs, { form: state.form, avoid: onScreen(), group, ar: lang === 'ar' });
+  const next = chatter(WORDS, srs, { form: state.form, avoid: held(), group, ar: lang === 'ar' });
   if (next) show(next);
 }
 /* The day's hello waits for the menu to close and for the creature to be out of its egg, and never gives away the card:
    the greeting is in the word lists too. False while it is still waiting. */
 function greetNow(){
   if (!hello || idle || !canTalk() || document.querySelector('main').inert) return false;
-  const { text, help } = GREETINGS[lang], card = onScreen();
+  const { text, help } = GREETINGS[lang];
   const word = WORDS.find(w => w.term.toLowerCase() === text.replace('!', '').toLowerCase());
-  if (word && card && (card.id === word.id || card.en === word.en)) return false;
+  if (word && givesAway(word, word.term, held())) return false;
   hello = false;
   show({ id: word?.id, text, help });
   jump();
@@ -259,7 +261,7 @@ export function renderFloor(res){
     if (!reduced()) setTimeout(() => { box.dataset.cheer = ''; }, 500);
   }
   if (state.mood === 'asleep'){ visit = null; pet.hop = 0; pet.eat = 0; pet.walking = false; }
-  if (said && (!canTalk() || said.id === onScreen()?.id)) hush();     // never give away the card now showing
+  if (said && (!canTalk() || givesAway(WORDS.find(w => w.id === said.id), said.text, held()))) hush();     // a new card or round may make it a giveaway
   if (next.evolvedFrom !== null){ from = next.evolvedFrom; showWords = false; stir = 20; act = null; if (idle) endIdle(); if (!reduced()) evolving = EVOLVE; }
   if (!reduced()) for (const id of next.newItems){ drops[id] = -8; queue.push(id); }   // they drop in, and get a visit
   // just fed or just home: a little celebration
@@ -316,8 +318,10 @@ canvas.addEventListener('click', e => {
   clearTimeout(namedTimer); named = null;
   const tell = (text, ms) => { named = { text }; namedTimer = setTimeout(() => { named = null; label(); }, ms); };
   if (hit === 'bug'){
-    const { word, hidden } = leechToName(bugs, S.revealed || S.checks[S.order[S.pos]] ? null : onScreen());
-    tell(hidden ? 'The bug’s word is the one on your card' : '\u2068' + word.term + '\u2069 · ' + word.en, 3500);
+    // once this card's answer is showing, it may be named
+    const card = onScreen(), shown = card && (S.revealed || S.checks[S.order[S.pos]]);
+    const { word, hidden } = leechToName(bugs, held().filter(w => !(shown && w === card)));
+    tell(hidden ? (card && word.id === card.id ? 'The bug’s word is the one on your card' : 'The bug’s word is still coming up') : '\u2068' + word.term + '\u2069 · ' + word.en, 3500);
   } else if (item){
     tell(item.id + ' · ' + item.group, 2500);
   } else if (state.find && Math.abs(x - findAt()) < 11 && y > BACK + 3){

@@ -176,7 +176,7 @@ The pet needs no chores, shop or currency.
 | Lazy day | 2 cards or more in the language, short of the goal: that day isn't counted as unfed, so it gets no hungrier |
 | Evolving | Middle at 100 Familiar, final at 200 Known. Not while asleep |
 | Items | 15 Familiar words in a set earns its item for good. The creature visits and plays with it |
-| Speech | Words already met, mostly shaky ones, never the card on screen. Meaning shows only while shaky |
+| Speech | Words already met, mostly shaky ones, never one the round still has to ask. Meaning shows only while shaky |
 
 Eggs: each language has two designs (`EGGS`; Arabic tilework or a night sky, Italian majolica or terrazzo), each with
 three crack stages. A new egg gets one of the two at random and saves it (`egg`), so a reload never changes it; an egg
@@ -193,7 +193,8 @@ around it, and it is still asked after a reload until answered (`naming`). Up to
 its forms and into the sanctuary (`nick`), and a tap still explains the species' name. Creatures hatched before
 nicknames are not asked.
 
-Speech: the baby says a word, the middle form adds "!" or "?", the final form says an example of 30 characters or fewer.
+Speech: it never gives away the card on screen or one still unanswered in the round, not in a bubble, a sentence, the hello
+or the leech bug. In a new learner's first round that can leave it silent. The baby says a word, the middle form adds "!" or "?", the final form says an example of 30 characters or fewer.
 The first bubble comes after 8 to 14 seconds, then every 30 to 60, each for 5. Bubbles take no taps and change nothing.
 
 Hello and cheer: on the first visit of a study day in each language the creature hops and says hello (`GREETINGS`: مرحبًا,
@@ -235,7 +236,7 @@ plain hungry.
 per line, for taps, strokes, reactions, a welcome and switching it on. Nothing vibrates for the creature.
 
 Leech bug: a word with 4 or more misses (`n - ok`) that is still New or Learning puts one tiny bug on the creature,
-however many words qualify. A tap on it shows the most missed word and its meaning (never the card being asked). It hops
+however many words qualify. A tap on it shows the most missed word and its meaning (never one still to be asked). It hops
 off when no word qualifies (with reduced motion it just goes). It changes nothing else and saves nothing.
 
 A creature at home and stood still (full or only hungry, not curled up, with no food, visit or bubble) now and then does an idle move:
