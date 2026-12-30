@@ -45,7 +45,7 @@ function makeGhost(src){
   g.removeAttribute('id'); g.removeAttribute('aria-live'); g.removeAttribute('hidden');
   g.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
   g.setAttribute('aria-hidden', 'true'); g.setAttribute('inert', '');
-  const now = getComputedStyle(src), look = { scale: now.scale, boxShadow: now.boxShadow };
+  const now = getComputedStyle(src), look = { boxShadow: now.boxShadow };
   g.classList.add('ghost'); g.classList.remove('dragging', 'held');
   g.style.cssText = `top:${src.offsetTop}px;left:${src.offsetLeft}px;width:${src.offsetWidth}px;height:${src.offsetHeight}px;`;
   for (const cls of ['ok', 'miss']){ const t = document.createElement('div'); t.className = 'tint ' + cls; t.hidden = true; g.appendChild(t); }
@@ -125,11 +125,21 @@ function slideStrip(dir, delay){
 }
 
 /* The card turns over: the front (a copy) turns until it is edge on, then the back carries on round from the other edge.
-   side is 1 to push the right edge away, -1 the left. lead: where the front starts from, which it loses on the way. */
+   side is 1 to push the right edge away, -1 the left. lead: where the front starts from, which it loses on the way.
+   Seen in perspective, the nearer edge of a turning card grows, so each face is squashed to keep it the card's height. */
 function playFlip(front, side, lead){
-  const at = (deg, pose = '') => ({ transform: pose + `perspective(1100px) rotateY(${deg}deg)` });
+  const DEPTH = 1100;
+  const at = (deg, pose = '') => ({ transform: pose + `perspective(${DEPTH}px) rotateY(${deg}deg)` });
   const half = DUR.slow * .75;
-  run(front, [at(0, lead), at(90 * side, FLAT)], { duration: half, easing: EASE.exit, fill: 'forwards' })
+  const reach = $('card').offsetWidth / 2 / DEPTH;
+  // steps of an equal angle, so the same easing as the turn keeps the two together
+  const squash = (from, to) => Array.from({ length: 7 }, (_, i) =>
+    ({ scale: '1 ' + (1 - reach * Math.sin((from + (to - from) * i / 6) * Math.PI / 180)) }));
+  // the lead has its own perspective in it (from the float or a tilt); left in, the two add up as the card turns
+  const start = new DOMMatrix(lead); start.m34 = 0;
+  run(front, squash(0, 90), { duration: half, easing: EASE.exit, composite: 'add', fill: 'forwards' });
+  run($('card'), squash(90, 0), { duration: half, delay: half, easing: EASE.enter, composite: 'add' });
+  run(front, [at(0, start + ' '), at(90 * side, FLAT)], { duration: half, easing: EASE.exit, fill: 'forwards' })
     .finished.then(() => front.remove(), () => {});
   // The back waits out the first half unseen but not turned, so a quick swipe or tap still lands on it.
   run($('card'), [{ ...at(0), opacity: 0 }, { ...at(0), opacity: 0, offset: .5 }, { ...at(-90 * side), opacity: 1, offset: .5, easing: EASE.enter }, { ...at(0), opacity: 1 }],
