@@ -36,6 +36,7 @@ export function renderCheck(w){
   $('checkAsk').hidden = !!c;
   $('checkResult').hidden = !c;
   $('checkForm').hidden = !fwd;
+  $('checkWhy').textContent = fwd ? 'Type the meaning to move this word up.' : 'Pick the word to move it up.';
   const box = $('checkChoices');
   box.hidden = fwd;
   box.replaceChildren(...(fwd || c ? [] : choices(w, WORDS, w.id + dayKey()).map(o => {

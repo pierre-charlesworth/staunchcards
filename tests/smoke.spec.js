@@ -690,15 +690,15 @@ test('a milestone is announced once, at the end of a round, and listed with its 
 });
 
 /* The pet on the floor. Word records are written straight to storage, then the app is reloaded. */
-async function seed(page, count, box) {
+async function seed(page, count, box, due = '2000-01-01') {
   await page.goto('./data/languages.json');      // off the app, so it cannot save over what is set up here
-  await page.evaluate(async ([count, box]) => {
+  await page.evaluate(async ([count, box, due]) => {
     const words = await (await fetch('ar.json')).json();
     const srs = {};
-    for (const w of (words.words || words).slice(0, count)) srs[w.id] = { b: box, due: '2000-01-01', n: 1, ok: 1, last: '2000-01-01', f: '2000-01-01', d: null };
+    for (const w of (words.words || words).slice(0, count)) srs[w.id] = { b: box, due, n: 1, ok: 1, last: '2000-01-01', f: '2000-01-01', d: null };
     localStorage.setItem('vocab-srs-v1-ar', JSON.stringify(srs));
     localStorage.removeItem('vocab-session-v1'); sessionStorage.clear();
-  }, [count, box]);
+  }, [count, box, due]);
   await page.goto('./');
   await expect(page.locator('#posBig')).toHaveText('1');
 }
@@ -812,7 +812,7 @@ test('a hatched creature mutters now and then, clear of the card; an egg says no
   const bubble = page.locator('#petSays');
   await page.clock.runFor(20000);
   await expect(bubble).toBeHidden();                       // still an egg
-  await seed(page, 12, 3);
+  await seed(page, 12, 3, '2999-01-01');                   // none of them in the round, so free to be said
   await page.clock.runFor(16000);                          // first one comes 8 to 14 s in, and stays 5
   let seen = false;
   for (let i = 0; i < 70 && !seen; i++) { seen = await bubble.isVisible(); if (!seen) await page.clock.runFor(1000); }
@@ -1223,7 +1223,7 @@ test('a new creature can be named or skipped, renamed, and keeps the name in the
   await page.fill('#nameInput', '  <b>Zu</b>  ');
   await page.press('#nameInput', 'Enter');
   await expect(form).toBeHidden();
-  await expect(name).toContainText('<b>Zu</b> · ');
+  await expect(name).toContainText('<b>Zu</b> · ', { timeout: 15000 });   // after what the creature is for
   await page.locator('#petCanvas').click();
   await expect(name).toContainText('to evolve');                // a tap still explains the species
   await toggleMenu(page);
@@ -1573,4 +1573,39 @@ test('with reduced motion the new poses are pictures that hold still', async ({ 
   expect(turned.equals(rest)).toBe(false);
   await page.clock.runFor(1500);
   expect((await shot(page)).equals(turned)).toBe(true);
+});
+
+test('the typed check says why it is asking, in both directions', async ({ page }) => {
+  await seeded(page);
+  await expect(page.locator('#checkWhy')).toHaveText('Type the meaning to move this word up.');
+  await flipDirection(page);
+  await expect(page.locator('#checkWhy')).toHaveText('Pick the word to move it up.');
+});
+
+test('say word on turn plays the word only once switched on', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.played = [];
+    HTMLMediaElement.prototype.play = function () { window.played.push(this.src); return Promise.resolve(); };
+  });
+  await fresh(page);
+  const played = () => page.evaluate(() => window.played.length);
+  await reveal(page);
+  expect(await played()).toBe(0);
+  await page.click('#okBtn');
+  await openSettings(page); await page.click('#sayBtn'); await toggleMenu(page);
+  await reveal(page);
+  expect(await played()).toBe(1);
+  await page.click('#okBtn');
+  await page.click('#backBtn');                  // going back to a turned card says nothing
+  expect(await played()).toBe(1);
+});
+
+test('after naming, the floor says what the creature is for, and a finished round says what is next', async ({ page }) => {
+  await fresh(page);
+  await grade(page, 10);
+  await page.fill('#nameInput', 'Bo');
+  await page.press('#nameInput', 'Enter');
+  await expect(page.locator('#petName')).toContainText('keep \u2068Bo\u2069 fed. It grows as you learn words.');
+  while (await page.locator('#summary').isHidden()) { await reveal(page); await page.click('#okBtn'); }
+  await expect(page.locator('#sumNext li').first()).toContainText('more Familiar words until \u2068Bo\u2069 grows.');
 });

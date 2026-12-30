@@ -250,6 +250,12 @@ export function renderFloor(res){
   }
   if (next.hello) hello = true;
   if (next.welcome || next.doing || next.found) comeBack(next);
+  // the nickname prompt has just been answered: say once what the creature is for
+  if (res?.type === 'name' && before?.naming && !next.naming && next.species !== null){
+    const name = next.nick ? '\u2068' + next.nick + '\u2069' : LINES[lang][next.species].names[next.form];
+    story = { text: 'Meet your daily goal to keep ' + name + ' fed. It grows as you learn words.', left: STORY_FOR };
+    showWords = false;
+  }
   if (res?.miss && mayStudyReact()){ reacted = clock; perform('scratch'); }
   else if (res?.jump && mayStudyReact()){
     reacted = clock;

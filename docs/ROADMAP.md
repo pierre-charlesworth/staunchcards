@@ -7,6 +7,8 @@ parents' languages (one if they share it); the baby takes either parent's body a
 inherits colour, signature move and temperament. Markings (plain, freckles or a star) come after that, then new habits.
 
 ## To check
+- On a real iPhone: that **Say word on turn** plays when a card is swiped over.
+- The creature now stays quiet about every word the round still has to ask; see if it feels too quiet with a big backlog.
 - On a real iPhone: that progress survives a week away, and how the app sounds with VoiceOver.
 - On a real phone: stroking (the page must still scroll up and down from the floor), the five taps, and the chirps.
 - The scratch is one added paw in the head's colour on every line; see if any line wants its own.
@@ -85,6 +87,8 @@ Ask the owner before building any of these.
 - Quizzing inside speech bubbles: bubbles are deliberately idle.
 
 ## Done
+- From a game design review: the creature no longer gives away cards still to come, the typed check explains itself,
+  an optional **Say word on turn**, a line on what a new creature is for, and the next goals on the round summary.
 - An audit and its fixes: progress kept safe from second tabs, damaged saves and full storage; a place kept per
   language; the Missed list and Quizzer view removed; Settings in the menu; a smaller first download; darker faint text,
   browser text size and screen reader announcements; offline and update tests.

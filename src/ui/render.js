@@ -1,6 +1,8 @@
 import { $ } from '../dom.js';
 import { S, L, WORDS, srs, ui, DUE_NOTE, keyOf, idxsFor } from '../state.js';
-import { stopAudio, prefetchAudio } from '../audio.js';
+import { stopAudio, prefetchAudio, speak } from '../audio.js';
+import { sayOn } from '../prefs.js';
+import { nextGoals } from '../pet.js';
 import { hasFlipped } from '../store.js';
 import { renderLangs, renderChips } from './menu.js';
 import { announceAwards } from './award-toast.js';
@@ -144,6 +146,13 @@ export function renderCard(){
   prefetchAudio();
 }
 
+function renderNextGoals(){
+  if (!S.done) return;
+  $('sumNext').replaceChildren(...nextGoals().map(text => {
+    const li = document.createElement('li'); li.textContent = text; return li;
+  }));
+}
+
 export function renderAll(){ renderMenu(); renderProgress(); renderStrip(); renderCard(); }
 
 const PARTS = { menu: renderMenu, progress: renderProgress, strip: renderStrip, card: renderCard };
@@ -152,6 +161,9 @@ export function update(res){
   const ctx = beforeUpdate(res);          // snapshot of the outgoing card, if it will animate
   for (const part of ['menu', 'progress', 'strip', 'card']) if (res.changed.includes(part)) PARTS[part]();
   renderFloor(res);
+  renderNextGoals();                                   // after the floor, which hatches and grows
+  // in the same tap that turned it, or a phone won't play it
+  if ((res.type === 'reveal' || res.type === 'check') && sayOn()) speak();
   if (res.firstFlip) $('tip').hidden = false;          // once ever; gone when closed or a card is marked
   else if (res.type === 'mark') $('tip').hidden = true;
   fitCard();                               // after the floor, which decides how tall the card is

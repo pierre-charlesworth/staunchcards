@@ -91,7 +91,7 @@ Each language has 500 words in 11 sets. Line order is the order new words are in
 | `vocab-session-v1` | Current deck and position, the study day (`day`) and last named set (`lastSet`); older records lack the last two |
 | `vocab-accepted-v1` | Answers accepted by hand: `{day, lang, id, typed}`, to improve the `accept` lists |
 | `vocab-tips-v1` | Set at the first card flip |
-| `vocab-language-v1`, `vocab-shuffle-v1`, `vocab-theme-v1`, `vocab-rom-v1`, `vocab-sound-v1` | Settings (creature sounds are off unless this is `true`) |
+| `vocab-language-v1`, `vocab-shuffle-v1`, `vocab-theme-v1`, `vocab-rom-v1`, `vocab-sound-v1`, `vocab-say-v1` | Settings (creature sounds and saying the word are off unless `true`) |
 | `vocab-missed-v1-<lang>`, `arabic-core-missed-v1` | The Missed list of older versions: read once to start those words in review, never written |
 
 Export and import in the menu cover all of these except the session, the tips flag, the damaged copies and the
@@ -105,7 +105,7 @@ graded card asks the browser to keep the data (`navigator.storage.persist()`); i
 
 ## The menu
 Language, sets, the daily goal, Progress, Rename, the Sanctuary, then **Settings** (direction, shuffle, romanisation,
-creature sounds, theme). Text sizes are in `rem`, so they follow the browser's text size.
+creature sounds, say word on turn, theme). Text sizes are in `rem`, so they follow the browser's text size.
 
 ## Review rules
 - A day starts at 04:00 local time.
@@ -121,7 +121,9 @@ creature sounds, theme). Text sizes are in `rem`, so they follow the browser's t
 A card whose right answer would move the word into box 3 or 5 (`needsCheck`: due, in box 2 or 4) can't be turned over or
 marked. Foreign to English asks for the meaning to be typed; English to foreign offers four words, from the same set
 where it can and never sharing a meaning (`choices`). Right moves it up, wrong is a miss and shows the answer. **Skip**
-keeps the box, makes it due tomorrow and counts towards nothing.
+keeps the box, makes it due tomorrow and counts towards nothing. The panel says why it is asking and what Skip does.
+
+With **Say word on turn** on, the foreign word plays as a card is turned or a check is answered, not on going back.
 
 Matching (`match.js`) ignores capitals, punctuation, brackets and a leading to/a/an/the. A right answer is any part of
 `en` or anything in `accept`. Answers of 5 or more letters allow one typo (swapped neighbours count as one), unless what
@@ -163,6 +165,9 @@ The exception is the 500 dots of the word map, which are too close together.
 A finished Due round offers **Keep going** when more is waiting and **Pick a set** when nothing is; other rounds offer
 **Restart set** (`againOffer()`).
 
+The summary also says what is left to the next things (`nextGoals()`): hatching, growth (or waking, or retiring) and the
+nearest floor item. The next form and the item are not named.
+
 ## The pet
 One per language, on the floor at the bottom. A creature never turns back into an egg or an earlier form.
 The pet needs no chores, shop or currency.
@@ -189,7 +194,7 @@ a ring of sparks; with reduced motion the sparks hold still for a moment. Creatu
 
 Nickname: after the hatch animation the floor asks for one, with Save and Skip, where its caption sits; study carries on
 around it, and it is still asked after a reload until answered (`naming`). Up to 12 characters, trimmed, plain text.
-**Rename** in the menu changes it (empty removes it). It shows as "Nickname · Species", stays with that creature through
+Once the prompt is answered, the caption says for 8 seconds what the creature is for. **Rename** in the menu changes it (empty removes it). It shows as "Nickname · Species", stays with that creature through
 its forms and into the sanctuary (`nick`), and a tap still explains the species' name. Creatures hatched before
 nicknames are not asked.
 

@@ -196,6 +196,35 @@ export function evolve(rec, familiar, known){
   return f === rec.f ? rec : { ...rec, f };
 }
 
+/* What is left to the next things, as the round summary words them: growth (or waking, or retiring), then the nearest
+   floor item. p: what petState() knows, with fed (days, see fedDays). */
+export function nextGoals(p, words, srs){
+  const count = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
+  if (p.species === null){
+    const n = p.hatchAt - p.answered;
+    return n > 0 ? ['Answer ' + count(n, p.later ? 'more card' : 'more word') + ' to hatch your egg.'] : [];
+  }
+  const name = p.nick ? '\u2068' + p.nick + '\u2069' : LINES[p.lang][p.species].names[p.form];
+  const out = [];
+  if (p.mood === 'asleep') out.push(count(WAKE_DAYS - p.woken, 'more goal day') + ' will wake ' + name + '.');
+  else if (p.form === 2){
+    const n = RETIRE_AFTER - p.fed;
+    if (n > 0) out.push('Meet your goal on ' + count(n, 'more day') + ' and ' + name + ' can retire.');
+  } else if (p.later){
+    const n = (p.form ? LATER_FINAL_AT : LATER_MIDDLE_AT) - p.ate;
+    if (n > 0) out.push('Move words up ' + count(n, 'more time') + ' and ' + name + ' grows.');
+  } else {
+    const n = p.form ? FINAL_AT - p.known : MIDDLE_AT - p.familiar;
+    if (n > 0) out.push(count(n, 'more ' + (p.form ? 'Known' : 'Familiar') + ' word') + ' until ' + name + ' grows.');
+  }
+  const item = ITEMS.filter(i => !p.items.includes(i.id)).map(i => {
+    const ids = words.filter(w => w.set === i.group).map(w => w.id);
+    return { group: i.group, n: ids.length >= ITEM_AT ? ITEM_AT - familiarCount(srs, ids) : 0 };
+  }).filter(i => i.n > 0).sort((a, b) => a.n - b.n)[0];
+  if (item) out.push(count(item.n, 'more Familiar word') + ' in ' + item.group + (item.n === 1 ? ' brings ' : ' bring ') + name + ' something new.');
+  return out;
+}
+
 /* Days unfed before each mood. Meeting the daily goal is a feed. A lazy day, LAZY_CARDS cards or more without
    meeting it, isn't counted: it gets no hungrier. */
 export const HUNGRY = 2, SAD = 3, BAG = 7, ASLEEP = 14, WAKE_DAYS = 2, LAZY_CARDS = 2;

@@ -1,6 +1,6 @@
 /* Each language's pet: loading, saving, feeding, hatching and retiring. The rules are in pet-core.js. */
 import { L, WORDS, srs, goal, idxsFor } from './state.js';
-import { toRecord, feed, hatch, familiarCount, answeredCount, hatchAt, eggAnswers, isLater, fedDays, retire, rename, fullName, dressEgg, collection, greet, cheer, LINES, care, evolve, knownCount, earnItems } from './pet-core.js';
+import { toRecord, feed, hatch, familiarCount, answeredCount, hatchAt, eggAnswers, isLater, fedDays, retire, rename, fullName, dressEgg, collection, greet, cheer, LINES, care, evolve, knownCount, earnItems, nextGoals as goalsFor } from './pet-core.js';
 import { giveTemper, visit, findOn, gentle } from './pet-life.js';
 import { giveGenes } from './genes.js';
 import { dayKey, recordDay } from './srs-core.js';
@@ -51,6 +51,16 @@ export function petState(){
   if (rec !== old) save(rec);
   return { temper: rec.temper, welcome: back.welcome, doing: back.doing, found: back.found, find: findOn(rec, today), hello: hi.hello, species: rec.s, rare: !!rec.rare, egg: rec.egg ?? 0, nick: rec.nick ?? '', naming: !!rec.naming, later: isLater(rec), ate: rec.ate, answered, hatchAt: hatchAt(goal), familiar, justHatched, mood, woken, form: rec.f, evolvedFrom: rec.f > form ? form : null, known,
     items: rec.items, newItems: rec.items.filter(id => !had.includes(id)), done: rec.days[today]?.g ?? 0, goal };
+}
+
+/* The round summary's lines on what comes next. Only reads: petState() has already brought the record up to date. */
+export function nextGoals(){
+  if (!LINES[L.id]) return [];
+  const rec = load(), ids = WORDS.map(w => w.id), today = dayKey();
+  const cared = rec.s === null ? { mood: 'full', woken: 0 } : care(rec.born, rec.days, today);
+  return goalsFor({ lang: L.id, species: rec.s, form: rec.f, nick: rec.nick, later: isLater(rec), ate: rec.ate,
+    answered: eggAnswers(rec, answeredCount(srs, ids)), hatchAt: hatchAt(goal), familiar: familiarCount(srs, ids),
+    known: knownCount(srs, ids), mood: cared.mood, woken: cared.woken, fed: fedDays(rec, today), items: rec.items }, WORDS, srs);
 }
 
 /* The app is being put away: note when, so that coming back can tell how long it has been. */
