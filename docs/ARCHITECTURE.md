@@ -171,6 +171,9 @@ over 0.3 s is not a tap. The card drifts while idle, less on the back; with redu
 
 The turn is squashed as it goes, so the near edge never stands taller than the card (`playFlip()`).
 
+A marked card flies off past the edge of the screen. `body` clips it (`motion.css`), or a phone browser would widen the
+page and zoom out to fit it, which looks like the card growing.
+
 Every change to the card starts from where the card is just then (let go mid-swipe, tilted by a press, part way through
 its float) and ends where the float begins, so nothing jumps (`beforeUpdate()` in `anim.js`). Timings: `fast` 140 ms for a
 press, a hold or something leaving, `base` 220 for something moving or arriving, `slow` 320 for the card turning, flying
