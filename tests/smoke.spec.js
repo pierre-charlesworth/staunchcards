@@ -1704,3 +1704,24 @@ test('after naming, the floor says what the creature is for, and a finished roun
   while (await page.locator('#summary').isHidden()) { await reveal(page); await page.click('#okBtn'); }
   await expect(page.locator('#sumNext li').first()).toContainText('more Familiar words until \u2068Bo\u2069 grows.');
 });
+
+/* A phone browser lets a page grow wider than the screen and zooms out to fit, whatever html's overflow says. The card
+   flying off to the right did that, so it looked bigger for a moment. */
+test.describe('on a phone browser', () => {
+  test.use({ isMobile: true, hasTouch: true });
+  test('a marked card flying off never widens the page', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });      // nothing flies with reduced motion
+    await fresh(page);
+    for (const button of ['#okBtn', '#missBtn']) {
+      await page.locator('#revealBtn').dispatchEvent('click');
+      await page.waitForTimeout(600);
+      const widest = await page.evaluate(id => new Promise(done => {
+        let max = 0; const end = performance.now() + 500;
+        const look = () => { max = Math.max(max, innerWidth); performance.now() < end ? requestAnimationFrame(look) : done(max); };
+        document.querySelector(id).click(); look();
+      }), button);
+      expect(widest).toBeLessThanOrEqual(391);
+      await page.waitForTimeout(300);
+    }
+  });
+});

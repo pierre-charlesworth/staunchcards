@@ -1,6 +1,9 @@
 /* Motion. --fast, --base and the easings come from src/motion.js.
    Gestures, ghosts of the outgoing card, reveal, confetti */
 html{overflow-x:hidden}
+/* A card flying off to the right must not widen the page: a phone browser (which ignores the line above for this)
+   would zoom out to fit it, and the card would look bigger for a moment. clip, unlike hidden, leaves the floor sticky. */
+body{overflow-x:clip}
 main{position:relative}
 .card{touch-action:none;-webkit-user-select:none;user-select:none}
 .card.dragging{cursor:grabbing}
